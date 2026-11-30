@@ -294,7 +294,7 @@ body .pg.pg-hidden{display:none !important}
     <div class="sec-head"><div><h2>How it works</h2><p>Simple from start to finish — you order, Nick confirms, then you pay and he delivers.</p></div></div>
     <div class="steps" style="grid-template-columns:repeat(2,1fr)">
       <div class="step"><div class="step-num">1</div><h3>Browse and add to cart</h3><p>Pick a category at the top — Snacks, Candy, or Drinks. On each item, use the quantity selector and tap <strong>Add</strong> to put it in your cart.</p></div>
-      <div class="step"><div class="step-num">2</div><h3>Open the cart to check out</h3><p>Tap the cart icon at the top right. Review your order, add your name, phone, and delivery address, and choose your delivery distance and an optional tip.</p></div>
+      <div class="step"><div class="step-num">2</div><h3>Open the cart to check out</h3><p>Tap the cart icon at the top right. Review your order, add your name, phone, and delivery address, check your delivery distance from your address, and add an optional tip.</p></div>
       <div class="step"><div class="step-num">3</div><h3>Tap Request Order</h3><p>On the checkout page, tap <strong>Request Order</strong>. Your order is saved with its own order ID — you don't pay anything yet.</p></div>
       <div class="step"><div class="step-num">4</div><h3>Your order goes to Nick on WhatsApp</h3><p>WhatsApp opens to Nick at 910-935-0450 with your order summary and order ID already filled in — just hit send. All messages and the drop-off photo stay private between you and Nick on WhatsApp.</p></div>
       <div class="step"><div class="step-num">5</div><h3>Nick accepts or declines</h3><p>Your checkout page shows your order's live status while you wait. If Nick declines, a notice shows here and no payment is ever taken — there's nothing you need to do.</p></div>
@@ -326,10 +326,10 @@ body .pg.pg-hidden{display:none !important}
   </section>
 
   <section id="fees" class="pg pg-home" style="padding-top:6px">
-    <div class="sec-head"><div><h2>Delivery fee &amp; tips — clear and upfront</h2><p>No surprises. You see the full total before you pay, and tips are always optional.</p></div></div>
+    <div class="sec-head"><div><h2>Service fee / Delivery &amp; tips — clear and upfront</h2><p>No surprises. You see the full total before you pay, and tips are always optional.</p></div></div>
     <div class="fees">
       <div class="fee-card">
-        <h3>Delivery fee — based on distance</h3>
+        <h3>Service fee / Delivery — based on distance</h3>
         <div class="price-big">$3 <span style="font-size:16px;color:var(--muted)">under 3 miles</span> · $5 <span style="font-size:16px;color:var(--muted)">in town (3–10 miles)</span> · $10 <span style="font-size:16px;color:var(--muted)">10–15 miles</span></div>
         <ul>
           <li><strong>Under 3 miles — $3:</strong> delivery within 3 miles of the store.</li>
@@ -338,7 +338,7 @@ body .pg.pg-hidden{display:none !important}
           <li><strong>Maximum delivery range: 15 miles</strong> from Walmart Supercenter #2580. Beyond 15 miles, delivery is not available and the service can't be used.</li>
           <li>The fee covers Nick's time, gas, and the trip — it's separate from the cost of your items.</li>
         </ul>
-        <div class="fee-note">You choose your distance when you check out — the total updates instantly. If you're over 15 miles away, checkout will stop and explain that you're outside the delivery area.</div>
+        <div class="fee-note">Your service fee / delivery is worked out automatically from your address when you check out — the total updates instantly. If you're over 15 miles away, checkout will stop and explain that you're outside the delivery area.</div>
       </div>
       <div class="fee-card">
         <h3>Tip — 100% optional, 100% to Nick</h3>
@@ -346,7 +346,7 @@ body .pg.pg-hidden{display:none !important}
         <ul>
           <li>Pick a fixed amount: <strong>$5, $10, $15, or $20</strong> — or enter any custom amount you choose.</li>
           <li>Default is <strong>No tip</strong>. Nothing is added unless you tap it.</li>
-          <li>Tips go entirely to Nick, on top of the delivery fee.</li>
+          <li>Tips go entirely to Nick, on top of the service fee / delivery.</li>
         </ul>
         <div class="fee-note">Example: $20 in snacks + $5 in-town delivery + $5 tip = <strong>$30.00 total</strong>.</div>
       </div>
@@ -473,7 +473,7 @@ body .pg.pg-hidden{display:none !important}
     <div class="page-top-row">
       <button class="back-btn" data-nav="home">← Continue Shopping</button>
     </div>
-    <div class="sec-head"><div><h2>Cart &amp; checkout</h2><p>Review your items, add your details, choose your delivery distance and an optional tip, then tap <strong>Request Order</strong> — WhatsApp opens to Nick at 910-935-0450 with your order ready to send. You only pay after Nick accepts your order, and payment is by PayPal or Apple Pay.</p></div></div>
+    <div class="sec-head"><div><h2>Cart &amp; checkout</h2><p>Review your items, add your details, check your delivery distance from your address and add an optional tip, then tap <strong>Request Order</strong> — WhatsApp opens to Nick at 910-935-0450 with your order ready to send. You only pay after Nick accepts your order, and payment is by PayPal or Apple Pay.</p></div></div>
     <div class="checkout">
       <div class="panel">
         <h3>Delivery details</h3>
@@ -482,14 +482,9 @@ body .pg.pg-hidden{display:none !important}
         <div class="field"><label for="custAddr">Delivery address</label><textarea id="custAddr" rows="2" placeholder="Street, apartment, city"></textarea></div>
         <div class="field"><label for="custNotes">Notes (optional)</label><input id="custNotes" placeholder="Gate code, leave at door, substitute if out of stock…"></div>
 
-        <div class="field"><label>How far are you from the Clinton Walmart?</label>
-          <div class="seg" id="feeSeg">
-            <button data-fee="close">Under 3 Miles · $3</button>
-            <button class="active" data-fee="local">In Town (3–10 Miles) · $5</button>
-            <button data-fee="far">10–15 Miles · $10</button>
-            <button data-fee="over">Over 15 Miles</button>
-          </div>
-          <p class="disclaimer" id="feeHint" style="margin:8px 0 0">Under 3 miles is $3. In town (Clinton), 3–10 miles is $5. 10–15 miles is $10. Delivery is not available beyond 15 miles.</p>
+        <div class="field"><label>Delivery distance &amp; fee — checked from your address</label>
+          <button class="btn btn-blue" id="checkDistBtn" type="button">Check my delivery distance</button>
+          <p class="disclaimer" id="feeHint" style="margin:8px 0 0">Type your delivery address above, then tap Check my delivery distance. Your fee is worked out automatically — under 3 miles $3, 3–10 miles $5, 10–15 miles $10. No delivery over 15 miles.</p>
           <div id="rangeWarning" style="display:none;background:#fdecec;border:2px solid #d92d20;border-radius:12px;padding:12px 14px;font-weight:800;color:#7a1a12;margin-top:10px">⛔ You're outside the delivery area. Nick delivers within 15 miles of Walmart Supercenter #2580 in Clinton only — orders over 15 miles away can't be placed or delivered.</div>
         </div>
 
@@ -514,7 +509,7 @@ body .pg.pg-hidden{display:none !important}
           <button class="btn btn-outline" id="clearBtn">Clear Order</button>
         </div>
         <div class="submit-error" id="submitError" role="alert"></div>
-        <p class="disclaimer" style="margin-top:12px">Tap <strong>Request Order</strong> and your order is saved, then WhatsApp opens to <strong>910-935-0450</strong> with your order summary and order ID already filled in — just hit send. <strong>You don't pay yet.</strong> Once Nick accepts your order, Pay Now appears in your order status below with two buttons — PayPal, or Apple Pay (which opens Messages to Nick) — with your exact total (items + delivery fee + tip) already filled in. If Nick declines, you'll see a notice here and no payment is taken.</p>
+        <p class="disclaimer" style="margin-top:12px">Tap <strong>Request Order</strong> and your order is saved, then WhatsApp opens to <strong>910-935-0450</strong> with your order summary and order ID already filled in — just hit send. <strong>You don't pay yet.</strong> Once Nick accepts your order, Pay Now appears in your order status below with two buttons — PayPal, or Apple Pay (which opens Messages to Nick) — with your exact total (items + service fee / delivery + tip) already filled in. If Nick declines, you'll see a notice here and no payment is taken.</p>
 
         <div class="status-panel" id="statusPanel" style="display:none">
           <h4 style="margin:0 0 6px;font-family:Archivo">Your order status</h4>
@@ -541,7 +536,7 @@ body .pg.pg-hidden{display:none !important}
         <div id="cartLines" class="cart-lines"><p class="disclaimer">Your order is empty. Pick a category at the top and tap <strong>Add</strong> on any snack, candy, or drink.</p></div>
         <div class="totals">
           <div><span>Items subtotal</span><span id="tSub">$0.00</span></div>
-          <div><span>Delivery fee</span><span id="tFee">$0.00</span></div>
+          <div><span>Service fee / Delivery</span><span id="tFee">$0.00</span></div>
           <div><span>Tip</span><span id="tTip">$0.00</span></div>
           <div class="grand"><span>Total to pay</span><span id="tTotal">$0.00</span></div>
         </div>
@@ -698,6 +693,12 @@ var CATS = [
 var cart = {}; // id -> qty
 var filter = "all";
 var feeType = "local";
+/* Automatic delivery-distance check (free, no key): the customer's address is
+   looked up with OpenStreetMap Nominatim, then the driving distance from
+   Walmart #2580 is measured with OSRM. The fee follows the distance —
+   the customer never picks it. */
+var STORE_LAT = 34.9883263, STORE_LON = -78.3520072;
+var distChecked = false, distMiles = null, distFoundName = "", distApprox = false, distChecking = false, distError = "";
 var tipAmount = 0;
 var paymentMethod = "paypal";
 var selectedId = null;
@@ -844,7 +845,7 @@ function calc(){
     sub += p.price*cart[id]; count += cart[id]; lines.push({p:p, qty:cart[id]});
   });
   var over = feeType==="over";
-  var fee = (sub===0 || over) ? 0 : (feeType==="far" ? 10 : (feeType==="close" ? 3 : 5));
+  var fee = (sub===0 || over || !distChecked) ? 0 : (feeType==="far" ? 10 : (feeType==="close" ? 3 : 5));
   var custom = parseFloat(byId("tipCustom").value);
   var tip = (sub===0 || over) ? 0 : ((!isNaN(custom) && byId("tipCustom").value!=="") ? custom : tipAmount);
   return {sub:sub, count:count, lines:lines, fee:fee, tip:tip, total: over ? 0 : sub+fee+tip, over:over};
@@ -860,21 +861,30 @@ function update(){
   byId("tFee").textContent = money(c.fee);
   byId("tTip").textContent = money(c.tip);
   byId("tTotal").textContent = money(c.total);
-  byId("feeHint").textContent = c.over ? "Over 15 miles — outside the delivery area. Delivery is not available." : (feeType==="far" ? "10–15 miles from the store — $10 delivery fee." : (feeType==="close" ? "Under 3 miles from the store — $3 delivery fee." : "In town (Clinton), 3–10 miles — $5 delivery fee. Under 3 miles is $3, 10–15 miles is $10. Delivery is not available beyond 15 miles."));
+  var fh = byId("feeHint");
+  if(distChecking){ fh.textContent = "Checking your address…"; }
+  else if(distError){ fh.textContent = distError === "notfound" ? "We couldn't find that address — check the street and town, then tap Check again." : "The distance check didn't work — check your connection and tap Check again."; }
+  else if(!distChecked){ fh.textContent = "Tap “Check my delivery distance” after typing your address — your service fee / delivery is worked out from how far you are from the store. Under 3 miles $3 · 3–10 miles $5 · 10–15 miles $10 · over 15 miles no delivery."; }
+  else if(c.over){ fh.textContent = "About " + distMiles.toFixed(1) + " miles by road" + (distFoundName ? " (" + distFoundName + ")" : "") + (distApprox ? " — approximate, matched to the town centre" : "") + " — over 15 miles, so delivery isn't available."; }
+  else { fh.textContent = "About " + distMiles.toFixed(1) + " miles by road" + (distFoundName ? " (" + distFoundName + ")" : "") + (distApprox ? " — approximate, matched to the town centre" : "") + " — " + (feeType==="far" ? "10–15 miles — $10 service fee / delivery." : (feeType==="close" ? "Under 3 miles — $3 service fee / delivery." : "In town (Clinton), 3–10 miles — $5 service fee / delivery.")); }
+  var cb = byId("checkDistBtn");
+  if(cb){ cb.disabled = distChecking; cb.textContent = distChecking ? "Checking…" : (distChecked ? "Checked ✓ — check again" : "Check my delivery distance"); }
   byId("payHint").textContent = "Payment is by PayPal or Apple Pay, and only after Nick accepts your order — the Pay Now buttons appear in your order status below with your exact total already filled in.";
   byId("rangeWarning").style.display = c.over ? "block" : "none";
   var copyBtn = byId("copyBtn");
-  copyBtn.disabled = c.over; copyBtn.style.opacity = c.over ? ".45" : "1"; copyBtn.textContent = c.over ? "Unavailable — Over 15 Miles" : "Copy Order Summary";
+  copyBtn.disabled = c.over || !distChecked; copyBtn.style.opacity = (c.over || !distChecked) ? ".45" : "1"; copyBtn.textContent = c.over ? "Unavailable — Over 15 Miles" : "Copy Order Summary";
   var waBtn = byId("waBtn");
   if(waBtn){
     if(sendingOrder){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".6"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Sending your order…"; }
     else if(nickBusy){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Unavailable — Nick Is On an Order"; }
+    else if(!distChecked){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Check delivery distance first"; }
     else if(c.over){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Unavailable — Over 15 Miles"; }
     else if(!c.lines.length){ waBtn.setAttribute("href","https://wa.me/19109350450"); waBtn.style.opacity = ".6"; waBtn.style.pointerEvents = "auto"; waBtn.textContent = "Request Order via WhatsApp"; }
     else { waBtn.setAttribute("href","https://wa.me/19109350450"); waBtn.style.opacity = "1"; waBtn.style.pointerEvents = "auto"; waBtn.textContent = "Request Order via WhatsApp"; }
   }
   /* PayPal stays hidden until Nick accepts this customer's order — see renderMyStatus(). */
   if(c.over){ byId("tFee").textContent = "—"; byId("tTotal").textContent = "Not available"; byId("mobileTotal").textContent = "No delivery"; }
+  else if(!distChecked && c.sub>0){ byId("tFee").textContent = "—"; byId("tTotal").textContent = "Check distance"; byId("mobileTotal").textContent = "Check distance"; }
   var cl = byId("cartLines");
   if(!c.lines.length){ cl.innerHTML = '<p class="disclaimer">Your order is empty. Pick a category at the top, set a quantity, and tap <strong>Add to Cart</strong> on any snack, candy, or drink.</p>'; }
   else{
@@ -902,13 +912,14 @@ function buildSummary(orderIdForSummary){
   out.push("Name: " + (byId("custName").value||"—"));
   out.push("Phone: " + (byId("custPhone").value||"—"));
   out.push("Deliver to: " + (byId("custAddr").value||"—"));
+  if(distChecked && distMiles != null) out.push("Distance from store: about " + distMiles.toFixed(1) + " miles by road (fee checked automatically from the address)");
   if(byId("custNotes").value) out.push("Notes: " + byId("custNotes").value);
   out.push("");
   out.push("ITEMS (by aisle):");
   sorted.forEach(function(l){ out.push("- "+(l.p.aisle ? "Aisle "+l.p.aisle : "Aisle unconfirmed")+": "+l.p.name+" ("+l.p.size+") x"+l.qty+" — "+money(l.p.price*l.qty)); });
   out.push("");
   out.push("Items subtotal: " + money(c.sub));
-  out.push("Delivery ("+(feeType==="far"?"10-15 miles":(feeType==="close"?"Under 3 miles":"In town (3-10 miles)"))+"): " + money(c.fee));
+  out.push("Service fee / Delivery ("+(feeType==="far"?"10-15 miles":(feeType==="close"?"Under 3 miles":"In town (3-10 miles)"))+"): " + money(c.fee));
   out.push("Tip: " + money(c.tip));
   out.push("Payment method: PayPal or Apple Pay (paid after Nick accepts)");
   out.push("TOTAL TO PAY: " + money(c.total));
@@ -916,7 +927,76 @@ function buildSummary(orderIdForSummary){
 }
 
 ["snacks","candies","drinks"].forEach(function(k){ var el = byId("search-"+k); if(el) el.addEventListener("input", renderMenu); });
-byId("feeSeg").querySelectorAll("button").forEach(function(b){ b.addEventListener("click", function(){ byId("feeSeg").querySelectorAll("button").forEach(function(x){x.classList.remove("active");}); b.classList.add("active"); feeType=b.getAttribute("data-fee"); update(); }); });
+/* ---- Automatic delivery-distance check (Nominatim + OSRM, free, no key) ---- */
+function geocodeQuery(q){
+  return fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q=" + encodeURIComponent(q), {headers:{"Accept":"application/json"}}).then(function(r){
+    if(!r.ok) throw new Error("lookup");
+    return r.json();
+  }).then(function(list){
+    if(!list || !list.length) return null;
+    return {lat: parseFloat(list[0].lat), lon: parseFloat(list[0].lon), name: list[0].display_name || ""};
+  });
+}
+function geocodeAddress(addr){
+  var q = addr;
+  if(!/NC\b|North Carolina/i.test(q)) q += ", NC";
+  return geocodeQuery(q).then(function(loc){
+    if(loc) return loc;
+    /* Small-town streets are patchy in OpenStreetMap — retry without the
+       house number, then on the town alone, so a real nearby customer
+       isn't blocked by an unmapped street. The matched place is shown
+       to the customer, so a wrong match is visible. */
+    var noNum = q.replace(/^\s*\d+\s*[A-Za-z]?\s+/, "");
+    if(noNum !== q) return geocodeQuery(noNum);
+    return null;
+  }).then(function(loc){
+    if(loc) return loc;
+    var parts = q.split(",");
+    if(parts.length < 2) throw new Error("notfound");
+    var town = parts.slice(-2).join(",").trim();
+    if(town === q) throw new Error("notfound");
+    return geocodeQuery(town).then(function(t){
+      if(!t) throw new Error("notfound");
+      t.approx = true;
+      return t;
+    });
+  });
+}
+function drivingMiles(toLat, toLon){
+  var url = "https://router.project-osrm.org/route/v1/driving/" + STORE_LON + "," + STORE_LAT + ";" + toLon + "," + toLat + "?overview=false";
+  return fetch(url).then(function(r){
+    if(!r.ok) throw new Error("lookup");
+    return r.json();
+  }).then(function(j){
+    if(!j || !j.routes || !j.routes.length || typeof j.routes[0].distance !== "number") throw new Error("lookup");
+    return j.routes[0].distance / 1609.344;
+  });
+}
+function feeTypeFor(miles){ return miles < 3 ? "close" : (miles < 10 ? "local" : (miles <= 15 ? "far" : "over")); }
+function checkDistance(){
+  var addr = (byId("custAddr").value || "").trim();
+  if(addr.length < 8){ showToast("Type your full delivery address first — street and town"); byId("custAddr").focus(); return; }
+  if(distChecking) return;
+  distChecking = true; distError = ""; update();
+  geocodeAddress(addr).then(function(loc){
+    return drivingMiles(loc.lat, loc.lon).then(function(miles){ return {miles: miles, loc: loc}; });
+  }).then(function(res){
+    distChecking = false; distChecked = true; distMiles = res.miles;
+    distApprox = !!res.loc.approx;
+    distFoundName = res.loc.name ? res.loc.name.split(",").slice(0,3).join(",") : "";
+    feeType = feeTypeFor(res.miles);
+    update();
+    if(feeType === "over") showToast("Sorry — that's over 15 miles from the store, so delivery isn't available");
+    else showToast("About " + res.miles.toFixed(1) + " miles away — service fee / delivery $" + calc().fee);
+  }).catch(function(err){
+    distChecking = false; distChecked = false; distMiles = null; distFoundName = ""; distApprox = false;
+    feeType = "local";
+    distError = (err && err.message === "notfound") ? "notfound" : "lookup";
+    update();
+    showToast(distError === "notfound" ? "Couldn't find that address — check it and try again" : "Distance check failed — check your connection and try again");
+  });
+}
+byId("checkDistBtn").addEventListener("click", checkDistance);
 byId("tipSeg").querySelectorAll("button").forEach(function(b){ b.addEventListener("click", function(){ byId("tipSeg").querySelectorAll("button").forEach(function(x){x.classList.remove("active");}); b.classList.add("active"); tipAmount=parseFloat(b.getAttribute("data-tip")); byId("tipCustom").value=""; update(); }); });
 function setView(nick){
   document.body.classList.toggle("nick-mode", nick);
@@ -929,6 +1009,7 @@ byId("viewCustomerBtn").addEventListener("click", function(){ setView(false); })
 byId("viewNickBtn").addEventListener("click", function(){ setView(true); });
 byId("tipCustom").addEventListener("input", update);
 ["custName","custPhone","custAddr","custNotes"].forEach(function(id){ var el=byId(id); if(el) el.addEventListener("input", update); });
+byId("custAddr").addEventListener("input", function(){ if(distChecked || distError){ distChecked = false; distMiles = null; distFoundName = ""; distApprox = false; distError = ""; feeType = "local"; update(); } });
 /* ================= SnackDash order system =================
    Shared store: one restful-api.dev object shared with the Driver Portal.
    Only items, money, status and timestamps are ever written to the store —
@@ -979,7 +1060,7 @@ function orderItemsHtml(order){
   }).join("");
   rows += '<div class="totals" style="margin-top:8px">'
     + '<div><span>Items subtotal</span><span>'+money(Number(order.subtotal)||0)+'</span></div>'
-    + '<div><span>Delivery fee</span><span>'+money(Number(order.fee)||0)+'</span></div>'
+    + '<div><span>Service fee / Delivery</span><span>'+money(Number(order.fee)||0)+'</span></div>'
     + '<div><span>Tip</span><span>'+money(Number(order.tip)||0)+'</span></div>'
     + '<div class="grand"><span>Total</span><span>'+money(Number(order.total)||0)+'</span></div></div>';
   return rows;
@@ -1057,6 +1138,12 @@ byId("waBtn").addEventListener("click", function(e){
     errBox.scrollIntoView({behavior:"smooth", block:"center"});
     return;
   }
+  if(!distChecked){
+    errBox.style.display = "block";
+    errBox.textContent = "Tap “Check my delivery distance” above first, so your service fee / delivery is worked out from your address.";
+    errBox.scrollIntoView({behavior:"smooth", block:"center"});
+    return;
+  }
   errBox.style.display = "none";
   sendingOrder = true;
   update();
@@ -1065,6 +1152,8 @@ byId("waBtn").addEventListener("click", function(e){
     items: c.lines.map(function(l){ return {name:l.p.name, qty:l.qty, price:l.p.price}; }),
     subtotal: Math.round(c.sub*100)/100,
     fee: c.fee,
+    distanceMiles: (distChecked && distMiles != null) ? Math.round(distMiles*10)/10 : null,
+    feeType: feeType,
     tip: Math.round(c.tip*100)/100,
     total: Math.round(c.total*100)/100,
     paymentMethod: paymentMethod,
@@ -1141,6 +1230,7 @@ byId("lookupBtn").addEventListener("click", function(){
 byId("clearBtn").addEventListener("click", function(){ cart={}; update(); showToast("Order cleared"); });
 byId("copyBtn").addEventListener("click", function(){
   if(feeType==="over"){ showToast("Delivery isn't available over 15 miles away"); return; }
+  if(!distChecked){ showToast("Check your delivery distance first"); return; }
   var txt = buildSummary();
   if(!txt){ showToast("Add at least one item first"); return; }
   function done(){ showToast("Order copied — you can paste it to Nick on WhatsApp at 910-935-0450"); }
