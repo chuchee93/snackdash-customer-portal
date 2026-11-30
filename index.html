@@ -806,8 +806,8 @@ function renderMenu(){
     // wire buttons
     grid.querySelectorAll("[data-route]").forEach(function(b){ b.addEventListener("click", function(){ if(document.body.classList.contains("nick-mode")) selectItem(b.getAttribute("data-route"), true); }); });
     grid.querySelectorAll("[data-add]").forEach(function(b){ b.addEventListener("click", function(){ var id=b.getAttribute("data-add"); cart[id]=(cart[id]||0)+1; update(); showToast("Added to your cart"); }); });
-    grid.querySelectorAll("[data-inc]").forEach(function(b){ b.addEventListener("click", function(){ var id=b.getAttribute("data-inc"); cart[id]=(cart[id]||0)+1; update(); }); });
-    grid.querySelectorAll("[data-dec]").forEach(function(b){ b.addEventListener("click", function(){ var id=b.getAttribute("data-dec"); cart[id]=(cart[id]||0)-1; if(cart[id]<=0) delete cart[id]; update(); }); });
+    grid.querySelectorAll("[data-inc]").forEach(function(b){ b.addEventListener("click", function(){ var id=b.getAttribute("data-inc"); if(!cart[id]) return; cart[id]=cart[id]+1; update(); }); });
+    grid.querySelectorAll("[data-dec]").forEach(function(b){ b.addEventListener("click", function(){ var id=b.getAttribute("data-dec"); if(!cart[id]) return; cart[id]=cart[id]-1; if(cart[id]<=0) delete cart[id]; update(); }); });
   });
 }
 
