@@ -698,7 +698,7 @@ var feeType = "local";
    Walmart #2580 is measured with OSRM. The fee follows the distance —
    the customer never picks it. */
 var STORE_LAT = 34.9883263, STORE_LON = -78.3520072;
-var distChecked = false, distMiles = null, distFoundName = "", distApprox = false, distChecking = false, distError = "";
+var distChecked = false, distMiles = null, distFoundName = "", distApprox = false, distChecking = false, distError = "", distStage = "";
 var tipAmount = 0;
 var paymentMethod = "paypal";
 var selectedId = null;
@@ -862,13 +862,13 @@ function update(){
   byId("tTip").textContent = money(c.tip);
   byId("tTotal").textContent = money(c.total);
   var fh = byId("feeHint");
-  if(distChecking){ fh.textContent = "Checking your address…"; }
-  else if(distError){ fh.textContent = distError === "notfound" ? "We couldn't find that address — check the street and town, then tap Check again." : "The distance check didn't work — check your connection and tap Check again."; }
+  if(distChecking){ fh.textContent = distStage === "route" ? "Measuring the drive from your address to the store…" : "Looking up your street…"; }
+  else if(distError){ fh.textContent = distError === "notfound" ? "We couldn't find that address — check the street and town, then tap Check again." : (distError === "timeout" ? "That took too long — the map service was slow. Tap Check again to retry." : "The distance check didn't work — check your connection and tap Check again."); }
   else if(!distChecked){ fh.textContent = "Tap “Check my delivery distance” after typing your address — your service fee / delivery is worked out from how far you are from the store. Under 3 miles $3 · 3–10 miles $5 · 10–15 miles $10 · over 15 miles no delivery."; }
   else if(c.over){ fh.textContent = "About " + distMiles.toFixed(1) + " miles by road" + (distFoundName ? " (" + distFoundName + ")" : "") + (distApprox ? " — approximate, matched to the town centre" : "") + " — over 15 miles, so delivery isn't available."; }
   else { fh.textContent = "About " + distMiles.toFixed(1) + " miles by road" + (distFoundName ? " (" + distFoundName + ")" : "") + (distApprox ? " — approximate, matched to the town centre" : "") + " — " + (feeType==="far" ? "10–15 miles — $10 service fee / delivery." : (feeType==="close" ? "Under 3 miles — $3 service fee / delivery." : "In town (Clinton), 3–10 miles — $5 service fee / delivery.")); }
   var cb = byId("checkDistBtn");
-  if(cb){ cb.disabled = distChecking; cb.textContent = distChecking ? "Checking…" : (distChecked ? "Checked ✓ — check again" : "Check my delivery distance"); }
+  if(cb){ cb.disabled = distChecking; cb.textContent = distChecking ? (distStage === "route" ? "Measuring drive…" : "Looking up…") : (distChecked ? "Checked ✓ — check again" : "Check my delivery distance"); }
   byId("payHint").textContent = "Payment is by PayPal or Apple Pay, and only after Nick accepts your order — the Pay Now buttons appear in your order status below with your exact total already filled in.";
   byId("rangeWarning").style.display = c.over ? "block" : "none";
   var copyBtn = byId("copyBtn");
@@ -928,14 +928,31 @@ function buildSummary(orderIdForSummary){
 
 ["snacks","candies","drinks"].forEach(function(k){ var el = byId("search-"+k); if(el) el.addEventListener("input", renderMenu); });
 /* ---- Automatic delivery-distance check (Nominatim + OSRM, free, no key) ---- */
+/* Each map request gets a 9-second timeout (AbortController) so a slow lookup
+   fails fast with "try again" instead of hanging on "Checking…" with no feedback. */
+function fetchWithTimeout(url, opts, ms){
+  var ctrl = new AbortController();
+  var timer = setTimeout(function(){ ctrl.abort(); }, ms || 9000);
+  var o = {}; for(var k in (opts || {})) o[k] = opts[k]; o.signal = ctrl.signal;
+  return fetch(url, o).then(function(r){ clearTimeout(timer); return r; }, function(e){ clearTimeout(timer); throw e; });
+}
 function geocodeQuery(q){
-  return fetch("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q=" + encodeURIComponent(q), {headers:{"Accept":"application/json"}}).then(function(r){
+  return fetchWithTimeout("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q=" + encodeURIComponent(q), {headers:{"Accept":"application/json"}}, 9000).then(function(r){
     if(!r.ok) throw new Error("lookup");
     return r.json();
   }).then(function(list){
     if(!list || !list.length) return null;
     return {lat: parseFloat(list[0].lat), lon: parseFloat(list[0].lon), name: list[0].display_name || ""};
   });
+}
+function townFromAddress(q){
+  var s = q.replace(/,?\s*(NC|North Carolina)\s*$/i, "").trim();
+  var parts = s.split(",");
+  var town = parts[parts.length - 1].trim();
+  if(parts.length === 1 && /^\d/.test(town)) return "";
+  /* Always keep the state on the fallback query — bare "Clinton" makes
+     Nominatim return the wrong Clinton (there are many in the US). */
+  return town + ", NC";
 }
 function geocodeAddress(addr){
   var q = addr;
@@ -951,10 +968,11 @@ function geocodeAddress(addr){
     return null;
   }).then(function(loc){
     if(loc) return loc;
-    var parts = q.split(",");
-    if(parts.length < 2) throw new Error("notfound");
-    var town = parts.slice(-2).join(",").trim();
-    if(town === q) throw new Error("notfound");
+    /* The town is the last comma-separated part after stripping the state,
+       so an address typed without a comma before the state ("…Clinton NC")
+       still falls back to the town centre instead of failing outright. */
+    var town = townFromAddress(q);
+    if(!town || town.replace(/[^a-z0-9]/gi, "").toLowerCase() === q.replace(/[^a-z0-9]/gi, "").toLowerCase()) throw new Error("notfound");
     return geocodeQuery(town).then(function(t){
       if(!t) throw new Error("notfound");
       t.approx = true;
@@ -962,9 +980,12 @@ function geocodeAddress(addr){
     });
   });
 }
-function drivingMiles(toLat, toLon){
-  var url = "https://router.project-osrm.org/route/v1/driving/" + STORE_LON + "," + STORE_LAT + ";" + toLon + "," + toLat + "?overview=false";
-  return fetch(url).then(function(r){
+function drivingMiles(fromLat, fromLon){
+  /* Direction per nick: the customer's address is the starting point and
+     Walmart #2580 is the destination (customer → store). Driving distance
+     is the same either way, so the miles and fee tiers are unchanged. */
+  var url = "https://router.project-osrm.org/route/v1/driving/" + fromLon + "," + fromLat + ";" + STORE_LON + "," + STORE_LAT + "?overview=false";
+  return fetchWithTimeout(url, {}, 9000).then(function(r){
     if(!r.ok) throw new Error("lookup");
     return r.json();
   }).then(function(j){
@@ -977,11 +998,12 @@ function checkDistance(){
   var addr = (byId("custAddr").value || "").trim();
   if(addr.length < 8){ showToast("Type your full delivery address first — street and town"); byId("custAddr").focus(); return; }
   if(distChecking) return;
-  distChecking = true; distError = ""; update();
+  distChecking = true; distError = ""; distStage = "geocode"; update();
   geocodeAddress(addr).then(function(loc){
+    distStage = "route"; update();
     return drivingMiles(loc.lat, loc.lon).then(function(miles){ return {miles: miles, loc: loc}; });
   }).then(function(res){
-    distChecking = false; distChecked = true; distMiles = res.miles;
+    distChecking = false; distStage = ""; distChecked = true; distMiles = res.miles;
     distApprox = !!res.loc.approx;
     distFoundName = res.loc.name ? res.loc.name.split(",").slice(0,3).join(",") : "";
     feeType = feeTypeFor(res.miles);
@@ -989,11 +1011,11 @@ function checkDistance(){
     if(feeType === "over") showToast("Sorry — that's over 15 miles from the store, so delivery isn't available");
     else showToast("About " + res.miles.toFixed(1) + " miles away — service fee / delivery $" + calc().fee);
   }).catch(function(err){
-    distChecking = false; distChecked = false; distMiles = null; distFoundName = ""; distApprox = false;
+    distChecking = false; distStage = ""; distChecked = false; distMiles = null; distFoundName = ""; distApprox = false;
     feeType = "local";
-    distError = (err && err.message === "notfound") ? "notfound" : "lookup";
+    distError = (err && err.message === "notfound") ? "notfound" : ((err && err.name === "AbortError") ? "timeout" : "lookup");
     update();
-    showToast(distError === "notfound" ? "Couldn't find that address — check it and try again" : "Distance check failed — check your connection and try again");
+    showToast(distError === "notfound" ? "Couldn't find that address — check it and try again" : (distError === "timeout" ? "Distance check timed out — tap Check again to retry" : "Distance check failed — check your connection and try again"));
   });
 }
 byId("checkDistBtn").addEventListener("click", checkDistance);
