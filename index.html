@@ -694,9 +694,10 @@ var cart = {}; // id -> qty
 var filter = "all";
 var feeType = "local";
 /* Automatic delivery-distance check (free, no key): the customer's address is
-   looked up with OpenStreetMap Nominatim, then the driving distance from
-   Walmart #2580 is measured with OSRM. The fee follows the distance —
-   the customer never picks it. */
+   looked up with the US Census Geocoder first (it finds rural/county
+   addresses and interpolates house numbers), falling back to OpenStreetMap
+   Nominatim, then the driving distance from Walmart #2580 is measured with
+   OSRM. The fee follows the distance — the customer never picks it. */
 var STORE_LAT = 34.9883263, STORE_LON = -78.3520072;
 var distChecked = false, distMiles = null, distFoundName = "", distApprox = false, distChecking = false, distError = "", distStage = "";
 var tipAmount = 0;
@@ -927,7 +928,7 @@ function buildSummary(orderIdForSummary){
 }
 
 ["snacks","candies","drinks"].forEach(function(k){ var el = byId("search-"+k); if(el) el.addEventListener("input", renderMenu); });
-/* ---- Automatic delivery-distance check (Nominatim + OSRM, free, no key) ---- */
+/* ---- Automatic delivery-distance check (Census Geocoder first, then Nominatim + OSRM, free, no key) ---- */
 /* Each map request gets a 9-second timeout (AbortController) so a slow lookup
    fails fast with "try again" instead of hanging on "Checking…" with no feedback. */
 function fetchWithTimeout(url, opts, ms){
@@ -943,6 +944,39 @@ function geocodeQuery(q){
   }).then(function(list){
     if(!list || !list.length) return null;
     return {lat: parseFloat(list[0].lat), lon: parseFloat(list[0].lon), name: list[0].display_name || ""};
+  });
+}
+/* US Census Geocoder (free, no key). It matches by postal/ZIP geography, not
+   administrative boundaries, so it finds rural/county addresses typed as
+   "Clinton, NC" that Nominatim can't place, and it interpolates house numbers
+   along TIGER street ranges. It does NOT support CORS, so a browser fetch()
+   is blocked — the Census docs say to use JSONP in the browser instead, so
+   this loads the answer as a <script> tag (format=jsonp&callback=...).
+   Returns null on no match or any failure — the caller falls back to
+   Nominatim. Never throws. 9-second timeout, same as the other lookups. */
+var censusCbSeq = 0;
+function geocodeCensus(q){
+  return new Promise(function(resolve){
+    var cbName = "__censusCb" + (++censusCbSeq);
+    var script = document.createElement("script");
+    var done = false;
+    var timer = null;
+    function finish(loc){
+      if(done) return; done = true;
+      clearTimeout(timer);
+      try{ delete window[cbName]; }catch(e){ window[cbName] = undefined; }
+      if(script.parentNode) script.parentNode.removeChild(script);
+      resolve(loc);
+    }
+    window[cbName] = function(j){
+      var m = j && j.result && j.result.addressMatches && j.result.addressMatches[0];
+      if(!m || !m.coordinates) { finish(null); return; }
+      finish({lat: parseFloat(m.coordinates.y), lon: parseFloat(m.coordinates.x), name: m.matchedAddress || ""});
+    };
+    script.onerror = function(){ finish(null); };
+    timer = setTimeout(function(){ finish(null); }, 9000);
+    script.src = "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=" + encodeURIComponent(q) + "&benchmark=Public_AR_Current&format=jsonp&callback=" + cbName;
+    document.head.appendChild(script);
   });
 }
 function townFromAddress(q){
@@ -968,7 +1002,14 @@ function normalizeAddress(addr){
 }
 function geocodeAddress(addr){
   var q = normalizeAddress(addr);
-  return geocodeQuery(q).then(function(loc){
+  /* Census first: it finds the rural/county addresses and streets that
+     Nominatim misses (e.g. 691 Simmons Rd, Ingold Ave). If it has no match
+     — or the call fails or times out — fall through to the OSM logic below,
+     exactly as before. */
+  return geocodeCensus(q).then(function(loc){
+    if(loc) return loc;
+    return geocodeQuery(q);
+  }).then(function(loc){
     if(loc) return loc;
     /* Small-town streets are patchy in OpenStreetMap — retry without the
        house number, then on the town alone, so a real nearby customer
