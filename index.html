@@ -102,14 +102,10 @@ section{padding:28px 0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
 .card-media{position:relative;background:#fff}
 .card-media img{width:100%;aspect-ratio:16/10;object-fit:contain;padding:10px}
-.aisle-badge{position:absolute;top:10px;left:10px;background:var(--blue-deep);color:#fff;font-weight:900;font-size:13px;padding:7px 10px;border-radius:999px;box-shadow:0 6px 16px rgba(0,0,0,.25)}
-.aisle-badge small{display:block;font-weight:700;opacity:.85;font-size:11px;letter-spacing:.04em;text-transform:uppercase}
 .cat-badge{position:absolute;top:10px;right:10px;background:var(--yellow);color:#10243e;font-weight:900;font-size:12px;padding:6px 9px;border-radius:999px;text-transform:uppercase;letter-spacing:.05em}
 .card-body{padding:16px;display:flex;flex-direction:column;gap:8px;flex:1}
 .card-body h4{font-family:"Archivo";font-size:18px;line-height:1.15;margin:0}
 .size{color:var(--muted);font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.05em}
-.look{font-size:14px;color:var(--muted);font-weight:600;background:var(--bg);border-radius:10px;padding:9px 10px}
-.look strong{color:var(--ink)}
 .price-row{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:6px}
 .price{font-family:"Archivo";font-size:24px;font-weight:900}
 .price small{display:block;font-family:"Nunito Sans";font-size:12px;color:var(--muted);font-weight:700}
@@ -118,27 +114,6 @@ section{padding:28px 0}
 .stepper button{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font-size:20px;font-weight:900;cursor:pointer}
 .stepper .qty{min-width:28px;text-align:center;font-weight:900;font-size:18px}
 .empty{display:none;background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:22px;text-align:center;font-weight:700;color:var(--muted)}
-
-/* store map */
-.map-layout{display:grid;grid-template-columns:1.55fr .85fr;gap:16px;align-items:start}
-.blueprint{background:#0a2e5c;border-radius:20px;padding:14px;box-shadow:var(--shadow);border:1px solid #123f74}
-.blueprint svg{width:100%;height:auto;display:block}
-.aisle-block{cursor:pointer}
-.aisle-block rect{transition:fill .2s}
-.aisle-block:hover rect,.aisle-block.active rect{fill:rgba(255,194,32,.35)!important;stroke:#ffc220!important}
-.route-panel{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:20px;box-shadow:var(--shadow)}
-.route-panel h3{font-size:21px;margin-bottom:6px}
-.route-steps{margin:12px 0;padding-left:20px;font-weight:700}
-.route-steps li{margin:7px 0}
-.route-steps li span{color:var(--muted);font-weight:600}
-.route-path-line{stroke-dasharray:10 8;animation:dashmove 1.2s linear infinite}
-@keyframes dashmove{to{stroke-dashoffset:-18}}
-.marker-pulse{animation:pulse 1.6s ease-out infinite;transform-origin:center;transform-box:fill-box}
-@keyframes pulse{0%{transform:scale(.6);opacity:.9}100%{transform:scale(2.2);opacity:0}}
-@media (prefers-reduced-motion: reduce){.route-path-line,.marker-pulse{animation:none}}
-.route-btn{background:#fff;color:var(--blue-deep);border:2px solid var(--blue);border-radius:12px;padding:10px 13px;font-weight:900;cursor:pointer}
-.card.selected{outline:3px solid var(--yellow);outline-offset:2px}
-@media(max-width:860px){.map-layout{grid-template-columns:1fr}}
 
 /* checkout layout */
 .checkout{display:grid;grid-template-columns:1.1fr .9fr;gap:16px;align-items:start}
@@ -157,11 +132,6 @@ section{padding:28px 0}
 .totals{display:grid;gap:7px;font-weight:700}
 .totals div{display:flex;justify-content:space-between;gap:12px}
 .totals .grand{border-top:2px solid var(--line);padding-top:10px;margin-top:4px;font-family:"Archivo";font-size:20px;font-weight:900}
-.shop-list{background:var(--bg);border-radius:14px;padding:14px;margin-top:14px}
-.shop-list h4{margin:0 0 8px;font-family:"Archivo"}
-.shop-list ol{margin:0;padding-left:20px;font-weight:700}
-.shop-list li{margin:5px 0}
-.shop-list li span{color:var(--muted);font-weight:700}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:92px;z-index:60;background:#10243e;color:#fff;padding:12px 16px;border-radius:999px;font-weight:900;box-shadow:0 12px 30px rgba(0,0,0,.3);display:none;max-width:92vw;text-align:center}
 .mobile-bar{position:fixed;left:12px;right:12px;bottom:12px;z-index:50;background:var(--blue-deep);color:#fff;border-radius:16px;padding:12px 14px;display:none;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 16px 36px rgba(0,0,0,.3)}
 .mobile-bar a{background:var(--yellow);color:#10243e;text-decoration:none;font-weight:900;padding:11px 14px;border-radius:12px}
@@ -178,15 +148,6 @@ footer{padding:26px 0 90px;color:var(--muted);font-weight:600}
   .mobile-bar{display:flex}
 }
 @media(max-width:520px){ .grid{grid-template-columns:1fr} .hero{padding-top:20px} }
-/* customer vs nick shopper view */
-.nick-only{display:none !important}
-body.nick-mode .nick-only{display:block !important}
-.nick-only-inline{display:none !important}
-body.nick-mode .nick-only-inline{display:block !important}
-.view-switch{display:flex;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px;width:fit-content;max-width:100%;box-shadow:var(--shadow);margin:18px 0 0}
-.view-switch button{border:0;background:transparent;color:var(--muted);border-radius:999px;padding:10px 18px;font-weight:900;cursor:pointer;min-height:44px}
-.view-switch button.active{background:var(--blue);color:#fff}
-.nick-banner{background:#10243e;color:#fff;border-radius:14px;padding:12px 14px;font-weight:700;margin-bottom:14px}
 .qty-label{font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 /* order system */
 .busy-banner{background:#d92d20;color:#fff;font-weight:800;padding:14px 0;text-align:center;font-size:16px}
@@ -274,12 +235,6 @@ body .pg.pg-hidden{display:none !important}
 
 <main class="wrap">
 
-  <div class="view-switch pg pg-home" role="group" aria-label="Choose view">
-    <button id="viewCustomerBtn" class="active">🛒 Customer View</button>
-    <button id="viewNickBtn">🧭 For Nick — Shopper View</button>
-  </div>
-  <p class="disclaimer pg pg-home" id="viewHint" style="margin-top:8px">You're shopping as a customer: pick a category above, choose items and quantities, then check out from your cart.</p>
-
   <section class="pg pg-home" id="categories" style="padding-top:22px">
     <div class="sec-head"><div><h2>Shop by category</h2><p>Each category has its own page — tap one to see everything in it, with prices and quantity selectors.</p></div></div>
     <div class="cat-cards">
@@ -349,83 +304,6 @@ body .pg.pg-hidden{display:none !important}
           <li>Tips go entirely to Nick, on top of the service fee / delivery.</li>
         </ul>
         <div class="fee-note">Example: $20 in snacks + $5 in-town delivery + $5 tip = <strong>$30.00 total</strong>.</div>
-      </div>
-    </div>
-  </section>
-
-  <section id="store-map" class="nick-only pg pg-home">
-    <div class="nick-banner">🧭 <strong>Nick's shopper view — customers don't see this.</strong> Aisle numbers, the blueprint map, and routes below are your in-store navigation tools only.</div>
-    <div class="sec-head"><div><h2>Smart store map — tap an item, follow the line</h2><p>Blueprint-style guide for Walmart Supercenter #2580, 1415 Sunset Ave, Clinton, NC. Tap any item below (or an aisle on the map) and the yellow route draws your walk from the entrance, past the checkouts, down the main walkway, and right to that item's spot in its aisle. Simplified guide, not to scale — confirm the exact shelf in store.</p></div></div>
-    <div class="map-layout">
-      <div class="blueprint" role="img" aria-label="Blueprint map of Walmart Supercenter 2580 in Clinton showing entrance, checkouts, and aisles 9, 10, 11, 12, 14 and 15">
-        <svg viewBox="0 0 800 540" xmlns="http://www.w3.org/2000/svg" font-family="Archivo, sans-serif">
-          <defs>
-            <pattern id="grid" width="26" height="26" patternUnits="userSpaceOnUse"><path d="M26 0H0V26" fill="none" stroke="rgba(255,255,255,.09)" stroke-width="1"/></pattern>
-          </defs>
-          <rect x="14" y="14" width="772" height="512" rx="14" fill="#0b3266" stroke="#7fc4ff" stroke-width="2"/>
-          <rect x="14" y="14" width="772" height="512" rx="14" fill="url(#grid)"/>
-          <text x="400" y="44" text-anchor="middle" fill="#fff" font-size="16" font-weight="900" letter-spacing="2">WALMART SUPERCENTER #2580 — CLINTON, NC · BLUEPRINT GUIDE</text>
-          <text x="400" y="64" text-anchor="middle" fill="#9fd0ff" font-size="11" font-weight="700">BACK OF STORE ↑ &nbsp;·&nbsp; GROCERY AISLES IN THE MIDDLE &nbsp;·&nbsp; ENTRANCE AT THE BOTTOM</text>
-
-          <!-- back departments -->
-          <rect x="34" y="78" width="110" height="54" rx="8" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.35)"/>
-          <text x="89" y="109" text-anchor="middle" fill="#cfe7ff" font-size="12" font-weight="800">DAIRY / FROZEN</text>
-          <rect x="620" y="78" width="146" height="54" rx="8" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.35)"/>
-          <text x="693" y="109" text-anchor="middle" fill="#cfe7ff" font-size="12" font-weight="800">MEAT / PRODUCE →</text>
-
-          <!-- aisles: drinks 9,10 | candies 11,12 | snacks 14,15 -->
-          <g id="aisleGroups"></g>
-
-          <!-- main walkway -->
-          <rect x="34" y="352" width="732" height="30" rx="6" fill="rgba(127,196,255,.14)" stroke="rgba(127,196,255,.5)" stroke-dasharray="6 5"/>
-          <text x="400" y="372" text-anchor="middle" fill="#9fd0ff" font-size="12" font-weight="800" letter-spacing="1">— MAIN WALKWAY (ACTION ALLEY) —</text>
-
-          <!-- produce / front right -->
-          <rect x="620" y="392" width="146" height="52" rx="8" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.35)"/>
-          <text x="693" y="414" text-anchor="middle" fill="#cfe7ff" font-size="12" font-weight="800">PRODUCE</text>
-          <text x="693" y="432" text-anchor="middle" fill="#9fd0ff" font-size="10" font-weight="700">front of store</text>
-          <rect x="34" y="392" width="146" height="52" rx="8" fill="rgba(255,255,255,.06)" stroke="rgba(255,255,255,.35)"/>
-          <text x="107" y="414" text-anchor="middle" fill="#cfe7ff" font-size="12" font-weight="800">BAKERY / DELI</text>
-          <text x="107" y="432" text-anchor="middle" fill="#9fd0ff" font-size="10" font-weight="700">front of store</text>
-
-          <!-- checkouts -->
-          <g fill="rgba(255,255,255,.10)" stroke="rgba(255,255,255,.45)">
-            <rect x="230" y="398" width="52" height="26" rx="4"/><rect x="292" y="398" width="52" height="26" rx="4"/>
-            <rect x="456" y="398" width="52" height="26" rx="4"/><rect x="518" y="398" width="52" height="26" rx="4"/>
-          </g>
-          <text x="400" y="415" text-anchor="middle" fill="#cfe7ff" font-size="11" font-weight="800">CHECKOUTS</text>
-
-          <!-- route -->
-          <polyline id="routePath" class="route-path-line" fill="none" stroke="#ffc220" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" points=""/>
-          <circle id="routeStart" cx="400" cy="492" r="9" fill="#2ecc71" stroke="#fff" stroke-width="3"/>
-          <g id="itemMarker" style="display:none">
-            <circle id="markerPulse" class="marker-pulse" r="14" fill="rgba(255,194,32,.55)"/>
-            <circle r="10" fill="#ffc220" stroke="#10243e" stroke-width="3"/>
-            <text id="markerLabel" y="-18" text-anchor="middle" fill="#ffc220" font-size="13" font-weight="900">ITEM HERE</text>
-          </g>
-
-          <!-- entrance -->
-          <rect x="330" y="478" width="140" height="34" rx="8" fill="#2ecc71" stroke="#fff" stroke-width="2"/>
-          <text x="400" y="500" text-anchor="middle" fill="#062b16" font-size="14" font-weight="900">⬆ ENTRANCE</text>
-          <text x="400" y="532" text-anchor="middle" fill="#9fd0ff" font-size="10" font-weight="700"></text>
-        </svg>
-      </div>
-      <div class="route-panel" aria-live="polite">
-        <div style="font-weight:900;color:var(--blue);letter-spacing:.06em;text-transform:uppercase;font-size:12px">Your route</div>
-        <h3 id="routeTitle">Tap any item to see its route</h3>
-        <p id="routeMeta" style="color:var(--muted);font-weight:700;margin:4px 0 0">Start at the main entrance of the Clinton store — the yellow line on the blueprint will walk you straight to the item.</p>
-        <ol class="route-steps" id="routeSteps">
-          <li>Come in the <span>main entrance</span></li>
-          <li>Walk past the <span>checkouts</span> to the main walkway</li>
-          <li>Follow the walkway to <span>your item's aisle</span></li>
-          <li>Turn down the aisle — <span>the star marks the item</span></li>
-        </ol>
-        <div class="look" id="routeLook"><strong>Look for:</strong> Pick an item below and its packaging description will show here.</div>
-        <div class="cta-row">
-          <button class="btn btn-blue" id="routeAddBtn" style="display:none">+ Add This Item to Order</button>
-          <button class="btn btn-outline" data-nav="snacks">Browse Items ↓</button>
-        </div>
-        <p class="disclaimer" style="margin-top:12px">Shopping more than one item? Your order's shopping list at checkout is sorted by aisle, so you can walk the store once, in order: Drinks (9–10) → Candies (11–12) → Snacks (14–15).</p>
       </div>
     </div>
   </section>
@@ -539,11 +417,6 @@ body .pg.pg-hidden{display:none !important}
           <div><span>Service fee / Delivery</span><span id="tFee">$0.00</span></div>
           <div><span>Tip</span><span id="tTip">$0.00</span></div>
           <div class="grand"><span>Total to pay</span><span id="tTotal">$0.00</span></div>
-        </div>
-        <div class="shop-list nick-only">
-          <h4>Nick's in-store shopping list</h4>
-          <p class="disclaimer" style="margin:0 0 8px">Sorted by aisle — fastest route through Walmart.</p>
-          <ol id="shopList"><li><span>Add items and they'll appear here in aisle order.</span></li></ol>
         </div>
       </div>
     </div>
@@ -702,7 +575,6 @@ var STORE_LAT = 34.9883263, STORE_LON = -78.3520072;
 var distChecked = false, distMiles = null, distFoundName = "", distApprox = false, distChecking = false, distError = "", distStage = "";
 var tipAmount = 0;
 var paymentMethod = "paypal";
-var selectedId = null;
 
 /* --- SnackDash shared order store (restful-api.dev) --- */
 var STORE_URL = "https://api.restful-api.dev/objects/ff808181a2289a8e01a22dca5cb63549";
@@ -711,74 +583,6 @@ var myOrderId = null;
 var myOrder = null;
 var statusTimer = null;
 var sendingOrder = false;
-
-/* --- Smart navigation: aisle geometry on the blueprint (SVG coords) --- */
-var AISLE_X = {9:130, 10:196, 11:286, 12:352, 14:442, 15:508};
-var AISLE_CAT = {9:"Drinks",10:"Drinks",11:"Candies",12:"Candies",14:"Snacks",15:"Snacks"};
-var POS = { // product id -> position down its aisle + plain-English shelf note
-  coke12:{y:132, spot:"Near the front of the aisle, top-to-middle shelves"}, pepsi12:{y:192, spot:"About a third of the way down the aisle"}, drpepper:{y:252, spot:"Halfway down the aisle, lower shelves for 2-liters"},
-  gatorade:{y:132, spot:"Near the front of the aisle — also in the front coolers"}, monster:{y:192, spot:"About a third of the way down the aisle"}, dasani:{y:262, spot:"Halfway down the aisle, floor stack / bottom shelves"},
-  mms:{y:132, spot:"Near the front of the aisle"}, skittles:{y:178, spot:"About a third of the way down the aisle"}, reeses:{y:224, spot:"Halfway down the aisle"}, hershey:{y:272, spot:"Past halfway down the aisle"},
-  sourpatch:{y:158, spot:"About a quarter of the way down the aisle"}, haribo:{y:232, spot:"Halfway down the aisle"},
-  doritos:{y:132, spot:"Near the front of the aisle"}, lays:{y:192, spot:"About a third of the way down the aisle"}, cheetos:{y:252, spot:"Halfway down the aisle"},
-  ruffles:{y:132, spot:"Near the front of the aisle"}, planters:{y:192, spot:"About a third of the way down the aisle"}, cheezit:{y:252, spot:"Halfway down the aisle"}
-};
-function productById(id){ return PRODUCTS.filter(function(x){return x.id===id;})[0]; }
-
-function buildAisles(){
-  var g = document.getElementById("aisleGroups"); if(!g) return;
-  var svgNS = "http://www.w3.org/2000/svg"; var html = "";
-  Object.keys(AISLE_X).forEach(function(a){
-    var cx = AISLE_X[a];
-    html += '<g class="aisle-block" data-aisle="'+a+'">'
-      + '<rect x="'+(cx-25)+'" y="82" width="50" height="258" rx="8" fill="rgba(255,255,255,.08)" stroke="rgba(127,196,255,.65)" stroke-width="1.5"/>'
-      + '<rect x="'+(cx-25)+'" y="82" width="50" height="34" rx="8" fill="rgba(0,113,206,.85)"/>'
-      + '<text x="'+cx+'" y="99" text-anchor="middle" fill="#fff" font-size="14" font-weight="900">A'+a+'</text>'
-      + '<text x="'+cx+'" y="112" text-anchor="middle" fill="#cfe7ff" font-size="8.5" font-weight="800">'+AISLE_CAT[a].toUpperCase()+'</text>'
-      + '<text x="'+cx+'" y="356" text-anchor="middle" fill="rgba(255,255,255,0)" font-size="1">.</text>'
-      + '</g>';
-  });
-  // faint extra grocery aisles for context (not on this menu)
-  [598,664].forEach(function(cx,i){
-    html += '<g opacity=".45"><rect x="'+(cx-25)+'" y="82" width="50" height="258" rx="8" fill="rgba(255,255,255,.05)" stroke="rgba(255,255,255,.3)"/>'
-      + '<text x="'+cx+'" y="104" text-anchor="middle" fill="#cfe7ff" font-size="12" font-weight="800">A'+(16+i)+'</text>'
-      + '<text x="'+cx+'" y="122" text-anchor="middle" fill="#9fd0ff" font-size="8" font-weight="700">GROCERY</text></g>';
-  });
-  g.innerHTML = html;
-  g.querySelectorAll("[data-aisle]").forEach(function(el){
-    el.addEventListener("click", function(){
-      var a = parseInt(el.getAttribute("data-aisle"),10);
-      var first = PRODUCTS.filter(function(p){return p.aisle===a;})[0];
-      if(first) selectItem(first.id, false);
-    });
-  });
-}
-
-function selectItem(id, scrollToMap){
-  var p = productById(id); if(!p || !p.aisle) return;
-  selectedId = id;
-  var cx = AISLE_X[p.aisle]; var pos = POS[id] || {y:200, spot:"In this aisle"};
-  // route: entrance -> through checkout gap -> main walkway -> aisle -> item
-  var pts = "400,492 400,367 " + cx + ",367 " + cx + "," + pos.y;
-  document.getElementById("routePath").setAttribute("points", pts);
-  var marker = document.getElementById("itemMarker");
-  marker.setAttribute("transform","translate("+cx+","+pos.y+")"); marker.style.display="block";
-  document.getElementById("markerLabel").textContent = "★ HERE"; document.getElementById("markerLabel").setAttribute("font-size","11");
-  document.querySelectorAll(".aisle-block").forEach(function(el){ el.classList.toggle("active", parseInt(el.getAttribute("data-aisle"),10)===p.aisle); });
-  document.querySelectorAll(".card").forEach(function(c){ c.classList.remove("selected"); });
-  var cardEl = document.querySelector('[data-card="'+id+'"]'); if(cardEl) cardEl.classList.add("selected");
-  var turn = cx < 400 ? "left" : (cx > 400 ? "right" : "straight ahead");
-  document.getElementById("routeTitle").textContent = p.name;
-  document.getElementById("routeMeta").textContent = "Aisle " + p.aisle + " · " + p.aisleLabel + " · " + p.size + " · " + money(p.price) + " · Walmart #2580, Clinton";
-  document.getElementById("routeSteps").innerHTML =
-    "<li>Start at the <span>main entrance (bottom of the map)</span></li>"
-    + "<li>Walk straight in, <span>past the checkouts</span>, to the main walkway</li>"
-    + "<li>Turn <span>" + turn + "</span> on the walkway and go to <span>Aisle " + p.aisle + " (" + p.aisleLabel + ")</span></li>"
-    + "<li>Turn into the aisle — <span>" + pos.spot.toLowerCase() + "</span>. The ★ marks the spot.</li>";
-  document.getElementById("routeLook").innerHTML = "<strong>Look for:</strong> " + p.look;
-  var addBtn = document.getElementById("routeAddBtn"); addBtn.style.display="inline-flex"; addBtn.textContent = "+ Add " + p.name.split("—")[0].trim() + " to Order";
-  if(scrollToMap){ showPage("home"); setTimeout(function(){ document.getElementById("store-map").scrollIntoView({behavior:"smooth"}); }, 60); }
-}
 
 function money(n){ return "$" + n.toFixed(2); }
 function byId(id){ return document.getElementById(id); }
@@ -792,23 +596,19 @@ function renderMenu(){
     grid.innerHTML = "";
     items.forEach(function(p){
       var qty = cart[p.id]||0;
-      var card = document.createElement("article"); card.className="card" + (selectedId===p.id ? " selected" : ""); card.setAttribute("data-card", p.id);
+      var card = document.createElement("article"); card.className="card"; card.setAttribute("data-card", p.id);
       var controls = '<div class="card-controls"><div><div class="qty-label">Quantity</div><div class="stepper"><button data-dec="'+p.id+'" aria-label="One less">−</button><span class="qty" aria-label="Quantity">'+qty+'</span><button data-inc="'+p.id+'" aria-label="One more">+</button></div></div><button class="add-btn" data-add="'+p.id+'">Add to Cart</button></div>';
-      var badge = p.aisle ? '<span class="aisle-badge nick-only-inline"><small>Aisle</small>'+p.aisle+' · '+p.aisleLabel+'</span>' : '<span class="aisle-badge nick-only-inline"><small>Aisle</small>Unconfirmed</span>';
-      var lookHtml = p.look ? '<div class="look nick-only-inline"><strong>Look for:</strong> '+p.look+'</div>' : '';
-      var routeHtml = p.aisle ? '<button class="route-btn nick-only-inline" data-route="'+p.id+'">🗺 Show Route on Map → Aisle '+p.aisle+'</button>' : '';
       var noteHtml = p.note ? '<div class="item-note">'+p.note+'</div>' : '';
       card.innerHTML =
-        '<div class="card-media" data-route="'+p.id+'" style="cursor:pointer"><img src="'+p.img+'" alt="'+p.name+', '+p.size+'" loading="lazy">'+badge+'<span class="cat-badge">'+cat.title+'</span></div>'+
+        '<div class="card-media"><img src="'+p.img+'" alt="'+p.name+', '+p.size+'" loading="lazy"><span class="cat-badge">'+cat.title+'</span></div>'+
         '<div class="card-body"><h4>'+p.name+'</h4><div class="size">'+p.size+'</div>'+
-        lookHtml + routeHtml + noteHtml +
+        noteHtml +
         '<div class="price-row"><div class="price">'+money(p.price)+'<small>menu price</small></div>'+controls+'</div></div>';
       grid.appendChild(card);
     });
     var emptyEl = byId("empty-"+cat.key);
     if(emptyEl) emptyEl.style.display = items.length ? "none" : "block";
     // wire buttons
-    grid.querySelectorAll("[data-route]").forEach(function(b){ b.addEventListener("click", function(){ if(document.body.classList.contains("nick-mode")) selectItem(b.getAttribute("data-route"), true); }); });
     grid.querySelectorAll("[data-add]").forEach(function(b){ b.addEventListener("click", function(){ var id=b.getAttribute("data-add"); cart[id]=(cart[id]||0)+1; update(); showToast("Added to your cart"); }); });
     grid.querySelectorAll("[data-inc]").forEach(function(b){ b.addEventListener("click", function(){ var id=b.getAttribute("data-inc"); if(!cart[id]) return; cart[id]=cart[id]+1; update(); }); });
     grid.querySelectorAll("[data-dec]").forEach(function(b){ b.addEventListener("click", function(){ var id=b.getAttribute("data-dec"); if(!cart[id]) return; cart[id]=cart[id]-1; if(cart[id]<=0) delete cart[id]; update(); }); });
@@ -890,12 +690,6 @@ function update(){
   if(!c.lines.length){ cl.innerHTML = '<p class="disclaimer">Your order is empty. Pick a category at the top, set a quantity, and tap <strong>Add to Cart</strong> on any snack, candy, or drink.</p>'; }
   else{
     cl.innerHTML = c.lines.map(function(l){ return '<div class="cart-line"><div><b>'+l.p.name+'</b><span>'+l.qty+' × '+money(l.p.price)+'</span></div><div><b>'+money(l.p.price*l.qty)+'</b></div></div>'; }).join("");
-  }
-  var sl = byId("shopList");
-  if(!c.lines.length){ sl.innerHTML = '<li><span>Add items and they\'ll appear here in aisle order.</span></li>'; }
-  else{
-    var sorted = c.lines.slice().sort(function(a,b){ return (a.p.aisle||999)-(b.p.aisle||999); });
-    sl.innerHTML = sorted.map(function(l){ return '<li>'+(l.p.aisle ? 'Aisle '+l.p.aisle+' — ' : 'Aisle unconfirmed — ')+l.p.name+' <span>× '+l.qty+' ('+l.p.size+')</span></li>'; }).join("");
   }
 }
 
@@ -1072,15 +866,6 @@ function checkDistance(){
 }
 byId("checkDistBtn").addEventListener("click", checkDistance);
 byId("tipSeg").querySelectorAll("button").forEach(function(b){ b.addEventListener("click", function(){ byId("tipSeg").querySelectorAll("button").forEach(function(x){x.classList.remove("active");}); b.classList.add("active"); tipAmount=parseFloat(b.getAttribute("data-tip")); byId("tipCustom").value=""; update(); }); });
-function setView(nick){
-  document.body.classList.toggle("nick-mode", nick);
-  byId("viewCustomerBtn").classList.toggle("active", !nick);
-  byId("viewNickBtn").classList.toggle("active", nick);
-  byId("viewHint").textContent = nick ? "Nick's shopper view: aisle numbers, the blueprint map, routes, and your aisle-sorted shopping list are visible. Customers don't see any of this." : "You're shopping as a customer: pick a category above, choose items and quantities, then check out from your cart.";
-  if(nick){ showPage("home"); setTimeout(function(){ document.getElementById("store-map").scrollIntoView({behavior:"smooth"}); }, 60); }
-}
-byId("viewCustomerBtn").addEventListener("click", function(){ setView(false); });
-byId("viewNickBtn").addEventListener("click", function(){ setView(true); });
 byId("tipCustom").addEventListener("input", update);
 ["custName","custPhone","custAddr","custNotes"].forEach(function(id){ var el=byId(id); if(el) el.addEventListener("input", update); });
 byId("custAddr").addEventListener("input", function(){ if(distChecked || distError){ distChecked = false; distMiles = null; distFoundName = ""; distApprox = false; distError = ""; feeType = "local"; update(); } });
@@ -1311,14 +1096,11 @@ byId("copyBtn").addEventListener("click", function(){
   if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done).catch(function(){ fallback(); }); } else fallback();
   function fallback(){ var ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); done(); }catch(e){ showToast("Copy failed — screenshot your order summary instead"); } document.body.removeChild(ta); }
 });
-byId("routeAddBtn").addEventListener("click", function(){ if(selectedId){ cart[selectedId]=(cart[selectedId]||0)+1; update(); showToast("Added to your order"); showPage("cart"); } });
 CATS.forEach(function(cat){
   var n = PRODUCTS.filter(function(p){ return p.cat===cat.key; }).length;
   var el = byId("count-"+cat.key); if(el) el.textContent = n + " items";
 });
-buildAisles();
 update();
-selectItem("doritos", false);
 restoreMyOrder();
 checkAvailability();
 setInterval(checkAvailability, 30000);
