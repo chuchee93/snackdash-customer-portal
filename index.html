@@ -862,32 +862,38 @@ byId("tipCustom").addEventListener("input", update);
 byId("custAddr").addEventListener("input", function(){ if(distChecked || distError){ distChecked = false; distMiles = null; distFoundName = ""; distApprox = false; distError = ""; feeType = "local"; isBlocked = false; update(); } });
 ["custName","custPhone"].forEach(function(id){ var el=byId(id); if(el) el.addEventListener("input", function(){ if(distChecked){ checkBlocked().then(function(){ update(); }); } }); });
 /* ================= SnackDash order system =================
-   Shared store: one Firebase Realtime Database object shared with the Driver Portal.
-   Only items, money, status and timestamps are ever written to the store —
-   names, phones and addresses travel via WhatsApp only. */
-function storeGet(){
-  return fetch(STORE_URL, {headers:{"Accept":"application/json"}}).then(function(r){
+   Shared store: Firebase Realtime Database, shared with the Driver Portal.
+   The customer page reads and writes ONLY its own order (plus the
+   availability flag) — it never fetches the whole order list, so one
+   customer can never see another customer's name, phone or address.
+   Customer details (name, phone, delivery address) are saved WITH the
+   order so the Driver Portal shows them automatically for Nick's records —
+   he no longer has to copy them from WhatsApp by hand. */
+var orderUrl = function(orderId){ return STORE_URL.replace("/snackdash-state.json", "/snackdash-state/orders/" + encodeURIComponent(orderId) + ".json"); };
+var AVAIL_URL = STORE_URL.replace("/snackdash-state.json", "/snackdash-state/availability.json");
+// Read just this customer's own order (null if it isn't in the store yet).
+function orderGet(orderId){
+  return fetch(orderUrl(orderId), {headers:{"Accept":"application/json"}}).then(function(r){
     if(!r.ok) throw new Error("store read failed");
     return r.json();
   }).then(function(j){
-    // Firebase returns the state directly (no wrapper). A missing path reads
-    // back as null, and Realtime Database never stores an empty orders object,
-    // so a missing orders field just means no orders.
-    var d = (j && typeof j === "object") ? j : {};
-    if(typeof d.availability !== "boolean") d.availability = true;
-    if(!d.orders || typeof d.orders !== "object") d.orders = {};
-    return d;
+    return (j && typeof j === "object") ? j : null;
   });
 }
-function storePut(data){
-  // Firebase takes the state object itself. An empty orders object is not
-  // stored by Realtime Database, so leave it out when there are no orders.
-  var body = {};
-  Object.keys(data).forEach(function(k){ body[k] = data[k]; });
-  if(body.orders && Object.keys(body.orders).length === 0) delete body.orders;
-  return fetch(STORE_URL, {method:"PUT", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)}).then(function(r){
+// Save just this customer's own order — never touches other orders.
+function orderPut(orderId, order){
+  return fetch(orderUrl(orderId), {method:"PUT", headers:{"Content-Type":"application/json"}, body: JSON.stringify(order)}).then(function(r){
     if(!r.ok) throw new Error("store write failed");
     return r.json();
+  });
+}
+// Read just the availability flag (false = Nick is busy; anything else = available).
+function availGet(){
+  return fetch(AVAIL_URL, {headers:{"Accept":"application/json"}}).then(function(r){
+    if(!r.ok) throw new Error("store read failed");
+    return r.json();
+  }).then(function(j){
+    return j === false ? false : true;
   });
 }
 /* ================= Blacklist (admin) enforcement =================
@@ -968,8 +974,8 @@ function genOrderId(){
 function escapeHtml(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 
 function checkAvailability(){
-  storeGet().then(function(data){
-    var b = data.availability === false;
+  availGet().then(function(available){
+    var b = available === false;
     byId("busyBanner").style.display = b ? "block" : "none";
     if(b !== nickBusy){ nickBusy = b; update(); }
   }).catch(function(){ /* if the check fails, leave the page as it is */ });
@@ -1025,11 +1031,12 @@ function stopStatusPolling(){ if(statusTimer){ clearInterval(statusTimer); statu
 function startStatusPolling(){ stopStatusPolling(); statusTimer = setInterval(pollMyOrder, 15000); }
 function pollMyOrder(){
   if(!myOrderId) return;
-  storeGet().then(function(data){
-    var b = data.availability === false;
+  availGet().then(function(available){
+    var b = available === false;
     byId("busyBanner").style.display = b ? "block" : "none";
     if(b !== nickBusy){ nickBusy = b; update(); }
-    var o = data.orders[myOrderId];
+  }).catch(function(){ /* keep showing the last known availability */ });
+  orderGet(myOrderId).then(function(o){
     if(o){
       myOrder = o;
       renderMyStatus();
@@ -1088,6 +1095,9 @@ byId("waBtn").addEventListener("click", function(e){
     fee: c.fee,
     distanceMiles: (distChecked && distMiles != null) ? Math.round(distMiles*10)/10 : null,
     feeType: feeType,
+    custName: (byId("custName").value || "").trim(),
+    custPhone: (byId("custPhone").value || "").trim(),
+    custAddr: (byId("custAddr").value || "").trim(),
     tip: Math.round(c.tip*100)/100,
     total: Math.round(c.total*100)/100,
     paymentMethod: paymentMethod,
@@ -1106,14 +1116,13 @@ byId("waBtn").addEventListener("click", function(e){
   renderMyStatus();
   startStatusPolling();
   showToast("Order " + orderId + " sent — waiting for Nick to confirm");
-  storeGet().then(function(data){
-    if(data.availability === false){
+  availGet().then(function(available){
+    if(available === false){
       nickBusy = true;
       byId("busyBanner").style.display = "block";
       return;
     }
-    data.orders[orderId] = order;
-    return storePut(data);
+    return orderPut(orderId, order);
   }).catch(function(){ /* store unavailable — Nick still gets the order on WhatsApp */ });
   byId("statusPanel").scrollIntoView({behavior:"smooth"});
   // No preventDefault here: the browser follows the link and opens WhatsApp in a new tab.
@@ -1137,8 +1146,7 @@ byId("lookupBtn").addEventListener("click", function(){
   var res = byId("lookupResult");
   if(!id){ res.innerHTML = '<p class="disclaimer">Type your order ID above first.</p>'; return; }
   res.innerHTML = '<p class="disclaimer">Looking up order ' + escapeHtml(id) + '…</p>';
-  storeGet().then(function(data){
-    var o = data.orders[id];
+  orderGet(id).then(function(o){
     if(!o){
       res.innerHTML = '<p style="font-weight:800">No order found with ID ' + escapeHtml(id) + '. Check the ID in your WhatsApp message and try again.</p>';
       return;
