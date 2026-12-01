@@ -225,7 +225,7 @@ body .pg.pg-hidden{display:none !important}
       <div style="background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:12px 14px;margin-top:16px;font-weight:700">
         📍 <strong>Walmart Supercenter #2580</strong> · 1415 Sunset Ave, Clinton, NC 28328<br>
         🕕 Open daily 6 AM – 11 PM · Orders are shopped at this store only<br>
-        🚗 Delivery within 15 miles of this store only — $3 under 5 miles, $5 5 to 15 miles
+        🚗 Delivery within 15 miles of this store only
       </div>
       <div class="pills"><span>✓ Only 3 categories</span><span>✓ Pick your quantity on every item</span><span>✓ PayPal or Apple Pay after Nick accepts</span></div>
     </div>
@@ -267,7 +267,7 @@ body .pg.pg-hidden{display:none !important}
       <div class="fee-card">
         <h3>Delivery &amp; payment facts</h3>
         <ul>
-          <li><strong>$3 under 5 miles</strong> · <strong>$5 5 to 15 miles</strong> from the store.</li>
+          <li>Your delivery fee is worked out from how far you are from the store — up to 15 miles.</li>
           <li><strong>Maximum delivery range: 15 miles.</strong> Beyond that, delivery isn't available.</li>
           <li>Tips are optional: $5, $10, $15, $20, or any custom amount — 100% to Nick.</li>
           <li><strong>You only pay after Nick accepts your order</strong> — and payment is by <strong>PayPal or Apple Pay</strong>. Nothing is charged before he accepts.</li>
@@ -285,10 +285,10 @@ body .pg.pg-hidden{display:none !important}
     <div class="fees">
       <div class="fee-card">
         <h3>Service fee / Delivery — by distance</h3>
-        <div class="price-big">$3 <span style="font-size:16px;color:var(--muted)">under 5 miles</span> · $5 <span style="font-size:16px;color:var(--muted)">5 to 15 miles</span></div>
+        <div class="price-big">From $3 <span style="font-size:16px;color:var(--muted)">— worked out from your distance, up to 15 miles</span></div>
         <ul>
-          <li><strong>Under 5 miles — $3:</strong> delivery within 5 miles of the store.</li>
-          <li><strong>5 miles or more — $5:</strong> delivery 5 to 15 miles from the store.</li>
+          <li><strong>From $3:</strong> every delivery starts at $3.</li>
+          <li><strong>Based on distance:</strong> the fee goes up with the miles from the store to your door, up to 15 miles.</li>
           
           <li><strong>Maximum delivery range: 15 miles</strong> from Walmart Supercenter #2580. Beyond 15 miles, delivery is not available and the service can't be used.</li>
           <li>The fee covers Nick's time, gas, and the trip — it's separate from the cost of your items.</li>
@@ -361,7 +361,7 @@ body .pg.pg-hidden{display:none !important}
 
         <div class="field"><label>Delivery distance &amp; fee — checked from your address</label>
           <button class="btn btn-blue" id="checkDistBtn" type="button">Check my delivery distance</button>
-          <p class="disclaimer" id="feeHint" style="margin:8px 0 0">Just your house number and street is fine — Clinton, NC is assumed, no ZIP needed. In a nearby town? Add your town name (e.g. Roseboro). Then tap Check my delivery distance. Your fee is worked out automatically — $3 under 5 miles, $5 5 to 15 miles. No delivery over 15 miles.</p>
+          <p class="disclaimer" id="feeHint" style="margin:8px 0 0">Just your house number and street is fine — Clinton, NC is assumed, no ZIP needed. In a nearby town? Add your town name (e.g. Roseboro). Then tap Check my delivery distance. Your fee is worked out automatically from your exact distance. No delivery over 15 miles.</p>
           <div id="rangeWarning" style="display:none;background:#fdecec;border:2px solid #d92d20;border-radius:12px;padding:12px 14px;font-weight:800;color:#7a1a12;margin-top:10px">⛔ You're outside the delivery area. Nick delivers within 15 miles of Walmart Supercenter #2580 in Clinton only — orders over 15 miles away can't be placed or delivered.</div>
         </div>
 
@@ -638,6 +638,14 @@ window.addEventListener("hashchange", function(){
   if(PAGES.indexOf(p) >= 0 && p !== currentPage) showPage(p, true);
 });
 
+function deliveryFeeFor(miles){
+  /* Dynamic pricing: $3 flat up to 3 miles, then 75c for every mile past 3.
+     The fee depends ONLY on the road miles from the store to the drop-off —
+     town name and locality don't matter. Capped at 15 miles ($12). */
+  if(miles == null || miles > 15) return 0;
+  if(miles <= 3) return 3;
+  return Math.round((3 + 0.75*(miles-3))*100)/100;
+}
 function calc(){
   var sub=0, count=0, lines=[];
   Object.keys(cart).forEach(function(id){
@@ -645,7 +653,7 @@ function calc(){
     sub += p.price*cart[id]; count += cart[id]; lines.push({p:p, qty:cart[id]});
   });
   var over = feeType==="over";
-  var fee = (sub===0 || over || !distChecked) ? 0 : (feeType==="close" ? 3 : 5);
+  var fee = (sub===0 || over || !distChecked) ? 0 : deliveryFeeFor(distMiles);
   var custom = parseFloat(byId("tipCustom").value);
   var tip = (sub===0 || over) ? 0 : ((!isNaN(custom) && byId("tipCustom").value!=="") ? custom : tipAmount);
   return {sub:sub, count:count, lines:lines, fee:fee, tip:tip, total: over ? 0 : sub+fee+tip, over:over};
@@ -664,9 +672,9 @@ function update(){
   var fh = byId("feeHint");
   if(distChecking){ fh.textContent = distStage === "route" ? "Measuring the drive from your address to the store…" : "Looking up your street…"; }
   else if(distError){ fh.textContent = distError === "notfound" ? "We couldn't find that address — check the street and town, then tap Check again." : (distError === "timeout" ? "That took too long — the map service was slow. Tap Check again to retry." : "The distance check didn't work — check your connection and tap Check again."); }
-  else if(!distChecked){ fh.textContent = "Just your house number and street is fine — Clinton, NC is assumed, no ZIP needed. In a nearby town, add your town name. Then tap “Check my delivery distance” — your service fee / delivery is worked out from how far you are from the store. $3 under 5 miles · $5 5 to 15 miles · over 15 miles no delivery."; }
-  else if(c.over){ fh.textContent = "About " + distMiles.toFixed(1) + " miles by road" + (distFoundName ? " (" + distFoundName + ")" : "") + (distApprox ? " — approximate, matched to the town centre" : "") + " — over 15 miles, so delivery isn't available."; }
-  else { fh.textContent = "About " + distMiles.toFixed(1) + " miles by road" + (distFoundName ? " (" + distFoundName + ")" : "") + (distApprox ? " — approximate, matched to the town centre" : "") + " — " + (feeType==="close" ? "Under 5 miles — $3 service fee / delivery." : "5 miles or more — $5 service fee / delivery."); }
+  else if(!distChecked){ fh.textContent = "Just your house number and street is fine — Clinton, NC is assumed, no ZIP needed. In a nearby town, add your town name. Then tap “Check my delivery distance” — your service fee / delivery is worked out from how far you are from the store. Fee worked out from your distance · over 15 miles no delivery."; }
+  else if(c.over){ fh.textContent = "About " + distMiles.toFixed(1) + " miles by road" + (distFoundName ? " (" + distFoundName + ")" : "") + " — over 15 miles, so delivery isn't available."; }
+  else { fh.textContent = "About " + distMiles.toFixed(1) + " miles by road" + (distFoundName ? " (" + distFoundName + ")" : "") + " — $" + deliveryFeeFor(distMiles).toFixed(2) + " service fee / delivery."; }
   var cb = byId("checkDistBtn");
   if(cb){ cb.disabled = distChecking; cb.textContent = distChecking ? (distStage === "route" ? "Measuring drive…" : "Looking up…") : (distChecked ? "Checked ✓ — check again" : "Check my delivery distance"); }
   byId("payHint").textContent = "Payment is by PayPal or Apple Pay, and only after Nick accepts your order — the Pay Now buttons appear in your order status below with your exact total already filled in.";
@@ -713,7 +721,7 @@ function buildSummary(orderIdForSummary){
   sorted.forEach(function(l){ out.push("- "+(l.p.aisle ? "Aisle "+l.p.aisle : "Aisle unconfirmed")+": "+l.p.name+" ("+l.p.size+") x"+l.qty+" — "+money(l.p.price*l.qty)); });
   out.push("");
   out.push("Items subtotal: " + money(c.sub));
-  out.push("Service fee / Delivery ("+(feeType==="close"?"Under 5 miles":"5 miles or more")+"): " + money(c.fee));
+  out.push("Service fee / Delivery (" + distMiles.toFixed(1) + " miles): " + money(c.fee));
   out.push("Tip: " + money(c.tip));
   out.push("Payment method: PayPal or Apple Pay (paid after Nick accepts)");
   out.push("TOTAL TO PAY: " + money(c.total));
@@ -804,25 +812,11 @@ function geocodeAddress(addr){
     return geocodeQuery(q);
   }).then(function(loc){
     if(loc) return loc;
-    /* Small-town streets are patchy in OpenStreetMap — retry without the
-       house number, then on the town alone, so a real nearby customer
-       isn't blocked by an unmapped street. The matched place is shown
-       to the customer, so a wrong match is visible. */
-    var noNum = q.replace(/^\s*\d+\s*[A-Za-z]?\s+/, "");
-    if(noNum !== q) return geocodeQuery(noNum);
-    return null;
-  }).then(function(loc){
-    if(loc) return loc;
-    /* The town is the last comma-separated part after stripping the state,
-       so an address typed without a comma before the state ("…Clinton NC")
-       still falls back to the town centre instead of failing outright. */
-    var town = townFromAddress(q);
-    if(!town || town.replace(/[^a-z0-9]/gi, "").toLowerCase() === q.replace(/[^a-z0-9]/gi, "").toLowerCase()) throw new Error("notfound");
-    return geocodeQuery(town).then(function(t){
-      if(!t) throw new Error("notfound");
-      t.approx = true;
-      return t;
-    });
+    /* No approximate fallbacks: with per-mile pricing the fee depends on the
+       EXACT road miles from the store to the drop-off, so a street-only or
+       town-centre guess would price the wrong distance. If neither source
+       finds the exact house, the customer is asked to check the address. */
+    throw new Error("notfound");
   });
 }
 function drivingMiles(fromLat, fromLon){
@@ -838,7 +832,7 @@ function drivingMiles(fromLat, fromLon){
     return j.routes[0].distance / 1609.344;
   });
 }
-function feeTypeFor(miles, loc){ if(miles > 15) return "over"; return miles < 5 ? "close" : "local"; }
+function feeTypeFor(miles, loc){ if(miles > 15) return "over"; return miles <= 3 ? "close" : "local"; }
 function checkDistance(){
   var addr = (byId("custAddr").value || "").trim();
   if(addr.length < 4){ showToast("Type your delivery address first — just the house number and street is fine"); byId("custAddr").focus(); return; }
@@ -854,7 +848,7 @@ function checkDistance(){
     feeType = feeTypeFor(res.miles, res.loc);
     update();
     if(feeType === "over") showToast("Sorry — that's over 15 miles from the store, so delivery isn't available");
-    else showToast("About " + res.miles.toFixed(1) + " miles away — service fee / delivery $" + calc().fee);
+    else showToast("About " + res.miles.toFixed(1) + " miles away — service fee / delivery $" + deliveryFeeFor(res.miles).toFixed(2));
   }).catch(function(err){
     distChecking = false; distStage = ""; distChecked = false; distMiles = null; distFoundName = ""; distApprox = false;
     feeType = "local";
