@@ -728,7 +728,7 @@ function renderMenu(){
         : '<div class="card-controls"><div><div class="qty-label">Quantity</div><div class="stepper"><button data-dec="'+p.id+'" aria-label="One less">−</button><span class="qty" aria-label="Quantity">'+qty+'</span><button data-inc="'+p.id+'" aria-label="One more">+</button></div></div><button class="add-btn" data-add="'+p.id+'">Add to Cart</button></div>';
       var noteHtml = p.note ? '<div class="item-note">'+p.note+'</div>' : '';
       card.innerHTML =
-        '<div class="card-media"><img src="'+p.img+'" alt="'+p.name+', '+p.size+'" loading="lazy"><span class="cat-badge">'+cat.title+'</span>'+(p.oos ? '<span class="oos-tag">Out of stock</span>' : '')+'</div>'+
+        '<div class="card-media"><img src="'+(p.img || PHOTO_PLACEHOLDER)+'" alt="'+p.name+', '+p.size+'" loading="lazy"><span class="cat-badge">'+cat.title+'</span>'+(p.oos ? '<span class="oos-tag">Out of stock</span>' : '')+(p.needsPhoto ? '<span class="oos-tag" style="background:#8a8378">Photo needed</span>' : '')+'</div>'+
         '<div class="card-body"><h4>'+p.name+'</h4><div class="size">'+p.size+'</div>'+
         '<div class="aisle-tag">'+(typeof p.aisle === "number" ? "Aisle "+p.aisle : "Aisle Unconfirmed")+'</div>'+
         noteHtml +
@@ -1016,6 +1016,11 @@ var orderUrl = function(orderId){ return STORE_URL.replace("/snackdash-state.jso
 var AVAIL_URL = STORE_URL.replace("/snackdash-state.json", "/snackdash-state/availability.json");
 var STATUS_URL = STORE_URL.replace("/snackdash-state.json", "/snackdash-state/status.json");
 var MENU_URL = STORE_URL.replace("/snackdash-state.json", "/snackdash-menu.json");
+var ADDED_URL = STORE_URL.replace("/snackdash-state.json", "/snackdash-added-items.json");
+/* Placeholder for scan-to-add items that have no real photo yet. A real
+   product photo replaces it when one is found (same rule as the menu
+   expansion); the card is flagged "Photo needed" until then. */
+var PHOTO_PLACEHOLDER = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="400" height="300" fill="#e8e4da"/><text x="200" y="140" font-family="sans-serif" font-size="22" fill="#8a8378" text-anchor="middle">Photo coming soon</text><text x="200" y="172" font-family="sans-serif" font-size="15" fill="#a39c8e" text-anchor="middle">New item — photo needed</text></svg>');
 /* ================= Driver Portal menu overrides =================
    Nick edits prices, aisles and in-stock status in the Driver Portal Menu
    editor; his saves land in Firebase at /snackdash-menu as per-item
@@ -1053,6 +1058,63 @@ function fetchMenuOverrides(){
       }
     });
     if(changed) update(); // re-render menu + cart totals with the new values
+    return changed;
+  }).catch(function(){ return false; });
+}
+/* ================= Scan-to-add items =================
+   New items nick adds in the Driver Portal (scan a barcode → add to shop)
+   are written to Firebase at /snackdash-added-items as records keyed by
+   item id: {cat, name, size, price, aisle, upc, photo, needsPhoto,
+   addedAt}. They are NOT in /snackdash-menu (that stays his manual-edit
+   space for price/aisle/stock overrides only). They are fetched on load
+   and re-checked every 60s, and merged into the menu as ordinary products
+   (deduped by id — an item already in the built-in menu is never added
+   twice). A failed read leaves the menu alone; the items show up on the
+   next poll. New items are in stock unless a /snackdash-menu override
+   says otherwise, and they are added to MENU_BASE so overrides apply to
+   them exactly like built-in items. */
+function fetchAddedItems(){
+  return fetchWithTimeout(ADDED_URL, {headers:{"Accept":"application/json"}}, 9000).then(function(r){
+    if(!r.ok) throw new Error("added items read failed");
+    return r.json();
+  }).then(function(j){
+    var items = (j && typeof j === "object") ? j : {};
+    var known = {};
+    PRODUCTS.forEach(function(p){ known[p.id] = true; });
+    var changed = false;
+    Object.keys(items).forEach(function(id){
+      if(known[id]) return; // dedupe by id — never add the same item twice
+      var rec = items[id];
+      if(!rec || typeof rec !== "object") return;
+      var price = Number(rec.price);
+      if(!(price > 0) || !rec.name || !rec.size) return;
+      if(["snacks","candies","drinks"].indexOf(rec.cat) < 0) return;
+      var photo = (typeof rec.photo === "string" && rec.photo) ? rec.photo : null;
+      var aisle = (typeof rec.aisle === "number" && isFinite(rec.aisle)) ? Math.trunc(rec.aisle) : null;
+      PRODUCTS.push({
+        id: id,
+        cat: rec.cat,
+        name: String(rec.name),
+        size: String(rec.size),
+        price: Math.round(price*100)/100,
+        aisle: aisle,
+        aisleLabel: "",
+        img: photo || PHOTO_PLACEHOLDER,
+        look: "",
+        oos: false,
+        needsPhoto: !photo
+      });
+      MENU_BASE[id] = {price: Math.round(price*100)/100, aisle: aisle, oos: false};
+      known[id] = true;
+      changed = true;
+    });
+    if(changed){
+      CATS.forEach(function(cat){
+        var n = PRODUCTS.filter(function(p){ return p.cat===cat.key; }).length;
+        var el = byId("count-"+cat.key); if(el) el.textContent = n + " items";
+      });
+      update();
+    }
     return changed;
   }).catch(function(){ return false; });
 }
@@ -1409,11 +1471,13 @@ CATS.forEach(function(cat){
   var el = byId("count-"+cat.key); if(el) el.textContent = n + " items";
 });
 fetchMenuOverrides(); // Driver Portal menu edits (price / aisle / stock) override the built-in menu
+fetchAddedItems(); // Scan-to-add items from the Driver Portal
 update();
 restoreMyOrder();
 checkAvailability();
 setInterval(checkAvailability, 5000);
 setInterval(fetchMenuOverrides, 60000);
+setInterval(fetchAddedItems, 60000);
 showPage((location.hash || "").replace("#/","") || "home", true);
 </script>
 </body>
