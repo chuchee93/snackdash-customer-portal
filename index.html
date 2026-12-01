@@ -979,37 +979,36 @@ function restoreMyOrder(){
 }
 
 byId("waBtn").addEventListener("click", function(e){
-  e.preventDefault();
-  if(sendingOrder) return;
-  if(nickBusy){ showToast("Nick is currently on an order right now — please try again later"); return; }
-  if(feeType==="over"){ showToast("Delivery isn't available over 15 miles away"); return; }
+  if(sendingOrder){ e.preventDefault(); return; }
+  if(nickBusy){ e.preventDefault(); showToast("Nick is currently on an order right now — please try again later"); return; }
+  if(feeType==="over"){ e.preventDefault(); showToast("Delivery isn't available over 15 miles away"); return; }
   var c = calc();
-  if(!c.lines.length){ showToast("Add at least one item first"); return; }
+  if(!c.lines.length){ e.preventDefault(); showToast("Add at least one item first"); return; }
   var errBox = byId("submitError");
   var missing = [];
   if(!(byId("custName").value||"").trim()) missing.push("your name");
   if(!(byId("custPhone").value||"").trim()) missing.push("your phone number");
   if(!(byId("custAddr").value||"").trim()) missing.push("your delivery address");
   if(missing.length){
+    e.preventDefault();
     errBox.style.display = "block";
     errBox.textContent = "Please add " + missing.join(", ") + " above before sending your order.";
     errBox.scrollIntoView({behavior:"smooth", block:"center"});
     return;
   }
   if(!distChecked){
+    e.preventDefault();
     errBox.style.display = "block";
     errBox.textContent = "Tap “Check my delivery distance” above first, so your service fee / delivery is worked out from your address.";
     errBox.scrollIntoView({behavior:"smooth", block:"center"});
     return;
   }
   errBox.style.display = "none";
-  // Open the WhatsApp tab NOW, inside the click, so the browser treats it as a user gesture.
-  // The order is saved first (below); once it is saved we point this tab at the WhatsApp chat.
-  // Opening it only after the save finishes gets blocked as a pop-up in Firefox.
-  var waWin = null;
-  try { waWin = window.open("about:blank", "_blank"); } catch(e2) { waWin = null; }
-  sendingOrder = true;
-  update();
+  // The button is a plain link (target _blank). Build the order, point the link at the
+  // WhatsApp chat with the full order summary, and let the browser open it in a new tab.
+  // No window.open, no waiting on the save — the link just opens, so it always works.
+  // The order is saved to the shared store in the background; if the store is down or out
+  // of requests, the save fails quietly and Nick still gets the full order on WhatsApp.
   var orderId = genOrderId();
   var order = {
     items: c.lines.map(function(l){ return {name:l.p.name, qty:l.qty, price:l.p.price}; }),
@@ -1023,41 +1022,33 @@ byId("waBtn").addEventListener("click", function(e){
     status: "pending",
     createdAt: new Date().toISOString()
   };
+  var waUrl = "https://wa.me/19109350450?text=" + encodeURIComponent(buildSummary(orderId));
+  byId("waBtn").setAttribute("href", waUrl);
+  myOrderId = orderId;
+  myOrder = order;
+  try{ localStorage.setItem("snackdash-my-order", orderId); }catch(err){}
+  sendingOrder = true;
+  byId("waBtn").style.pointerEvents = "none";
+  byId("waBtn").style.opacity = ".6";
+  byId("waBtn").textContent = "Order sent — check WhatsApp";
+  renderMyStatus();
+  startStatusPolling();
+  showToast("Order " + orderId + " sent — waiting for Nick to confirm");
   storeGet().then(function(data){
     if(data.availability === false){
       nickBusy = true;
       byId("busyBanner").style.display = "block";
-      throw new Error("busy");
+      return;
     }
     data.orders[orderId] = order;
     return storePut(data);
-  }).then(function(){
-    myOrderId = orderId;
-    myOrder = order;
-    try{ localStorage.setItem("snackdash-my-order", orderId); }catch(err){}
-    sendingOrder = false;
-    update();
-    renderMyStatus();
-    startStatusPolling();
-    showToast("Order " + orderId + " sent — waiting for Nick to confirm");
-    var txt = buildSummary(orderId);
-    var waUrl = "https://wa.me/19109350450?text=" + encodeURIComponent(txt);
-    if(waWin && !waWin.closed){ try { waWin.location.href = waUrl; } catch(e2){ window.open(waUrl, "_blank"); } }
-    else { window.open(waUrl, "_blank"); }
-    byId("statusPanel").scrollIntoView({behavior:"smooth"});
-  }).catch(function(err){
-    if(waWin && !waWin.closed){ try { waWin.close(); } catch(e2){} }
-    sendingOrder = false;
-    update();
-    errBox.style.display = "block";
-    errBox.textContent = (err && err.message === "busy")
-      ? "Nick just started another order, so new orders are paused right now. Please try again later — your items are still in your order above, and nothing was charged."
-      : "Sorry — your order couldn't be sent. Please check your connection and tap Request Order again. No order was placed and nothing was charged.";
-    errBox.scrollIntoView({behavior:"smooth", block:"center"});
-  });
+  }).catch(function(){ /* store unavailable — Nick still gets the order on WhatsApp */ });
+  byId("statusPanel").scrollIntoView({behavior:"smooth"});
+  // No preventDefault here: the browser follows the link and opens WhatsApp in a new tab.
 });
 
 byId("newOrderBtn").addEventListener("click", function(){
+  sendingOrder = false;
   stopStatusPolling();
   myOrderId = null;
   myOrder = null;
