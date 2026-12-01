@@ -568,8 +568,8 @@ var distChecked = false, distMiles = null, distFoundName = "", distApprox = fals
 var tipAmount = 0;
 var paymentMethod = "paypal";
 
-/* --- SnackDash shared order store (restful-api.dev) --- */
-var STORE_URL = "https://api.restful-api.dev/objects/ff808181a2289a8e01a22dca5cb63549";
+/* --- SnackDash shared order store (Firebase Realtime Database) --- */
+var STORE_URL = "https://snackdash-1d4da-default-rtdb.firebaseio.com/snackdash-state.json";
 var nickBusy = false;
 var myOrderId = null;
 var myOrder = null;
@@ -856,7 +856,7 @@ byId("tipCustom").addEventListener("input", update);
 ["custName","custPhone","custAddr","custNotes"].forEach(function(id){ var el=byId(id); if(el) el.addEventListener("input", update); });
 byId("custAddr").addEventListener("input", function(){ if(distChecked || distError){ distChecked = false; distMiles = null; distFoundName = ""; distApprox = false; distError = ""; feeType = "local"; update(); } });
 /* ================= SnackDash order system =================
-   Shared store: one restful-api.dev object shared with the Driver Portal.
+   Shared store: one Firebase Realtime Database object shared with the Driver Portal.
    Only items, money, status and timestamps are ever written to the store —
    names, phones and addresses travel via WhatsApp only. */
 function storeGet(){
@@ -864,14 +864,22 @@ function storeGet(){
     if(!r.ok) throw new Error("store read failed");
     return r.json();
   }).then(function(j){
-    var d = (j && j.data && typeof j.data === "object") ? j.data : {};
+    // Firebase returns the state directly (no wrapper). A missing path reads
+    // back as null, and Realtime Database never stores an empty orders object,
+    // so a missing orders field just means no orders.
+    var d = (j && typeof j === "object") ? j : {};
     if(typeof d.availability !== "boolean") d.availability = true;
     if(!d.orders || typeof d.orders !== "object") d.orders = {};
     return d;
   });
 }
 function storePut(data){
-  return fetch(STORE_URL, {method:"PUT", headers:{"Content-Type":"application/json"}, body: JSON.stringify({name:"snackdash-state", data:data})}).then(function(r){
+  // Firebase takes the state object itself. An empty orders object is not
+  // stored by Realtime Database, so leave it out when there are no orders.
+  var body = {};
+  Object.keys(data).forEach(function(k){ body[k] = data[k]; });
+  if(body.orders && Object.keys(body.orders).length === 0) delete body.orders;
+  return fetch(STORE_URL, {method:"PUT", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)}).then(function(r){
     if(!r.ok) throw new Error("store write failed");
     return r.json();
   });
