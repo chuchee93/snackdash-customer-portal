@@ -56,8 +56,8 @@ img{max-width:100%;display:block}
 .btn-outline{background:transparent;color:var(--ink);border:2px solid var(--line)}
 .btn-wa{background:#25d366;color:#06281a;box-shadow:0 8px 20px rgba(37,211,102,.32)}
 .btn-wa:hover{background:#1fb857}
-.btn-paypal{background:#0070ba;color:#fff;box-shadow:0 8px 20px rgba(0,112,186,.30)}
-.btn-paypal:hover{background:#005ea6}
+.btn-venmo{background:#008cff;color:#fff;box-shadow:0 8px 20px rgba(0,140,255,.30)}
+.btn-venmo:hover{background:#0073d6}
 
 /* sections */
 section{padding:28px 0}
@@ -250,7 +250,7 @@ body .pg.pg-hidden{display:none !important}
       <div class="step"><div class="step-num">3</div><h3>Tap Request Order</h3><p>On the checkout page, tap <strong>Request Order</strong>. Your order is saved with its own order ID — you don't pay anything yet.</p></div>
       <div class="step"><div class="step-num">4</div><h3>Your order goes to Nick on WhatsApp</h3><p>WhatsApp opens to Nick at 910-935-0450 with your order summary and order ID already filled in — just hit send. All messages and the drop-off photo stay private between you and Nick on WhatsApp.</p></div>
       <div class="step"><div class="step-num">5</div><h3>Nick accepts or declines</h3><p>Your checkout page shows your order's live status while you wait. If Nick declines, a notice shows here and no payment is ever taken — there's nothing you need to do.</p></div>
-      <div class="step"><div class="step-num">6</div><h3>If accepted, Pay Now unlocks</h3><p>Once Nick accepts, <strong>Pay Now</strong> unlocks on your checkout page: two buttons — <strong>Check out with PayPal</strong> or <strong>Check out with Apple Pay</strong> — with your exact total, tip included, already filled in. Once you've paid, Nick shops your items and delivers them.</p></div>
+      <div class="step"><div class="step-num">6</div><h3>If accepted, Pay Now unlocks</h3><p>Once Nick accepts, <strong>Pay Now</strong> unlocks on your checkout page: two buttons — <strong>Check out with Venmo</strong> or <strong>Check out with Apple Pay</strong> — with your exact total, tip included, already filled in. Once you've paid, Nick shops your items and delivers them.</p></div>
     </div>
     <div class="fees" style="margin-top:16px">
       <div class="fee-card">
@@ -267,7 +267,7 @@ body .pg.pg-hidden{display:none !important}
           <li>Your delivery fee is worked out from how far you are from the store — up to 15 miles.</li>
           <li><strong>Maximum delivery range: 15 miles.</strong> Beyond that, delivery isn't available.</li>
           <li>Tips are optional: $5, $10, $15, $20, or any custom amount — 100% to Nick.</li>
-          <li><strong>You only pay after Nick accepts your order</strong> — and payment is by <strong>PayPal or Apple Pay</strong>. Nothing is charged before he accepts.</li>
+          <li><strong>You only pay after Nick accepts your order</strong> — and payment is by <strong>Venmo or Apple Pay</strong>. Nothing is charged before he accepts.</li>
         </ul>
       </div>
     </div>
@@ -347,7 +347,7 @@ body .pg.pg-hidden{display:none !important}
     <div class="page-top-row">
       <button class="back-btn" data-nav="home">← Continue Shopping</button>
     </div>
-    <div class="sec-head"><div><h2>Cart &amp; checkout</h2><p>Review your items, add your details, check your delivery distance from your address and add an optional tip, then tap <strong>Request Order</strong> — WhatsApp opens to Nick at 910-935-0450 with your order ready to send. You only pay after Nick accepts your order, and payment is by PayPal or Apple Pay.</p></div></div>
+    <div class="sec-head"><div><h2>Cart &amp; checkout</h2><p>Review your items, add your details, check your delivery distance from your address and add an optional tip, then tap <strong>Request Order</strong> — WhatsApp opens to Nick at 910-935-0450 with your order ready to send. You only pay after Nick accepts your order, and payment is by Venmo or Apple Pay.</p></div></div>
     <div class="checkout">
       <div class="panel">
         <h3>Delivery details</h3>
@@ -374,7 +374,7 @@ body .pg.pg-hidden{display:none !important}
         </div>
 
         <div class="field"><label>How you'll pay</label>
-          <p class="disclaimer" id="payHint" style="margin:0">Payment is by <strong>PayPal or Apple Pay</strong>, and only after Nick accepts your order — the Pay Now buttons appear in your order status below with your exact total already filled in.</p>
+          <p class="disclaimer" id="payHint" style="margin:0">Payment is by <strong>Venmo or Apple Pay</strong>, and only after Nick accepts your order — the Pay Now buttons appear in your order status below with your exact total already filled in.</p>
         </div>
 
         <div class="cta-row">
@@ -383,7 +383,7 @@ body .pg.pg-hidden{display:none !important}
           <button class="btn btn-outline" id="clearBtn">Clear Order</button>
         </div>
         <div class="submit-error" id="submitError" role="alert"></div>
-        <p class="disclaimer" style="margin-top:12px">Tap <strong>Request Order</strong> and your order is saved, then WhatsApp opens to <strong>910-935-0450</strong> with your order summary and order ID already filled in — just hit send. <strong>You don't pay yet.</strong> Once Nick accepts your order, Pay Now appears in your order status below with two buttons — PayPal, or Apple Pay (which opens Messages to Nick) — with your exact total (items + service fee / delivery + tip) already filled in. If Nick declines, you'll see a notice here and no payment is taken.</p>
+        <p class="disclaimer" style="margin-top:12px">Tap <strong>Request Order</strong> and your order is saved, then WhatsApp opens to <strong>910-935-0450</strong> with your order summary and order ID already filled in — just hit send. <strong>You don't pay yet.</strong> Once Nick accepts your order, Pay Now appears in your order status below with two buttons — Venmo, or Apple Pay (which opens Messages to Nick) — with your exact total (items + service fee / delivery + tip) already filled in. If Nick declines, you'll see a notice here and no payment is taken.</p>
 
         <div class="status-panel" id="statusPanel" style="display:none">
           <h4 style="margin:0 0 6px;font-family:Archivo">Your order status</h4>
@@ -393,9 +393,9 @@ body .pg.pg-hidden{display:none !important}
           <div id="statusItems" style="margin-top:10px"></div>
           <div class="paynow-box" id="statusPayRow" style="display:none">
             <h4>✅ Pay Now — unlocked</h4>
-            <p class="disclaimer" style="margin:0 0 10px">Nick accepted your order. Pay your total with PayPal, or tap Apple Pay — it opens Messages to Nick with your order ID and total filled in, and you send the payment with Apple Pay in that conversation. Once you've paid, he'll shop your items and deliver them.</p>
+            <p class="disclaimer" style="margin:0 0 10px">Nick accepted your order. Pay your total with Venmo, or tap Apple Pay — it opens Messages to Nick with your order ID and total filled in, and you send the payment with Apple Pay in that conversation. Once you've paid, he'll shop your items and deliver them.</p>
             <div class="cta-row" style="margin-top:0">
-              <a class="btn btn-paypal" id="paypalBtn" href="https://www.paypal.me/xxchuchee93xx" target="_blank" rel="noopener">Check out with PayPal</a>
+              <a class="btn btn-venmo" id="venmoBtn" href="https://venmo.com/u/chuchee93" target="_blank" rel="noopener">Check out with Venmo</a>
               <a class="btn btn-applepay" id="applePayBtn" href="sms:+19109350450">Check out with Apple Pay</a>
             </div>
           </div>
@@ -439,7 +439,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer><div class="wrap">SnackDash Customer Portal · Snacks, Candies &amp; Drinks from Walmart Supercenter #2580 · 1415 Sunset Ave, Clinton, NC 28328 · Open daily 6 AM–11 PM · Delivered locally by Nick. You pay only after Nick accepts your order — by PayPal or Apple Pay (total, tip included, filled in for you).</div></footer>
+<footer><div class="wrap">SnackDash Customer Portal · Snacks, Candies &amp; Drinks from Walmart Supercenter #2580 · 1415 Sunset Ave, Clinton, NC 28328 · Open daily 6 AM–11 PM · Delivered locally by Nick. You pay only after Nick accepts your order — by Venmo or Apple Pay (total, tip included, filled in for you).</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--yellow);color:#10243e;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -695,7 +695,7 @@ var feeType = "local";
 var STORE_LAT = 34.9883263, STORE_LON = -78.3520072;
 var distChecked = false, distMiles = null, distFoundName = "", distApprox = false, distChecking = false, distError = "", distStage = "";
 var tipAmount = 0;
-var paymentMethod = "paypal";
+var paymentMethod = "venmo";
 
 /* --- SnackDash shared order store (Firebase Realtime Database) --- */
 var STORE_URL = "https://snackdash-1d4da-default-rtdb.firebaseio.com/snackdash-state.json";
@@ -804,7 +804,7 @@ function update(){
   else { fh.textContent = "About " + distMiles.toFixed(1) + " miles by road" + (distFoundName ? " (" + distFoundName + ")" : "") + " — $" + deliveryFeeFor(distMiles).toFixed(2) + " service fee / delivery."; }
   var cb = byId("checkDistBtn");
   if(cb){ cb.disabled = distChecking; cb.textContent = distChecking ? (distStage === "route" ? "Measuring drive…" : "Looking up…") : (distChecked ? "Checked ✓ — check again" : "Check my delivery distance"); }
-  byId("payHint").textContent = "Payment is by PayPal or Apple Pay, and only after Nick accepts your order — the Pay Now buttons appear in your order status below with your exact total already filled in.";
+  byId("payHint").textContent = "Payment is by Venmo or Apple Pay, and only after Nick accepts your order — the Pay Now buttons appear in your order status below with your exact total already filled in.";
   byId("rangeWarning").style.display = c.over ? "block" : "none";
   var copyBtn = byId("copyBtn");
   copyBtn.disabled = c.over || !distChecked; copyBtn.style.opacity = (c.over || !distChecked) ? ".45" : "1"; copyBtn.textContent = c.over ? "Unavailable — Over 15 Miles" : "Copy Order Summary";
@@ -819,7 +819,7 @@ function update(){
     else if(!c.lines.length){ waBtn.setAttribute("href","https://wa.me/19109350450"); waBtn.style.opacity = ".6"; waBtn.style.pointerEvents = "auto"; waBtn.textContent = "Request Order via WhatsApp"; }
     else { waBtn.setAttribute("href","https://wa.me/19109350450"); waBtn.style.opacity = "1"; waBtn.style.pointerEvents = "auto"; waBtn.textContent = "Request Order via WhatsApp"; }
   }
-  /* PayPal stays hidden until Nick accepts this customer's order — see renderMyStatus(). */
+  /* Venmo stays hidden until Nick accepts this customer's order — see renderMyStatus(). */
   if(c.over){ byId("tFee").textContent = "—"; byId("tTotal").textContent = "Not available"; byId("mobileTotal").textContent = "No delivery"; }
   else if(!distChecked && c.sub>0){ byId("tFee").textContent = "—"; byId("tTotal").textContent = "Check distance"; byId("mobileTotal").textContent = "Check distance"; }
   var cl = byId("cartLines");
@@ -852,7 +852,7 @@ function buildSummary(orderIdForSummary){
   out.push("Items subtotal: " + money(c.sub));
   out.push("Service fee / Delivery (" + distMiles.toFixed(1) + " miles): " + money(c.fee));
   out.push("Tip: " + money(c.tip));
-  out.push("Payment method: PayPal or Apple Pay (paid after Nick accepts)");
+  out.push("Payment method: Venmo or Apple Pay (paid after Nick accepts)");
   out.push("TOTAL TO PAY: " + money(c.total));
   return out.join("\n");
 }
@@ -1191,10 +1191,10 @@ function checkAvailability(){
 
 function statusInfo(order){
   if(!order) return null;
-  if(order.status === "accepted") return {badge:"Accepted", cls:"status-accepted", text:"Order accepted", note:"Nick accepted your order. Pay Now is unlocked below — pay your total with PayPal or Apple Pay, and Nick will then shop your items at Walmart and deliver them to you."};
+  if(order.status === "accepted") return {badge:"Accepted", cls:"status-accepted", text:"Order accepted", note:"Nick accepted your order. Pay Now is unlocked below — pay your total with Venmo or Apple Pay, and Nick will then shop your items at Walmart and deliver them to you."};
   if(order.status === "declined") return {badge:"Declined", cls:"status-declined", text:"Order declined", note:"We're sorry — Nick isn't able to take this order right now, so it has been declined. No payment was taken and no money has moved, so there's nothing you need to do. You're welcome to try again later."};
   if(order.status === "completed") return {badge:"Completed", cls:"status-completed", text:"Order completed", note:"Your order has been delivered. Thanks for ordering with SnackDash!"};
-  return {badge:"Pending", cls:"status-pending", text:"Waiting for Nick to confirm…", note:"Your order was sent to Nick on WhatsApp. This page checks for his reply automatically — as soon as he accepts, Pay Now unlocks here with the PayPal and Apple Pay buttons so you can pay."};
+  return {badge:"Pending", cls:"status-pending", text:"Waiting for Nick to confirm…", note:"Your order was sent to Nick on WhatsApp. This page checks for his reply automatically — as soon as he accepts, Pay Now unlocks here with the Venmo and Apple Pay buttons so you can pay."};
 }
 function orderItemsHtml(order){
   if(!order || !order.items) return "";
@@ -1225,9 +1225,9 @@ function renderMyStatus(){
   var payRow = byId("statusPayRow");
   if(myOrder && myOrder.status === "accepted"){
     payRow.style.display = "block";
-    var pb = byId("paypalBtn");
-    pb.setAttribute("href", "https://www.paypal.me/xxchuchee93xx/" + (Number(myOrder.total)||0).toFixed(2));
-    pb.textContent = "Check out with PayPal — " + money(Number(myOrder.total)||0);
+    var pb = byId("venmoBtn");
+    pb.setAttribute("href", "https://venmo.com/chuchee93?txn=pay&amount=" + (Number(myOrder.total)||0).toFixed(2) + "&note=" + encodeURIComponent("SnackDash Order " + myOrderId));
+    pb.textContent = "Check out with Venmo — " + money(Number(myOrder.total)||0);
     var ab = byId("applePayBtn");
     ab.setAttribute("href", "sms:+19109350450?&body=" + encodeURIComponent("SnackDash payment — Order " + myOrderId + " — " + money(Number(myOrder.total)||0) + " via Apple Pay"));
     ab.textContent = "Check out with Apple Pay — " + money(Number(myOrder.total)||0);
@@ -1373,7 +1373,7 @@ byId("lookupBtn").addEventListener("click", function(){
       + '<p class="disclaimer" style="margin:0">' + info.note + '</p>'
       + '<div style="margin-top:10px">' + orderItemsHtml(o) + '</div>';
     if(o.status === "accepted"){
-      html += '<div class="paynow-box"><h4>✅ Pay Now — unlocked</h4><p class="disclaimer" style="margin:0 0 10px">Nick accepted this order. Pay the total with PayPal, or tap Apple Pay to open Messages to Nick and send the payment there.</p><div class="cta-row" style="margin-top:0"><a class="btn btn-paypal" href="https://www.paypal.me/xxchuchee93xx/' + (Number(o.total)||0).toFixed(2) + '" target="_blank" rel="noopener">Check out with PayPal — ' + money(Number(o.total)||0) + '</a><a class="btn btn-applepay" href="sms:+19109350450?&body=' + encodeURIComponent("SnackDash payment — Order " + id + " — " + money(Number(o.total)||0) + " via Apple Pay") + '">Check out with Apple Pay — ' + money(Number(o.total)||0) + '</a></div></div>';
+      html += '<div class="paynow-box"><h4>✅ Pay Now — unlocked</h4><p class="disclaimer" style="margin:0 0 10px">Nick accepted this order. Pay the total with Venmo, or tap Apple Pay to open Messages to Nick and send the payment there.</p><div class="cta-row" style="margin-top:0"><a class="btn btn-venmo" href="https://venmo.com/chuchee93?txn=pay&amount=' + (Number(o.total)||0).toFixed(2) + '&note=' + encodeURIComponent("SnackDash Order " + id) + '" target="_blank" rel="noopener">Check out with Venmo — ' + money(Number(o.total)||0) + '</a><a class="btn btn-applepay" href="sms:+19109350450?&body=' + encodeURIComponent("SnackDash payment — Order " + id + " — " + money(Number(o.total)||0) + " via Apple Pay") + '">Check out with Apple Pay — ' + money(Number(o.total)||0) + '</a></div></div>';
     }
     res.innerHTML = html;
   }).catch(function(){
