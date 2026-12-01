@@ -667,6 +667,7 @@ function update(){
   else if(distError){ fh.textContent = distError === "notfound" ? "We couldn't find that address — check the street and town, then tap Check again." : (distError === "timeout" ? "That took too long — the map service was slow. Tap Check again to retry." : "The distance check didn't work — check your connection and tap Check again."); }
   else if(!distChecked){ fh.textContent = "Just your house number and street is fine — Clinton, NC is assumed, no ZIP needed. In a nearby town, add your town name. Then tap “Check my delivery distance” — your service fee / delivery is worked out from how far you are from the store. Fee worked out from your distance · over 15 miles no delivery."; }
   else if(c.over){ fh.textContent = "About " + distMiles.toFixed(1) + " miles by road" + (distFoundName ? " (" + distFoundName + ")" : "") + " — over 15 miles, so delivery isn't available."; }
+  else if(isBlocked){ fh.textContent = "We're sorry — delivery isn't available for this address right now."; }
   else { fh.textContent = "About " + distMiles.toFixed(1) + " miles by road" + (distFoundName ? " (" + distFoundName + ")" : "") + " — $" + deliveryFeeFor(distMiles).toFixed(2) + " service fee / delivery."; }
   var cb = byId("checkDistBtn");
   if(cb){ cb.disabled = distChecking; cb.textContent = distChecking ? (distStage === "route" ? "Measuring drive…" : "Looking up…") : (distChecked ? "Checked ✓ — check again" : "Check my delivery distance"); }
@@ -680,6 +681,7 @@ function update(){
     else if(nickBusy){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Unavailable — Nick Is On an Order"; }
     else if(!distChecked){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Check delivery distance first"; }
     else if(c.over){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Unavailable — Over 15 Miles"; }
+    else if(isBlocked){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Delivery isn't available for this address"; }
     else if(!c.lines.length){ waBtn.setAttribute("href","https://wa.me/19109350450"); waBtn.style.opacity = ".6"; waBtn.style.pointerEvents = "auto"; waBtn.textContent = "Request Order via WhatsApp"; }
     else { waBtn.setAttribute("href","https://wa.me/19109350450"); waBtn.style.opacity = "1"; waBtn.style.pointerEvents = "auto"; waBtn.textContent = "Request Order via WhatsApp"; }
   }
@@ -841,7 +843,10 @@ function checkDistance(){
     feeType = feeTypeFor(res.miles, res.loc);
     update();
     if(feeType === "over") showToast("Sorry — that's over 15 miles from the store, so delivery isn't available");
-    else showToast("About " + res.miles.toFixed(1) + " miles away — service fee / delivery $" + deliveryFeeFor(res.miles).toFixed(2));
+    else {
+      showToast("About " + res.miles.toFixed(1) + " miles away — service fee / delivery $" + deliveryFeeFor(res.miles).toFixed(2));
+      checkBlocked().then(function(blocked){ update(); if(blocked) showToast("We're sorry — delivery isn't available for this address right now."); });
+    }
   }).catch(function(err){
     distChecking = false; distStage = ""; distChecked = false; distMiles = null; distFoundName = ""; distApprox = false;
     feeType = "local";
@@ -854,7 +859,8 @@ byId("checkDistBtn").addEventListener("click", checkDistance);
 byId("tipSeg").querySelectorAll("button").forEach(function(b){ b.addEventListener("click", function(){ byId("tipSeg").querySelectorAll("button").forEach(function(x){x.classList.remove("active");}); b.classList.add("active"); tipAmount=parseFloat(b.getAttribute("data-tip")); byId("tipCustom").value=""; update(); }); });
 byId("tipCustom").addEventListener("input", update);
 ["custName","custPhone","custAddr","custNotes"].forEach(function(id){ var el=byId(id); if(el) el.addEventListener("input", update); });
-byId("custAddr").addEventListener("input", function(){ if(distChecked || distError){ distChecked = false; distMiles = null; distFoundName = ""; distApprox = false; distError = ""; feeType = "local"; update(); } });
+byId("custAddr").addEventListener("input", function(){ if(distChecked || distError){ distChecked = false; distMiles = null; distFoundName = ""; distApprox = false; distError = ""; feeType = "local"; isBlocked = false; update(); } });
+["custName","custPhone"].forEach(function(id){ var el=byId(id); if(el) el.addEventListener("input", function(){ if(distChecked){ checkBlocked().then(function(){ update(); }); } }); });
 /* ================= SnackDash order system =================
    Shared store: one Firebase Realtime Database object shared with the Driver Portal.
    Only items, money, status and timestamps are ever written to the store —
@@ -882,6 +888,67 @@ function storePut(data){
   return fetch(STORE_URL, {method:"PUT", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)}).then(function(r){
     if(!r.ok) throw new Error("store write failed");
     return r.json();
+  });
+}
+/* ================= Blacklist (admin) enforcement =================
+   Nick can blacklist an address (or a name+phone pair) from the Driver Portal.
+   Only SHA-256 hashes of normalized values are stored in Firebase — no raw
+   names, phones or addresses are ever publicly readable. The customer page
+   hashes the entered details the same way and compares hashes. The check
+   blocks if the normalized address matches a blacklisted address OR the
+   normalized name+phone pair matches, so changing just one detail does not
+   bypass it. If the blacklist cannot be read (or crypto is unavailable) the
+   order is NOT blocked — a failed check never stops a legitimate order. */
+var BLACKLIST_URL = "https://snackdash-1d4da-default-rtdb.firebaseio.com/snackdash-blacklist.json";
+var isBlocked = false, blCache = null, blCacheAt = 0;
+function normAddr(s){
+  var t = String(s||"").toLowerCase().replace(/[.,#]/g," ").replace(/\s+/g," ").trim();
+  var rep = {hwy:"highway", st:"street", rd:"road", ave:"avenue", blvd:"boulevard", ln:"lane", dr:"drive", ct:"court"};
+  return t.split(" ").map(function(w){ return rep[w] || w; }).join(" ");
+}
+function normName(s){ return String(s||"").toLowerCase().replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim(); }
+function normPhone(s){ return String(s||"").replace(/\D/g,""); }
+function sha256hex(str){
+  if(!window.crypto || !crypto.subtle || !crypto.subtle.digest) return Promise.resolve(null);
+  var buf = new TextEncoder().encode(str);
+  return crypto.subtle.digest("SHA-256", buf).then(function(hash){
+    var arr = Array.prototype.slice.call(new Uint8Array(hash));
+    return arr.map(function(b){ return ("0"+b.toString(16)).slice(-2); }).join("");
+  }).catch(function(){ return null; });
+}
+function fetchBlacklist(){
+  var now = Date.now();
+  if(blCache && (now - blCacheAt) < 60000) return Promise.resolve(blCache);
+  return fetch(BLACKLIST_URL, {headers:{"Accept":"application/json"}}).then(function(r){
+    if(!r.ok) throw new Error("blacklist read failed");
+    return r.json();
+  }).then(function(j){
+    blCache = (j && typeof j === "object") ? j : {};
+    blCacheAt = Date.now();
+    return blCache;
+  }).catch(function(){ blCache = {}; blCacheAt = Date.now(); return blCache; });
+}
+function checkBlocked(){
+  // Runs after the distance check (and when name/phone change). Blocks if the
+  // normalized address matches a blacklisted address OR the normalized
+  // name+phone pair matches.
+  var addr = (byId("custAddr").value || "").trim();
+  var name = (byId("custName").value || "").trim();
+  var phone = (byId("custPhone").value || "").trim();
+  if(!addr && !(name && phone)){ isBlocked = false; return Promise.resolve(false); }
+  var jobs = [fetchBlacklist()];
+  jobs.push(addr ? sha256hex(normAddr(addr)) : Promise.resolve(null));
+  jobs.push((name && phone) ? sha256hex(normName(name) + "|" + normPhone(phone)) : Promise.resolve(null));
+  return Promise.all(jobs).then(function(res){
+    var list = res[0] || {}, ah = res[1], nph = res[2];
+    var blocked = false;
+    Object.keys(list).forEach(function(k){
+      var e = list[k] || {};
+      if(ah && e.addrHash && e.addrHash === ah) blocked = true;
+      if(nph && e.namePhoneHash && e.namePhoneHash === nph) blocked = true;
+    });
+    isBlocked = blocked;
+    return blocked;
   });
 }
 function genOrderId(){
@@ -977,6 +1044,7 @@ byId("waBtn").addEventListener("click", function(e){
   if(sendingOrder){ e.preventDefault(); return; }
   if(nickBusy){ e.preventDefault(); showToast("Nick is currently on an order right now — please try again later"); return; }
   if(feeType==="over"){ e.preventDefault(); showToast("Delivery isn't available over 15 miles away"); return; }
+  if(isBlocked){ e.preventDefault(); showToast("We're sorry — delivery isn't available for this address right now."); return; }
   var c = calc();
   if(!c.lines.length){ e.preventDefault(); showToast("Add at least one item first"); return; }
   var errBox = byId("submitError");
