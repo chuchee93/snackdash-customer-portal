@@ -1041,6 +1041,17 @@ function pollMyOrder(){
       myOrder = o;
       renderMyStatus();
       if(o.status === "declined" || o.status === "completed") stopStatusPolling();
+    } else {
+      // The order is gone from the store. Accepted and completed orders stay
+      // in the store, so the only way a placed order disappears is Nick
+      // declining it and then deleting it — show the decline notice instead
+      // of sitting on PENDING (or "Checking your order status…") forever.
+      // Keep the items/totals we already have, so the notice still shows
+      // what was ordered.
+      if(myOrder){ myOrder.status = "declined"; }
+      else { myOrder = {status:"declined"}; }
+      renderMyStatus();
+      stopStatusPolling();
     }
   }).catch(function(){ /* keep showing the last known status */ });
 }
