@@ -209,7 +209,7 @@ body .pg.pg-hidden{display:none !important}
   </nav>
 </header>
 
-<div class="busy-banner" id="busyBanner" style="display:none" role="alert"><div class="wrap">Nick is currently on an order right now please try again later</div></div>
+<div class="busy-banner" id="busyBanner" style="display:none" role="alert"><div class="wrap" id="busyBannerText">Nick is on a delivery right now — not available to take requests right now. Please try again later.</div></div>
 
 <div class="hero pg pg-home">
   <div class="wrap hero-grid">
@@ -570,7 +570,8 @@ var paymentMethod = "paypal";
 
 /* --- SnackDash shared order store (Firebase Realtime Database) --- */
 var STORE_URL = "https://snackdash-1d4da-default-rtdb.firebaseio.com/snackdash-state.json";
-var nickBusy = false;
+var driverStatus = "available"; // "available" | "on_delivery" | "offline"
+var nickBusy = false; // true whenever driverStatus is not "available"
 var myOrderId = null;
 var myOrder = null;
 var statusTimer = null;
@@ -678,7 +679,8 @@ function update(){
   var waBtn = byId("waBtn");
   if(waBtn){
     if(sendingOrder){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".6"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Sending your order…"; }
-    else if(nickBusy){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Unavailable — Nick Is On an Order"; }
+    else if(driverStatus === "on_delivery"){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Unavailable — Nick Is On a Delivery"; }
+    else if(driverStatus === "offline"){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Unavailable — Nick Is Offline"; }
     else if(!distChecked){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Check delivery distance first"; }
     else if(c.over){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Unavailable — Over 15 Miles"; }
     else if(isBlocked){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Delivery isn't available for this address"; }
@@ -863,14 +865,20 @@ byId("custAddr").addEventListener("input", function(){ if(distChecked || distErr
 ["custName","custPhone"].forEach(function(id){ var el=byId(id); if(el) el.addEventListener("input", function(){ if(distChecked){ checkBlocked().then(function(){ update(); }); } }); });
 /* ================= SnackDash order system =================
    Shared store: Firebase Realtime Database, shared with the Driver Portal.
-   The customer page reads and writes ONLY its own order (plus the
-   availability flag) — it never fetches the whole order list, so one
-   customer can never see another customer's name, phone or address.
+   The customer page reads and writes ONLY its own order (plus the driver
+   status) — it never fetches the whole order list, so one customer can
+   never see another customer's name, phone or address.
+   Driver status is a 3-state value in the store ("available" |
+   "on_delivery" | "offline"); the old boolean availability flag is kept in
+   sync by the Driver Portal (true only when available) and is used here
+   only as a fallback when the status field is not set yet. The status is
+   polled every 5s so a change Nick makes shows up here within seconds.
    Customer details (name, phone, delivery address) are saved WITH the
    order so the Driver Portal shows them automatically for Nick's records —
    he no longer has to copy them from WhatsApp by hand. */
 var orderUrl = function(orderId){ return STORE_URL.replace("/snackdash-state.json", "/snackdash-state/orders/" + encodeURIComponent(orderId) + ".json"); };
 var AVAIL_URL = STORE_URL.replace("/snackdash-state.json", "/snackdash-state/availability.json");
+var STATUS_URL = STORE_URL.replace("/snackdash-state.json", "/snackdash-state/status.json");
 // Read just this customer's own order (null if it isn't in the store yet).
 function orderGet(orderId){
   return fetch(orderUrl(orderId), {headers:{"Accept":"application/json"}}).then(function(r){
@@ -885,6 +893,22 @@ function orderPut(orderId, order){
   return fetch(orderUrl(orderId), {method:"PUT", headers:{"Content-Type":"application/json"}, body: JSON.stringify(order)}).then(function(r){
     if(!r.ok) throw new Error("store write failed");
     return r.json();
+  });
+}
+// Read just the driver status: "available", "on_delivery", or "offline".
+// Falls back to the old availability boolean when the status field is not
+// set yet (false = on a delivery, anything else = available).
+function statusGet(){
+  return fetch(STATUS_URL, {headers:{"Accept":"application/json"}}).then(function(r){
+    if(!r.ok) throw new Error("store read failed");
+    return r.json();
+  }).then(function(j){
+    if(j === "available" || j === "on_delivery" || j === "offline") return j;
+    // No status field yet: fall back to the old boolean (false = on a
+    // delivery, anything else = available). availGet returns a boolean,
+    // so convert it to a status string here.
+    if(j === null || j === undefined) return availGet().then(function(a){ return a === false ? "on_delivery" : "available"; });
+    return "available";
   });
 }
 // Read just the availability flag (false = Nick is busy; anything else = available).
@@ -973,12 +997,23 @@ function genOrderId(){
 }
 function escapeHtml(s){ return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;"); }
 
+function driverStatusText(s){
+  if(s === "on_delivery") return "Nick is on a delivery right now — not available to take requests right now. Please try again later.";
+  if(s === "offline") return "Nick is offline right now — not available to take orders. Please try again later.";
+  return "";
+}
+function setDriverStatus(s){
+  if(s !== "available" && s !== "on_delivery" && s !== "offline") s = "available";
+  var changed = (s !== driverStatus);
+  driverStatus = s;
+  nickBusy = (s !== "available");
+  var banner = byId("busyBanner");
+  if(nickBusy){ byId("busyBannerText").textContent = driverStatusText(s); banner.style.display = "block"; }
+  else { banner.style.display = "none"; }
+  if(changed) update();
+}
 function checkAvailability(){
-  availGet().then(function(available){
-    var b = available === false;
-    byId("busyBanner").style.display = b ? "block" : "none";
-    if(b !== nickBusy){ nickBusy = b; update(); }
-  }).catch(function(){ /* if the check fails, leave the page as it is */ });
+  statusGet().then(function(s){ setDriverStatus(s); }).catch(function(){ /* if the check fails, leave the page as it is */ });
 }
 
 function statusInfo(order){
@@ -1031,11 +1066,8 @@ function stopStatusPolling(){ if(statusTimer){ clearInterval(statusTimer); statu
 function startStatusPolling(){ stopStatusPolling(); statusTimer = setInterval(pollMyOrder, 15000); }
 function pollMyOrder(){
   if(!myOrderId) return;
-  availGet().then(function(available){
-    var b = available === false;
-    byId("busyBanner").style.display = b ? "block" : "none";
-    if(b !== nickBusy){ nickBusy = b; update(); }
-  }).catch(function(){ /* keep showing the last known availability */ });
+  // Availability is covered by the 5s checkAvailability poll — no separate
+  // read here, so the status poll stays a single small read.
   orderGet(myOrderId).then(function(o){
     if(o){
       myOrder = o;
@@ -1069,7 +1101,8 @@ function restoreMyOrder(){
 
 byId("waBtn").addEventListener("click", function(e){
   if(sendingOrder){ e.preventDefault(); return; }
-  if(nickBusy){ e.preventDefault(); showToast("Nick is currently on an order right now — please try again later"); return; }
+  if(driverStatus === "on_delivery"){ e.preventDefault(); showToast("Nick is on a delivery right now — not available to take requests right now. Please try again later."); return; }
+  if(driverStatus === "offline"){ e.preventDefault(); showToast("Nick is offline right now — not available to take orders. Please try again later."); return; }
   if(feeType==="over"){ e.preventDefault(); showToast("Delivery isn't available over 15 miles away"); return; }
   if(isBlocked){ e.preventDefault(); showToast("We're sorry — delivery isn't available for this address right now."); return; }
   var c = calc();
@@ -1127,10 +1160,9 @@ byId("waBtn").addEventListener("click", function(e){
   renderMyStatus();
   startStatusPolling();
   showToast("Order " + orderId + " sent — waiting for Nick to confirm");
-  availGet().then(function(available){
-    if(available === false){
-      nickBusy = true;
-      byId("busyBanner").style.display = "block";
+  statusGet().then(function(s){
+    if(s !== "available"){
+      setDriverStatus(s);
       return;
     }
     return orderPut(orderId, order);
@@ -1192,7 +1224,7 @@ CATS.forEach(function(cat){
 update();
 restoreMyOrder();
 checkAvailability();
-setInterval(checkAvailability, 30000);
+setInterval(checkAvailability, 5000);
 showPage((location.hash || "").replace("#/","") || "home", true);
 </script>
 </body>
