@@ -399,6 +399,10 @@ body .pg.pg-hidden{display:none !important}
               <a class="btn btn-applepay" id="applePayBtn" href="sms:+19109350450">Check out with Apple Pay</a>
             </div>
           </div>
+          <div class="paynow-box" id="statusPaidRow" style="display:none">
+            <h4>✅ Payment confirmed</h4>
+            <p class="disclaimer" style="margin:0">Payment confirmed — Nick is shopping your order. He'll deliver it to you once he's done at Walmart.</p>
+          </div>
           <div class="cta-row">
             <button class="btn btn-outline" id="newOrderBtn">Start a New Order</button>
           </div>
@@ -1191,7 +1195,10 @@ function checkAvailability(){
 
 function statusInfo(order){
   if(!order) return null;
-  if(order.status === "accepted") return {badge:"Accepted", cls:"status-accepted", text:"Order accepted", note:"Nick accepted your order. Pay Now is unlocked below — pay your total with Venmo or Apple Pay, and Nick will then shop your items at Walmart and deliver them to you."};
+  if(order.status === "accepted"){
+    if(order.paymentConfirmed) return {badge:"Accepted", cls:"status-accepted", text:"Payment confirmed", note:"Payment confirmed — Nick is shopping your order. He'll deliver it to you once he's done at Walmart."};
+    return {badge:"Accepted", cls:"status-accepted", text:"Order accepted", note:"Nick accepted your order. Pay Now is unlocked below — pay your total with Venmo or Apple Pay, and Nick will then shop your items at Walmart and deliver them to you."};
+  }
   if(order.status === "declined") return {badge:"Declined", cls:"status-declined", text:"Order declined", note:"We're sorry — Nick isn't able to take this order right now, so it has been declined. No payment was taken and no money has moved, so there's nothing you need to do. You're welcome to try again later."};
   if(order.status === "completed") return {badge:"Completed", cls:"status-completed", text:"Order completed", note:"Your order has been delivered. Thanks for ordering with SnackDash!"};
   return {badge:"Pending", cls:"status-pending", text:"Waiting for Nick to confirm…", note:"Your order was sent to Nick on WhatsApp. This page checks for his reply automatically — as soon as he accepts, Pay Now unlocks here with the Venmo and Apple Pay buttons so you can pay."};
@@ -1223,7 +1230,9 @@ function renderMyStatus(){
   }
   byId("statusItems").innerHTML = myOrder ? orderItemsHtml(myOrder) : "";
   var payRow = byId("statusPayRow");
-  if(myOrder && myOrder.status === "accepted"){
+  var paidRow = byId("statusPaidRow");
+  var paid = !!(myOrder && myOrder.paymentConfirmed);
+  if(myOrder && myOrder.status === "accepted" && !paid){
     payRow.style.display = "block";
     var pb = byId("venmoBtn");
     pb.setAttribute("href", "https://venmo.com/chuchee93?txn=pay&amount=" + (Number(myOrder.total)||0).toFixed(2) + "&note=" + encodeURIComponent("SnackDash Order " + myOrderId));
@@ -1234,6 +1243,7 @@ function renderMyStatus(){
   } else {
     payRow.style.display = "none";
   }
+  paidRow.style.display = (myOrder && myOrder.status === "accepted" && paid) ? "block" : "none";
 }
 function stopStatusPolling(){ if(statusTimer){ clearInterval(statusTimer); statusTimer = null; } }
 function startStatusPolling(){ stopStatusPolling(); statusTimer = setInterval(pollMyOrder, 15000); }
@@ -1373,7 +1383,11 @@ byId("lookupBtn").addEventListener("click", function(){
       + '<p class="disclaimer" style="margin:0">' + info.note + '</p>'
       + '<div style="margin-top:10px">' + orderItemsHtml(o) + '</div>';
     if(o.status === "accepted"){
-      html += '<div class="paynow-box"><h4>✅ Pay Now — unlocked</h4><p class="disclaimer" style="margin:0 0 10px">Nick accepted this order. Pay the total with Venmo, or tap Apple Pay to open Messages to Nick and send the payment there.</p><div class="cta-row" style="margin-top:0"><a class="btn btn-venmo" href="https://venmo.com/chuchee93?txn=pay&amount=' + (Number(o.total)||0).toFixed(2) + '&note=' + encodeURIComponent("SnackDash Order " + id) + '" target="_blank" rel="noopener">Check out with Venmo — ' + money(Number(o.total)||0) + '</a><a class="btn btn-applepay" href="sms:+19109350450?&body=' + encodeURIComponent("SnackDash payment — Order " + id + " — " + money(Number(o.total)||0) + " via Apple Pay") + '">Check out with Apple Pay — ' + money(Number(o.total)||0) + '</a></div></div>';
+      if(o.paymentConfirmed){
+        html += '<div class="paynow-box"><h4>✅ Payment confirmed</h4><p class="disclaimer" style="margin:0">Payment confirmed — Nick is shopping your order. He\'ll deliver it to you once he\'s done at Walmart.</p></div>';
+      } else {
+        html += '<div class="paynow-box"><h4>✅ Pay Now — unlocked</h4><p class="disclaimer" style="margin:0 0 10px">Nick accepted this order. Pay the total with Venmo, or tap Apple Pay to open Messages to Nick and send the payment there.</p><div class="cta-row" style="margin-top:0"><a class="btn btn-venmo" href="https://venmo.com/chuchee93?txn=pay&amount=' + (Number(o.total)||0).toFixed(2) + '&note=' + encodeURIComponent("SnackDash Order " + id) + '" target="_blank" rel="noopener">Check out with Venmo — ' + money(Number(o.total)||0) + '</a><a class="btn btn-applepay" href="sms:+19109350450?&body=' + encodeURIComponent("SnackDash payment — Order " + id + " — " + money(Number(o.total)||0) + " via Apple Pay") + '">Check out with Apple Pay — ' + money(Number(o.total)||0) + '</a></div></div>';
+      }
     }
     res.innerHTML = html;
   }).catch(function(){
