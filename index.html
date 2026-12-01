@@ -914,6 +914,47 @@ byId("custAddr").addEventListener("input", function(){ if(distChecked || distErr
 var orderUrl = function(orderId){ return STORE_URL.replace("/snackdash-state.json", "/snackdash-state/orders/" + encodeURIComponent(orderId) + ".json"); };
 var AVAIL_URL = STORE_URL.replace("/snackdash-state.json", "/snackdash-state/availability.json");
 var STATUS_URL = STORE_URL.replace("/snackdash-state.json", "/snackdash-state/status.json");
+var MENU_URL = STORE_URL.replace("/snackdash-state.json", "/snackdash-menu.json");
+/* ================= Driver Portal menu overrides =================
+   Nick edits prices, aisles and in-stock status in the Driver Portal Menu
+   editor; his saves land in Firebase at /snackdash-menu as per-item
+   overrides keyed by product id: {price, aisle, oos}. Those overrides WIN
+   over the built-in menu below. They are fetched on load and re-checked
+   every 60s so a fresh edit shows up without a reload. The built-in values
+   are kept in MENU_BASE, so if an override is ever removed the item falls
+   back to its built-in price / aisle / stock. A failed read (network
+   trouble, or rules not published yet) leaves the built-in menu alone and
+   retries on the next poll — the page never breaks on it. */
+var MENU_BASE = {};
+PRODUCTS.forEach(function(p){ MENU_BASE[p.id] = {price: p.price, aisle: (typeof p.aisle === "number" ? p.aisle : null), oos: !!p.oos}; });
+function fetchMenuOverrides(){
+  return fetchWithTimeout(MENU_URL, {headers:{"Accept":"application/json"}}, 9000).then(function(r){
+    if(!r.ok) throw new Error("menu read failed");
+    return r.json();
+  }).then(function(j){
+    var ovs = (j && typeof j === "object") ? j : {};
+    var changed = false;
+    PRODUCTS.forEach(function(p){
+      var base = MENU_BASE[p.id];
+      var ov = ovs[p.id];
+      var price = base.price, aisle = base.aisle, oos = base.oos;
+      if(ov && typeof ov === "object"){
+        var pr = Number(ov.price);
+        if(pr > 0){
+          price = Math.round(pr*100)/100;
+          var a = (ov.aisle === null || ov.aisle === undefined) ? null : Number(ov.aisle);
+          aisle = (a !== null && isFinite(a)) ? Math.trunc(a) : null;
+          oos = ov.oos === true;
+        }
+      }
+      if(p.price !== price || p.aisle !== aisle || !!p.oos !== oos){
+        p.price = price; p.aisle = aisle; p.oos = oos; changed = true;
+      }
+    });
+    if(changed) update(); // re-render menu + cart totals with the new values
+    return changed;
+  }).catch(function(){ return false; });
+}
 // Read just this customer's own order (null if it isn't in the store yet).
 function orderGet(orderId){
   return fetch(orderUrl(orderId), {headers:{"Accept":"application/json"}}).then(function(r){
@@ -1256,10 +1297,12 @@ CATS.forEach(function(cat){
   var n = PRODUCTS.filter(function(p){ return p.cat===cat.key; }).length;
   var el = byId("count-"+cat.key); if(el) el.textContent = n + " items";
 });
+fetchMenuOverrides(); // Driver Portal menu edits (price / aisle / stock) override the built-in menu
 update();
 restoreMyOrder();
 checkAvailability();
 setInterval(checkAvailability, 5000);
+setInterval(fetchMenuOverrides, 60000);
 showPage((location.hash || "").replace("#/","") || "home", true);
 </script>
 </body>
