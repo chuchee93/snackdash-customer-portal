@@ -1004,6 +1004,11 @@ byId("waBtn").addEventListener("click", function(e){
     return;
   }
   errBox.style.display = "none";
+  // Open the WhatsApp tab NOW, inside the click, so the browser treats it as a user gesture.
+  // The order is saved first (below); once it is saved we point this tab at the WhatsApp chat.
+  // Opening it only after the save finishes gets blocked as a pop-up in Firefox.
+  var waWin = null;
+  try { waWin = window.open("about:blank", "_blank"); } catch(e2) { waWin = null; }
   sendingOrder = true;
   update();
   var orderId = genOrderId();
@@ -1037,9 +1042,12 @@ byId("waBtn").addEventListener("click", function(e){
     startStatusPolling();
     showToast("Order " + orderId + " sent — waiting for Nick to confirm");
     var txt = buildSummary(orderId);
-    window.open("https://wa.me/19109350450?text=" + encodeURIComponent(txt), "_blank");
+    var waUrl = "https://wa.me/19109350450?text=" + encodeURIComponent(txt);
+    if(waWin && !waWin.closed){ try { waWin.location.href = waUrl; } catch(e2){ window.open(waUrl, "_blank"); } }
+    else { window.open(waUrl, "_blank"); }
     byId("statusPanel").scrollIntoView({behavior:"smooth"});
   }).catch(function(err){
+    if(waWin && !waWin.closed){ try { waWin.close(); } catch(e2){} }
     sendingOrder = false;
     update();
     errBox.style.display = "block";
