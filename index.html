@@ -897,12 +897,21 @@ function storePut(data){
    hashes the entered details the same way and compares hashes. The check
    blocks if the normalized address matches a blacklisted address OR the
    normalized name+phone pair matches, so changing just one detail does not
-   bypass it. If the blacklist cannot be read (or crypto is unavailable) the
-   order is NOT blocked — a failed check never stops a legitimate order. */
+   bypass it. Address matching uses the street portion only (house number +
+   street, before the first comma): a blacklisted "123 Hobbton Hwy, Clinton,
+   NC" blocks a customer typing just "123 Hobbton Hwy", but never a different
+   house number on the same street. If the blacklist cannot be read (or crypto
+   is unavailable) the order is NOT blocked — a failed check never stops a
+   legitimate order. */
 var BLACKLIST_URL = "https://snackdash-1d4da-default-rtdb.firebaseio.com/snackdash-blacklist.json";
 var isBlocked = false, blCache = null, blCacheAt = 0;
 function normAddr(s){
-  var t = String(s||"").toLowerCase().replace(/[.,#]/g," ").replace(/\s+/g," ").trim();
+  /* Street portion only: the block is on the EXACT address (house number +
+     street), not a whole street or town. The town/state a customer may or
+     may not type must not change the hash, so "123 Hobbton Hwy, Clinton, NC"
+     and a customer typing just "123 Hobbton Hwy" hash the same, while
+     "124 Hobbton Hwy" hashes differently and does not match. */
+  var t = String(s||"").split(",")[0].toLowerCase().replace(/[.,#]/g," ").replace(/\s+/g," ").trim();
   var rep = {hwy:"highway", st:"street", rd:"road", ave:"avenue", blvd:"boulevard", ln:"lane", dr:"drive", ct:"court"};
   return t.split(" ").map(function(w){ return rep[w] || w; }).join(" ");
 }
