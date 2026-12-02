@@ -248,7 +248,7 @@ body .pg.pg-hidden{display:none !important}
       <div class="step"><div class="step-num">1</div><h3>Browse and add to cart</h3><p>Pick a category at the top — Snacks, Candy, or Drinks. On each item, use the quantity selector and tap <strong>Add</strong> to put it in your cart.</p></div>
       <div class="step"><div class="step-num">2</div><h3>Open the cart to check out</h3><p>Tap the cart icon at the top right. Review your order, add your name, phone, and delivery address, check your delivery distance from your address, and add an optional tip.</p></div>
       <div class="step"><div class="step-num">3</div><h3>Tap Request Order</h3><p>On the checkout page, tap <strong>Request Order</strong>. Your order is saved with its own order ID — you don't pay anything yet.</p></div>
-      <div class="step"><div class="step-num">4</div><h3>Your order goes to Nick on WhatsApp</h3><p>WhatsApp opens to Nick at 910-935-0450 with your order summary and order ID already filled in — just hit send. All messages and the drop-off photo stay private between you and Nick on WhatsApp.</p></div>
+      <div class="step"><div class="step-num">4</div><h3>Your order goes to Nick on WhatsApp</h3><p>WhatsApp opens to start communication with Nick, with your order summary and order ID already filled in — just hit send. All messages and the drop-off photo stay private between you and Nick on WhatsApp.</p></div>
       <div class="step"><div class="step-num">5</div><h3>Nick accepts or declines</h3><p>Your checkout page shows your order's live status while you wait. If Nick declines, a notice shows here and no payment is ever taken — there's nothing you need to do.</p></div>
       <div class="step"><div class="step-num">6</div><h3>If accepted, Pay Now unlocks</h3><p>Once Nick accepts, <strong>Pay Now</strong> unlocks on your checkout page: two buttons — <strong>Check out with Venmo</strong> or <strong>Check out with Apple Pay</strong> — with your exact total, tip included, already filled in. Once you've paid, Nick shops your items and delivers them.</p></div>
     </div>
@@ -347,7 +347,7 @@ body .pg.pg-hidden{display:none !important}
     <div class="page-top-row">
       <button class="back-btn" data-nav="home">← Continue Shopping</button>
     </div>
-    <div class="sec-head"><div><h2>Cart &amp; checkout</h2><p>Review your items, add your details, check your delivery distance from your address and add an optional tip, then tap <strong>Request Order</strong> — WhatsApp opens to Nick at 910-935-0450 with your order ready to send. You only pay after Nick accepts your order, and payment is by Venmo or Apple Pay.</p></div></div>
+    <div class="sec-head"><div><h2>Cart &amp; checkout</h2><p>Review your items, add your details, check your delivery distance from your address and add an optional tip, then tap <strong>Request Order</strong> — WhatsApp opens to start communication with Nick, with your order ready to send. You only pay after Nick accepts your order, and payment is by Venmo or Apple Pay.</p></div></div>
     <div class="checkout">
       <div class="panel">
         <h3>Delivery details</h3>
@@ -383,7 +383,7 @@ body .pg.pg-hidden{display:none !important}
           <button class="btn btn-outline" id="clearBtn">Clear Order</button>
         </div>
         <div class="submit-error" id="submitError" role="alert"></div>
-        <p class="disclaimer" style="margin-top:12px">Tap <strong>Request Order</strong> and your order is saved, then WhatsApp opens to <strong>910-935-0450</strong> with your order summary and order ID already filled in — just hit send. <strong>You don't pay yet.</strong> Once Nick accepts your order, Pay Now appears in your order status below with two buttons — Venmo, or Apple Pay (which opens Messages to Nick) — with your exact total (items + service fee / delivery + tip) already filled in. If Nick declines, you'll see a notice here and no payment is taken.</p>
+        <p class="disclaimer" style="margin-top:12px">Tap <strong>Request Order</strong> and your order is saved, then WhatsApp opens to start communication with Nick, with your order summary and order ID already filled in — just hit send. <strong>You don't pay yet.</strong> Once Nick accepts your order, Pay Now appears in your order status below with two buttons — Venmo, or Apple Pay (which opens Messages to Nick) — with your exact total (items + service fee / delivery + tip) already filled in. If Nick declines, you'll see a notice here and no payment is taken.</p>
 
         <div class="status-panel" id="statusPanel" style="display:none">
           <h4 style="margin:0 0 6px;font-family:Archivo">Your order status</h4>
@@ -1462,7 +1462,7 @@ byId("copyBtn").addEventListener("click", function(){
   if(!distChecked){ showToast("Check your delivery distance first"); return; }
   var txt = buildSummary();
   if(!txt){ showToast("Add at least one item first"); return; }
-  function done(){ showToast("Order copied — you can paste it to Nick on WhatsApp at 910-935-0450"); }
+  function done(){ showToast("Order copied — open WhatsApp to start communication with Nick and paste it there"); }
   if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done).catch(function(){ fallback(); }); } else fallback();
   function fallback(){ var ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); done(); }catch(e){ showToast("Copy failed — screenshot your order summary instead"); } document.body.removeChild(ta); }
 });
