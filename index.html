@@ -169,6 +169,17 @@ footer{padding:26px 0 90px;color:var(--muted);font-weight:600}
 /* live delivery tracking */
 .live-map{height:320px;border-radius:12px;overflow:hidden;border:2px solid var(--line)}
 .driver-dot{width:20px;height:20px;border-radius:50%;background:#0071ce;border:3px solid #fff;box-shadow:0 0 0 4px rgba(0,113,206,.35),0 2px 8px rgba(0,0,0,.35)}
+.live-map{position:relative;background:#292929;touch-action:none;-webkit-user-select:none;user-select:none}
+.live-tiles{position:absolute;inset:0;overflow:hidden}
+.live-tiles img{position:absolute;width:512px;height:512px;pointer-events:none;user-select:none;-webkit-user-select:none}
+.live-overlay{position:absolute;inset:0;pointer-events:none}
+.live-overlay svg{display:block}
+.live-pin{position:absolute;width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.45);transform:translate(-50%,-50%);pointer-events:none}
+.live-pin-walmart{background:#0071ce}
+.live-pin-cust{background:#0a7a42}
+.driver-dot{position:absolute}
+.driver-arrow{position:absolute;left:50%;top:-13px;width:0;height:0;margin-left:-6px;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:11px solid #0071ce;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+.live-recenter{position:absolute;right:10px;bottom:10px;z-index:5;background:rgba(20,20,20,.88);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:7px 11px;font-weight:800;font-size:14px;cursor:pointer}
 .order-id{font-family:"Archivo";font-weight:900;font-size:18px;letter-spacing:.03em}
 .lookup-row{display:flex;gap:8px;flex-wrap:wrap}
 .lookup-row input{flex:1 1 200px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:11px 12px;font-weight:700;text-transform:uppercase}
@@ -1215,13 +1226,23 @@ function renderMyStatus(){
   updateDropoffPhoto();
   updateLiveTracking();
 }
-/* ================= Live delivery tracking =================
+/* ================= Live delivery tracking (tile map) =================
    Once Nick accepts an order, the customer can watch him on a map in
    their order status: a moving driver dot, the route, a Walmart #2580 pin
-   and their own delivery-address pin, plus an ETA. Updates every 20
-   seconds (Nick's call — not real-time, to keep Firebase reads/writes
-   low: one small location read + one Directions request per tick, only
-   while an accepted order is being viewed).
+   and their own delivery-address pin, plus an ETA. The dot reads Nick's
+   position every 5 seconds and glides smoothly between updates so it
+   feels live.
+   - The map is a grid of plain dark Mapbox raster tiles (dark-v11) —
+     little square pictures stitched together, no WebGL — so it paints
+     on any phone. Tiles load once per area and are cached; panning,
+     zooming and rotating just move the camera over the tiles, and
+     sharper tiles stream in as you zoom. The map always fills its box:
+     the tile range is computed from the rotated view plus an overscan
+     margin, so rotating never shows black corners, zooming out shows
+     more map (never a shrinking diamond), and zooming in fetches
+     sharper tiles (never a blurry blow-up). The zoom level changes
+     only when the customer pinches or taps Recenter — never by itself
+     (after the one initial fit to the route, as before).
    - The driver position comes from the Driver Portal, which writes it to
      the customer's OWN order at /snackdash-state/orders/<id>/driverLocation
      as {lat, lng, updatedAt} while Nick is out delivering. This page reads
@@ -1239,17 +1260,30 @@ function renderMyStatus(){
      hides again on pending / declined / completed.
    - The delivery address is geocoded once per order with the Mapbox
      Geocoding API; the route + ETA come from the Mapbox Directions API
-     with the same token. If either lookup fails, the map keeps showing
-     the last good state instead of breaking. */
+     with the same token. The route is re-fetched at most every 30 seconds
+     (or when Nick has moved well past the last route start), so the
+     Directions usage stays low. If either lookup fails, the map keeps
+     showing the last good state instead of breaking. */
 var WALMART_POS = {lng:-78.3520072, lat:34.9883263}; // Walmart Supercenter #2580, Clinton NC
 var CONFIG_TOKEN_URL = "https://snackdash-1d4da-default-rtdb.firebaseio.com/snackdash-config/mapboxToken.json";
-var MAPBOX_JS = "https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.js";
-var MAPBOX_CSS = "https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.css";
-var LIVE_TICK_MS = 20000; // 20-second updates, per Nick
-var liveTimer = null, liveMap = null, liveToken = null, liveTokenPromise = null,
-    liveMapboxLoading = null, liveDriverMarker = null, liveCustMarker = null,
-    liveWalmartMarker = null, liveCustGeo = null, liveCustGeoFor = null,
-    liveStartedFor = null, liveFitted = false;
+var TILE_BASE_URL = "https://api.mapbox.com/styles/v1/mapbox/dark-v11/tiles/";
+var TILE_SIZE = 512;
+var LIVE_TICK_MS = 5000; // 5-second dot updates; the dot glides smoothly between them
+var LIVE_ROUTE_MS = 30000; // route + ETA re-fetched at most every 30 seconds
+var LIVE_MAX_ZOOM = 18.5;
+var LIVE_MIN_ZOOM = 2;
+var liveTimer = null, liveToken = null, liveTokenPromise = null,
+    liveCustGeo = null, liveCustGeoFor = null, liveStartedFor = null,
+    liveRoute = null, liveRouteAt = 0, liveRouteFrom = null,
+    liveCam = null,
+    liveTiles = {},
+    liveMapBuilt = false, liveMapEl = null, liveTileLayer = null,
+    liveOverlay = null, liveRoutePoly = null,
+    liveWalmartEl = null, liveCustEl = null, liveDotEl = null, liveDotArrow = null,
+    liveDotPos = null, liveDotFrom = null, liveDotTo = null, liveDotT0 = 0,
+    liveDotHeading = 0, liveDotHasHeading = false,
+    liveRaf = null, liveDirty = false, liveFitted = false,
+    liveRoutePts = "", liveResizeHandler = null;
 function liveBox(){ return byId("liveTrackBox"); }
 function liveShow(show){ var b = liveBox(); if(b) b.style.display = show ? "block" : "none"; }
 function liveSetNote(t){ var el = byId("liveEta"); if(el) el.textContent = t; }
@@ -1274,26 +1308,6 @@ function fetchMapboxToken(){
     return null;
   }).catch(function(){ liveTokenPromise = null; return null; });
   return liveTokenPromise;
-}
-// Load Mapbox GL JS + CSS on demand (only when an accepted order is open),
-// so the map library never slows down the menu or checkout for everyone else.
-function loadMapbox(){
-  if(window.mapboxgl) return Promise.resolve(true);
-  if(liveMapboxLoading) return liveMapboxLoading;
-  liveMapboxLoading = new Promise(function(resolve){
-    var done = false;
-    function fin(v){ if(!done){ done = true; resolve(v); } }
-    var link = document.createElement("link");
-    link.rel = "stylesheet"; link.href = MAPBOX_CSS;
-    document.head.appendChild(link);
-    var s = document.createElement("script");
-    s.src = MAPBOX_JS;
-    s.onload = function(){ fin(!!window.mapboxgl); };
-    s.onerror = function(){ fin(false); };
-    document.head.appendChild(s);
-    setTimeout(function(){ fin(!!window.mapboxgl); }, 12000);
-  });
-  return liveMapboxLoading;
 }
 // Read just this customer's own driver location (null if Nick hasn't
 // started sharing it for this order yet, or the read fails).
@@ -1337,42 +1351,430 @@ function fetchRoute(from, to){
     return {geometry: rt.geometry, seconds: rt.duration, meters: rt.distance};
   }).catch(function(){ return null; });
 }
-function liveDriverEl(){
-  var d = document.createElement("div");
-  d.className = "driver-dot";
-  d.title = "Nick";
-  return d;
+
+/* ---- Tile map: Web Mercator helpers (512px tiles) ---- */
+function liveTileWorld(lng, lat, z){
+  var s = TILE_SIZE * Math.pow(2, z);
+  var x = (lng + 180) / 360 * s;
+  var sin = Math.sin(lat * Math.PI / 180);
+  sin = Math.max(-0.9999, Math.min(0.9999, sin));
+  var y = (0.5 - Math.log((1 + sin) / (1 - sin)) / (4 * Math.PI)) * s;
+  return {x: x, y: y};
 }
-function liveInitMap(){
-  if(liveMap) return true;
-  if(!window.mapboxgl || !liveToken) return false;
-  try{
-    window.mapboxgl.accessToken = liveToken;
-    liveMap = new window.mapboxgl.Map({
-      container: "liveMap",
-      style: "mapbox://styles/mapbox/streets-v12",
-      center: [WALMART_POS.lng, WALMART_POS.lat],
-      zoom: 12,
-      cooperativeGestures: true // one finger scrolls the page; two fingers move the map
-    });
-    liveMap.addControl(new window.mapboxgl.NavigationControl({showCompass:false}), "top-right");
-    liveMap.on("load", function(){
-      liveMap.addSource("live-route", {type:"geojson", data:{type:"Feature", properties:{}, geometry:{type:"LineString", coordinates:[]}}});
-      liveMap.addLayer({id:"live-route-line", type:"line", source:"live-route", layout:{"line-join":"round","line-cap":"round"}, paint:{"line-color":"#0071ce","line-width":4}});
-      liveWalmartMarker = new window.mapboxgl.Marker({color:"#0071ce"}).setLngLat([WALMART_POS.lng, WALMART_POS.lat]).setPopup(new window.mapboxgl.Popup({offset:24}).setText("Walmart Supercenter #2580 — your order starts here")).addTo(liveMap);
-      if(liveCustGeo){
-        liveCustMarker = new window.mapboxgl.Marker({color:"#0a7a42"}).setLngLat([liveCustGeo.lng, liveCustGeo.lat]).setPopup(new window.mapboxgl.Popup({offset:24}).setText("Your delivery address")).addTo(liveMap);
+function liveTileLngLat(wx, wy, z){
+  var s = TILE_SIZE * Math.pow(2, z);
+  var lng = wx / s * 360 - 180;
+  var n = Math.PI * (1 - 2 * wy / s);
+  var lat = 180 / Math.PI * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+  return {lng: lng, lat: lat};
+}
+function liveBearing(a, b){
+  var dLng = (b.lng - a.lng) * Math.PI / 180;
+  var la1 = a.lat * Math.PI / 180, la2 = b.lat * Math.PI / 180;
+  var y = Math.sin(dLng) * Math.cos(la2);
+  var x = Math.cos(la1) * Math.sin(la2) - Math.sin(la1) * Math.cos(la2) * Math.cos(dLng);
+  return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+}
+function liveDistM(a, b){
+  var R = 6371000;
+  var dLat = (b.lat - a.lat) * Math.PI / 180, dLng = (b.lng - a.lng) * Math.PI / 180;
+  var s = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a.lat * Math.PI / 180) * Math.cos(b.lat * Math.PI / 180) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return 2 * R * Math.asin(Math.sqrt(s));
+}
+function liveLerpAngle(a, b, t){
+  var d = ((b - a + 540) % 360) - 180;
+  return (a + d * t + 360) % 360;
+}
+function liveClamp(v, lo, hi){ return v < lo ? lo : (v > hi ? hi : v); }
+function liveNormBearing(b){ b = b % 360; if(b > 180) b -= 360; if(b <= -180) b += 360; return b; }
+
+/* ---- Tile map: camera + projection ---- */
+// The camera is the customer's view: center lng/lat, fractional zoom, bearing (clockwise, 0 = north up).
+// Tiles are drawn unrotated in a layer that the browser rotates by -bearing; overlays (route, pins, dot)
+// are positioned in screen space with the bearing applied here, so everything lines up.
+function liveMapSize(){
+  if(!liveMapEl) return {w: 0, h: 0};
+  return {w: liveMapEl.clientWidth, h: liveMapEl.clientHeight};
+}
+function liveProjFlat(lng, lat){
+  // Screen position with no bearing applied (tile-layer space).
+  var sz = liveMapSize();
+  var zt = Math.floor(liveCam.z);
+  var scale = Math.pow(2, liveCam.z - zt);
+  var w = liveTileWorld(lng, lat, zt);
+  var c = liveTileWorld(liveCam.lng, liveCam.lat, zt);
+  return {x: sz.w / 2 + (w.x - c.x) * scale, y: sz.h / 2 + (w.y - c.y) * scale};
+}
+function liveProj(lng, lat){
+  // Screen position with the bearing applied (overlay space).
+  var sz = liveMapSize();
+  var p = liveProjFlat(lng, lat);
+  var dx = p.x - sz.w / 2, dy = p.y - sz.h / 2;
+  var r = -liveCam.bearing * Math.PI / 180;
+  var cos = Math.cos(r), sin = Math.sin(r);
+  return {x: sz.w / 2 + dx * cos - dy * sin, y: sz.h / 2 + dx * sin + dy * cos};
+}
+function liveUnproj(sx, sy){
+  // Screen point -> lng/lat (inverse of liveProj).
+  var sz = liveMapSize();
+  var zt = Math.floor(liveCam.z);
+  var scale = Math.pow(2, liveCam.z - zt);
+  var r = liveCam.bearing * Math.PI / 180;
+  var cos = Math.cos(r), sin = Math.sin(r);
+  var dx = sx - sz.w / 2, dy = sy - sz.h / 2;
+  var wx = (dx * cos - dy * sin) / scale, wy = (dx * sin + dy * cos) / scale;
+  var c = liveTileWorld(liveCam.lng, liveCam.lat, zt);
+  return liveTileLngLat(c.x + wx, c.y + wy, zt);
+}
+function livePanBy(dsx, dsy){
+  // Move the map content by a screen delta (finger drag / wheel anchor).
+  var zt = Math.floor(liveCam.z);
+  var scale = Math.pow(2, liveCam.z - zt);
+  var r = liveCam.bearing * Math.PI / 180;
+  var cos = Math.cos(r), sin = Math.sin(r);
+  var wx = (dsx * cos - dsy * sin) / scale, wy = (dsx * sin + dsy * cos) / scale;
+  var c = liveTileWorld(liveCam.lng, liveCam.lat, zt);
+  var p = liveTileLngLat(c.x - wx, c.y - wy, zt);
+  liveCam.lng = p.lng; liveCam.lat = p.lat;
+  liveDirty = true;
+}
+
+/* ---- Tile map: tile layer ---- */
+function liveTileUrl(z, x, y){
+  return TILE_BASE_URL + z + "/" + x + "/" + y + "@2x?access_token=" + encodeURIComponent(liveToken);
+}
+function liveRenderTiles(){
+  if(!liveMapEl || !liveTileLayer || !liveCam) return;
+  var sz = liveMapSize();
+  if(sz.w < 10 || sz.h < 10) return; // hidden or not laid out yet
+  var zt = liveClamp(Math.floor(liveCam.z), 0, 19);
+  var scale = Math.pow(2, liveCam.z - zt);
+  var n = Math.pow(2, zt);
+  var c = liveTileWorld(liveCam.lng, liveCam.lat, zt);
+  // Visible world rect: inverse-project the four corners (bearing applied),
+  // then take the bounding box and add one tile of margin, so rotating the
+  // layer can never expose an uncovered corner.
+  var corners = [[0, 0], [sz.w, 0], [sz.w, sz.h], [0, sz.h]];
+  var r = liveCam.bearing * Math.PI / 180;
+  var cos = Math.cos(r), sin = Math.sin(r);
+  var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for(var i = 0; i < 4; i++){
+    var dx = corners[i][0] - sz.w / 2, dy = corners[i][1] - sz.h / 2;
+    var wx = c.x + (dx * cos - dy * sin) / scale;
+    var wy = c.y + (dx * sin + dy * cos) / scale;
+    if(wx < minX) minX = wx; if(wx > maxX) maxX = wx;
+    if(wy < minY) minY = wy; if(wy > maxY) maxY = wy;
+  }
+  var x0 = Math.max(0, Math.floor(minX / TILE_SIZE) - 1);
+  var x1 = Math.min(n - 1, Math.floor(maxX / TILE_SIZE) + 1);
+  var y0 = Math.max(0, Math.floor(minY / TILE_SIZE) - 1);
+  var y1 = Math.min(n - 1, Math.floor(maxY / TILE_SIZE) + 1);
+  var keep = {};
+  for(var x = x0; x <= x1; x++){
+    for(var y = y0; y <= y1; y++){
+      var key = zt + "/" + x + "/" + y;
+      keep[key] = true;
+      var img = liveTiles[key];
+      if(!img){
+        img = document.createElement("img");
+        img.src = liveTileUrl(zt, x, y);
+        img.alt = "";
+        img.draggable = false;
+        liveTiles[key] = img;
+        liveTileLayer.appendChild(img);
       }
-      liveTick(); // draw the first route once the map is ready
-    });
-    return true;
-  }catch(e){ liveMap = null; return false; }
+      img.style.width = (TILE_SIZE * scale) + "px";
+      img.style.height = (TILE_SIZE * scale) + "px";
+      img.style.left = (sz.w / 2 + (x * TILE_SIZE - c.x) * scale) + "px";
+      img.style.top = (sz.h / 2 + (y * TILE_SIZE - c.y) * scale) + "px";
+    }
+  }
+  // Drop tiles that are no longer in range (keeps the DOM small).
+  for(var k in liveTiles){
+    if(!keep[k]){
+      var old = liveTiles[k];
+      if(old && old.parentNode) old.parentNode.removeChild(old);
+      delete liveTiles[k];
+    }
+  }
+  liveTileLayer.style.transform = "rotate(" + (-liveCam.bearing) + "deg)";
 }
-// One 20-second tick: refresh Nick's position, then the route + ETA.
+
+/* ---- Tile map: route, pins, driver dot ---- */
+function livePositionEl(el, lng, lat){
+  var p = liveProj(lng, lat);
+  el.style.left = p.x + "px";
+  el.style.top = p.y + "px";
+}
+function liveRenderRoute(){
+  if(!liveRoutePoly || !liveCam) return;
+  if(!liveRoute || !liveRoute.geometry || !liveRoute.geometry.coordinates){
+    if(liveRoutePts !== ""){ liveRoutePts = ""; liveRoutePoly.setAttribute("points", ""); }
+  } else {
+    var pts = [];
+    var coords = liveRoute.geometry.coordinates;
+    for(var i = 0; i < coords.length; i++){
+      var p = liveProj(coords[i][0], coords[i][1]);
+      pts.push(Math.round(p.x) + "," + Math.round(p.y));
+    }
+    var s = pts.join(" ");
+    if(s !== liveRoutePts){
+      liveRoutePts = s;
+      liveRoutePoly.setAttribute("points", s);
+    }
+  }
+  if(liveWalmartEl) livePositionEl(liveWalmartEl, WALMART_POS.lng, WALMART_POS.lat);
+  if(liveCustEl && liveCustGeo) livePositionEl(liveCustEl, liveCustGeo.lng, liveCustGeo.lat);
+}
+function livePositionDot(){
+  if(!liveDotEl || !liveDotPos || !liveCam) return;
+  var p = liveProj(liveDotPos.lng, liveDotPos.lat);
+  liveDotEl.style.left = p.x + "px";
+  liveDotEl.style.top = p.y + "px";
+  liveDotEl.style.display = "block";
+  var deg = liveDotHasHeading ? liveNormBearing(liveDotHeading - liveCam.bearing) : 0;
+  liveDotEl.style.transform = "translate(-50%,-50%) rotate(" + deg + "deg)";
+  if(liveDotArrow) liveDotArrow.style.display = liveDotHasHeading ? "block" : "none";
+}
+function liveRenderAll(){
+  liveRenderTiles();
+  liveRenderRoute();
+  livePositionDot();
+  liveDirty = false;
+}
+
+/* ---- Tile map: fit, Recenter ---- */
+function liveFitRoute(){
+  var pts = [];
+  if(liveRoute && liveRoute.geometry && liveRoute.geometry.coordinates && liveRoute.geometry.coordinates.length){
+    pts = liveRoute.geometry.coordinates;
+  } else {
+    pts = [[WALMART_POS.lng, WALMART_POS.lat]];
+    if(liveCustGeo) pts.push([liveCustGeo.lng, liveCustGeo.lat]);
+  }
+  var sz = liveMapSize();
+  if(sz.w < 10 || sz.h < 10){
+    liveCam = {lng: WALMART_POS.lng, lat: WALMART_POS.lat, z: 12, bearing: 0};
+    return;
+  }
+  var minLng = Infinity, maxLng = -Infinity, minLat = Infinity, maxLat = -Infinity;
+  for(var i = 0; i < pts.length; i++){
+    if(pts[i][0] < minLng) minLng = pts[i][0];
+    if(pts[i][0] > maxLng) maxLng = pts[i][0];
+    if(pts[i][1] < minLat) minLat = pts[i][1];
+    if(pts[i][1] > maxLat) maxLat = pts[i][1];
+  }
+  var clng = (minLng + maxLng) / 2, clat = (minLat + maxLat) / 2;
+  // A single point (or a very short route) would fit at max zoom — cap it.
+  var tiny = (maxLng - minLng < 0.002) && (maxLat - minLat < 0.002);
+  // Largest zoom (bearing 0) at which the whole route fits with padding.
+  var fitZ = tiny ? 15 : LIVE_MIN_ZOOM;
+  if(!tiny){
+    for(var z = 18; z >= LIVE_MIN_ZOOM; z -= 0.5){
+      var zi = Math.floor(z);
+      var sc = Math.pow(2, z - zi);
+      var w1 = liveTileWorld(minLng, minLat, zi);
+      var w2 = liveTileWorld(maxLng, maxLat, zi);
+      var wdt = Math.abs(w2.x - w1.x) * sc, hgt = Math.abs(w2.y - w1.y) * sc;
+      if(wdt <= sz.w - 70 && hgt <= sz.h - 70){ fitZ = z; break; }
+    }
+  }
+  liveCam = {lng: clng, lat: clat, z: fitZ, bearing: 0};
+  liveDirty = true;
+}
+function liveRecenter(){
+  liveFitRoute();
+  liveRenderAll();
+}
+
+/* ---- Tile map: gestures (pinch zoom, twist rotate, drag pan) ---- */
+function liveAttachGestures(){
+  var el = liveMapEl;
+  var pointers = {};
+  var dragLast = null, pinchStart = null;
+  function ppos(e){ var r = el.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; }
+  el.addEventListener("pointerdown", function(e){
+    if(e.target && e.target.closest && e.target.closest("[data-live-btn]")) return; // Recenter button handles its own tap
+    try{ el.setPointerCapture(e.pointerId); }catch(err){}
+    pointers[e.pointerId] = ppos(e);
+    var ids = Object.keys(pointers);
+    if(ids.length === 1){
+      dragLast = pointers[ids[0]];
+      pinchStart = null;
+    } else if(ids.length === 2){
+      var a = pointers[ids[0]], b = pointers[ids[1]];
+      pinchStart = {
+        d: Math.hypot(b.x - a.x, b.y - a.y),
+        ang: Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI,
+        mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2,
+        z: liveCam.z, bearing: liveCam.bearing
+      };
+      dragLast = null;
+    }
+    e.preventDefault();
+  });
+  el.addEventListener("pointermove", function(e){
+    if(!pointers[e.pointerId]) return;
+    pointers[e.pointerId] = ppos(e);
+    var ids = Object.keys(pointers);
+    if(ids.length === 1 && dragLast){
+      var p = pointers[ids[0]];
+      livePanBy(p.x - dragLast.x, p.y - dragLast.y);
+      dragLast = p;
+    } else if(ids.length === 2 && pinchStart){
+      var a = pointers[ids[0]], b = pointers[ids[1]];
+      var d = Math.hypot(b.x - a.x, b.y - a.y);
+      var ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
+      var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
+      if(pinchStart.d > 0 && d > 0){
+        // Zoom around the pinch midpoint: keep the map point under the
+        // midpoint fixed while the zoom changes.
+        var anchor = liveUnproj(pinchStart.mx, pinchStart.my);
+        liveCam.z = liveClamp(pinchStart.z + Math.log(d / pinchStart.d) / Math.LN2, LIVE_MIN_ZOOM, LIVE_MAX_ZOOM);
+        var after = liveProj(anchor.lng, anchor.lat);
+        livePanBy(mx - after.x, my - after.y);
+        pinchStart.mx = mx; pinchStart.my = my;
+      }
+      var dAng = ang - pinchStart.ang;
+      dAng = ((dAng + 540) % 360) - 180;
+      liveCam.bearing = liveNormBearing(pinchStart.bearing + dAng);
+      liveDirty = true;
+    }
+    e.preventDefault();
+  });
+  function endPointer(e){
+    delete pointers[e.pointerId];
+    var ids = Object.keys(pointers);
+    if(ids.length === 1){
+      dragLast = pointers[ids[0]];
+      pinchStart = null;
+    } else if(ids.length === 0){
+      dragLast = null; pinchStart = null;
+    }
+  }
+  el.addEventListener("pointerup", endPointer);
+  el.addEventListener("pointercancel", endPointer);
+  el.addEventListener("wheel", function(e){
+    e.preventDefault();
+    var p = ppos(e);
+    var anchor = liveUnproj(p.x, p.y);
+    liveCam.z = liveClamp(liveCam.z - e.deltaY * 0.0015, LIVE_MIN_ZOOM, LIVE_MAX_ZOOM);
+    var after = liveProj(anchor.lng, anchor.lat);
+    livePanBy(p.x - after.x, p.y - after.y);
+    liveDirty = true;
+  }, {passive: false});
+}
+
+/* ---- Tile map: smooth driver dot ---- */
+function liveNow(){
+  return (window.performance && performance.now) ? performance.now() : Date.now();
+}
+function liveSetDotTarget(lat, lng){
+  var now = liveNow();
+  var to = {lat: lat, lng: lng};
+  if(liveDotPos && liveDistM(liveDotPos, to) > 8){
+    var h = liveBearing(liveDotPos, to);
+    liveDotHeading = liveDotHasHeading ? liveLerpAngle(liveDotHeading, h, 0.4) : h;
+    liveDotHasHeading = true;
+  }
+  liveDotFrom = liveDotPos ? {lat: liveDotPos.lat, lng: liveDotPos.lng} : to;
+  liveDotTo = to;
+  liveDotT0 = now;
+  if(!liveDotPos) liveDotPos = to;
+  liveDirty = true;
+}
+function liveAdvanceDot(now){
+  if(!liveDotFrom || !liveDotTo) return;
+  var t = Math.min(1, (now - liveDotT0) / LIVE_TICK_MS);
+  liveDotPos = {
+    lat: liveDotFrom.lat + (liveDotTo.lat - liveDotFrom.lat) * t,
+    lng: liveDotFrom.lng + (liveDotTo.lng - liveDotFrom.lng) * t
+  };
+  livePositionDot();
+}
+function liveLoop(){
+  liveAdvanceDot(liveNow());
+  if(liveDirty) liveRenderAll();
+  if(liveStartedFor !== null){
+    liveRaf = requestAnimationFrame(liveLoop);
+  } else {
+    liveRaf = null;
+  }
+}
+function liveStartLoop(){
+  if(liveRaf === null && liveStartedFor !== null){
+    liveRaf = requestAnimationFrame(liveLoop);
+  }
+}
+function liveStopLoop(){
+  if(liveRaf !== null){ cancelAnimationFrame(liveRaf); liveRaf = null; }
+}
+
+/* ---- Tile map: build / start / stop ---- */
+function liveBuildMap(){
+  if(liveMapBuilt && liveMapEl) return true;
+  var el = byId("liveMap");
+  if(!el) return false;
+  liveMapEl = el;
+  el.innerHTML = "";
+  liveTileLayer = document.createElement("div");
+  liveTileLayer.className = "live-tiles";
+  el.appendChild(liveTileLayer);
+  liveOverlay = document.createElement("div");
+  liveOverlay.className = "live-overlay";
+  var svgNS = "http://www.w3.org/2000/svg";
+  var svg = document.createElementNS(svgNS, "svg");
+  svg.setAttribute("width", "100%");
+  svg.setAttribute("height", "100%");
+  liveRoutePoly = document.createElementNS(svgNS, "polyline");
+  liveRoutePoly.setAttribute("fill", "none");
+  liveRoutePoly.setAttribute("stroke", "#4da3ff");
+  liveRoutePoly.setAttribute("stroke-width", "4");
+  liveRoutePoly.setAttribute("stroke-linejoin", "round");
+  liveRoutePoly.setAttribute("stroke-linecap", "round");
+  svg.appendChild(liveRoutePoly);
+  liveOverlay.appendChild(svg);
+  el.appendChild(liveOverlay);
+  liveWalmartEl = document.createElement("div");
+  liveWalmartEl.className = "live-pin live-pin-walmart";
+  liveWalmartEl.title = "Walmart Supercenter #2580 — your order starts here";
+  el.appendChild(liveWalmartEl);
+  liveCustEl = document.createElement("div");
+  liveCustEl.className = "live-pin live-pin-cust";
+  liveCustEl.title = "Your delivery address";
+  el.appendChild(liveCustEl);
+  liveDotEl = document.createElement("div");
+  liveDotEl.className = "driver-dot";
+  liveDotEl.style.display = "none";
+  liveDotEl.title = "Nick";
+  liveDotArrow = document.createElement("div");
+  liveDotArrow.className = "driver-arrow";
+  liveDotArrow.style.display = "none";
+  liveDotEl.appendChild(liveDotArrow);
+  el.appendChild(liveDotEl);
+  var btn = document.createElement("button");
+  btn.type = "button";
+  btn.className = "live-recenter";
+  btn.setAttribute("data-live-btn", "1");
+  btn.textContent = "⟲ Recenter";
+  btn.addEventListener("click", function(){ liveRecenter(); });
+  el.appendChild(btn);
+  liveCam = {lng: WALMART_POS.lng, lat: WALMART_POS.lat, z: 12, bearing: 0};
+  liveTiles = {};
+  liveFitted = false;
+  liveRoute = null; liveRouteAt = 0; liveRouteFrom = null; liveRoutePts = "";
+  liveDotPos = null; liveDotFrom = null; liveDotTo = null; liveDotHasHeading = false;
+  liveAttachGestures();
+  liveResizeHandler = function(){ liveDirty = true; };
+  window.addEventListener("resize", liveResizeHandler);
+  liveMapBuilt = true;
+  liveDirty = true;
+  return true;
+}
+// One 5-second tick: refresh Nick's position, then the route + ETA (throttled).
 function liveTick(){
   if(!myOrderId || !myOrder || myOrder.status !== "accepted" || !myOrder.paymentConfirmed || !liveToken) return;
   var orderId = myOrderId;
-  if(liveMap){ try{ liveMap.resize(); }catch(e){} } // the panel may have been hidden when the map started
   var addr = (myOrder.custAddr || "").trim();
   var jobs = [driverLocGet(orderId)];
   if(addr && (!liveCustGeo || liveCustGeoFor !== addr)){
@@ -1384,38 +1786,33 @@ function liveTick(){
     if(orderId !== myOrderId || !myOrder || myOrder.status !== "accepted" || !myOrder.paymentConfirmed) return; // order changed mid-flight
     var loc = res[0];
     var dest = liveCustGeo;
-    if(liveMap){
-      if(loc){
-        if(!liveDriverMarker){
-          liveDriverMarker = new window.mapboxgl.Marker({element: liveDriverEl()}).setLngLat([loc.lng, loc.lat]).setPopup(new window.mapboxgl.Popup({offset:18}).setText("Nick — on the way to you")).addTo(liveMap);
-        } else {
-          liveDriverMarker.setLngLat([loc.lng, loc.lat]);
-        }
-      }
-      if(dest && !liveCustMarker){
-        liveCustMarker = new window.mapboxgl.Marker({color:"#0a7a42"}).setLngLat([dest.lng, dest.lat]).setPopup(new window.mapboxgl.Popup({offset:24}).setText("Your delivery address")).addTo(liveMap);
-      }
+    if(loc){
+      liveSetDotTarget(loc.lat, loc.lng);
     }
     if(dest){
       var origin = loc ? {lng: loc.lng, lat: loc.lat} : WALMART_POS;
-      fetchRoute(origin, dest).then(function(rt){
-        if(!rt || orderId !== myOrderId || !myOrder || myOrder.status !== "accepted" || !myOrder.paymentConfirmed) return;
-        if(liveMap && liveMap.getSource("live-route")){
-          liveMap.getSource("live-route").setData({type:"Feature", properties:{}, geometry: rt.geometry});
+      var now = Date.now();
+      var needRoute = !liveRoute || (now - liveRouteAt) > LIVE_ROUTE_MS || (liveRouteFrom && loc && liveDistM(liveRouteFrom, origin) > 150);
+      if(needRoute){
+        fetchRoute(origin, dest).then(function(rt){
+          if(!rt || orderId !== myOrderId || !myOrder || myOrder.status !== "accepted" || !myOrder.paymentConfirmed) return;
+          liveRoute = rt;
+          liveRouteAt = Date.now();
+          liveRouteFrom = origin;
+          liveDirty = true;
           if(!liveFitted){
             liveFitted = true;
-            try{
-              var b = new window.mapboxgl.LngLatBounds();
-              rt.geometry.coordinates.forEach(function(c){ b.extend(c); });
-              liveMap.fitBounds(b, {padding: 50, maxZoom: 14});
-            }catch(e){}
+            liveFitRoute();
           }
-        }
-        var mins = Math.round(rt.seconds / 60);
-        liveSetNote(loc ? (mins <= 1 ? "Nick is almost there — arriving now." : "Nick is on the way — about " + mins + " min away.") : "Nick is getting your order ready at Walmart — about " + mins + " min drive once he leaves.");
-      });
+          var mins = Math.round(rt.seconds / 60);
+          liveSetNote(loc ? (mins <= 1 ? "Nick is almost there — arriving now." : "Nick is on the way — about " + mins + " min away.") : "Nick is getting your order ready at Walmart — about " + mins + " min drive once he leaves.");
+        });
+      } else if(liveRoute){
+        var mins2 = Math.round(liveRoute.seconds / 60);
+        liveSetNote(loc ? (mins2 <= 1 ? "Nick is almost there — arriving now." : "Nick is on the way — about " + mins2 + " min away.") : "Nick is getting your order ready at Walmart — about " + mins2 + " min drive once he leaves.");
+      }
     } else if(loc){
-      liveSetNote("Nick is on the way — live map updating every 20 seconds.");
+      liveSetNote("Nick is on the way — live map updating every 5 seconds.");
     } else {
       liveSetNote("Nick is getting your order ready — his live location will appear here once he's on the way.");
     }
@@ -1440,32 +1837,39 @@ function startLiveTracking(){
       liveSetNote("Live tracking will appear here once it's switched on — Nick is still on the way, and your order status above stays up to date.");
       return;
     }
-    loadMapbox().then(function(ok){
-      if(!ok || myOrderId !== liveStartedFor) return;
-      if(liveInitMap()){
-        var ph2 = byId("liveMapPlaceholder"); if(ph2) ph2.style.display = "none";
-        var mp2 = byId("liveMap"); if(mp2) mp2.style.display = "block";
-        liveSetNote("Finding Nick's live location…");
-        liveTick();
-        liveTimer = setInterval(liveTick, LIVE_TICK_MS);
-      } else {
-        // Map couldn't start on this device (e.g. no WebGL) — leave the
-        // placeholder up; the order status above still works.
-        liveSetNote("Live map couldn't start on this device — your order status above stays up to date.");
-      }
-    });
+    if(liveBuildMap()){
+      var ph2 = byId("liveMapPlaceholder"); if(ph2) ph2.style.display = "none";
+      var mp2 = byId("liveMap"); if(mp2) mp2.style.display = "block";
+      liveSetNote("Finding Nick's live location…");
+      liveDirty = true;
+      liveTick();
+      liveTimer = setInterval(liveTick, LIVE_TICK_MS);
+      liveStartLoop();
+    } else {
+      // Map couldn't start on this device — leave the placeholder up; the
+      // order status above still works.
+      liveSetNote("Live map couldn't start on this device — your order status above stays up to date.");
+    }
   });
 }
 function stopLiveTracking(keepBox){
   if(liveTimer){ clearInterval(liveTimer); liveTimer = null; }
+  liveStopLoop();
   liveStartedFor = null;
   if(!keepBox) liveShow(false);
 }
 function teardownLiveTracking(){
   stopLiveTracking(false);
-  if(liveMap){ try{ liveMap.remove(); }catch(e){} liveMap = null; }
-  liveDriverMarker = null; liveCustMarker = null; liveWalmartMarker = null;
+  if(liveResizeHandler){ window.removeEventListener("resize", liveResizeHandler); liveResizeHandler = null; }
+  if(liveMapEl){ liveMapEl.innerHTML = ""; }
+  liveMapEl = null; liveTileLayer = null; liveOverlay = null; liveRoutePoly = null;
+  liveWalmartEl = null; liveCustEl = null; liveDotEl = null; liveDotArrow = null;
+  liveTiles = {};
+  liveMapBuilt = false;
   liveCustGeo = null; liveCustGeoFor = null; liveFitted = false;
+  liveRoute = null; liveRouteAt = 0; liveRouteFrom = null; liveRoutePts = "";
+  liveDotPos = null; liveDotFrom = null; liveDotTo = null; liveDotHasHeading = false;
+  liveCam = null; liveDirty = false;
   var ph = byId("liveMapPlaceholder"); if(ph) ph.style.display = "block";
   var mp = byId("liveMap"); if(mp) mp.style.display = "none";
 }
