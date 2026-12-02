@@ -775,7 +775,7 @@ function update(){
     if(sendingOrder){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".6"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Sending your order…"; }
     else if(driverStatus === "on_delivery"){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Unavailable — Nick Is On a Delivery"; }
     else if(driverStatus === "offline"){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Unavailable — Nick Is Offline"; }
-    else if(isBlocked){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Delivery isn't available for this address"; }
+    else if(isBlocked){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "This service is unavailable to you right now."; }
     else if(!c.lines.length){ waBtn.setAttribute("href","https://wa.me/19109350450"); waBtn.style.opacity = ".6"; waBtn.style.pointerEvents = "auto"; waBtn.textContent = "Request Order via WhatsApp"; }
     else { waBtn.setAttribute("href","https://wa.me/19109350450"); waBtn.style.opacity = "1"; waBtn.style.pointerEvents = "auto"; waBtn.textContent = "Request Order via WhatsApp"; }
   }
