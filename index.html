@@ -773,14 +773,19 @@ function fetchAuthed(url, opts, ms){
 }
 /* --- Driver contact number (never hardcoded in this public file) ---
    The WhatsApp / Apple Pay links need Nick's number, but the digits must not
-   sit in this public repo. The number lives in Firebase at
-   /snackdash-config/contactNumber (digits with country code, no "+" or
-   dashes) and is fetched ONCE on page load, after anonymous sign-in, via the
-   same authed fetch as everything else. The RTDB rules must allow anonymous
-   reads of that ONE value (see firebase-rules-v5 draft); the rest of
-   /snackdash-config stays locked. If the fetch fails, the order/payment
-   buttons stay disabled with a short note — the page NEVER falls back to a
-   hardcoded number. */
+   sit in this public repo — automated bots scan public repos for digit
+   patterns. The number lives in Firebase at /snackdash-config/contactNumber
+   as a BASE64-ENCODED string (never plain digits — not in the repo, not in
+   the stored value, not in the fetched payload) and is fetched ONCE on page
+   load, after anonymous sign-in, via the same authed fetch as everything
+   else, then decoded here with atob() and validated as 10–15 digits before
+   use. A determined human can reverse a base64 decode, so this defeats
+   automated harvesting, not a person deliberately looking — the full fix is
+   the in-portal chat (no number needed at all). The RTDB rules must allow
+   anonymous reads of that ONE value (see firebase-rules-v5 draft); the rest
+   of /snackdash-config stays locked. If the fetch or decode fails, the
+   order/payment buttons stay disabled with a short note — the page NEVER
+   falls back to a hardcoded number. */
 var CONTACT_URL = "https://snackdash-1d4da-default-rtdb.firebaseio.com/snackdash-config/contactNumber.json";
 var contactNumber = null;  // digits with country code once fetched
 var contactFailed = false; // true once the fetch has failed for good
@@ -795,7 +800,9 @@ function fetchContactNumber(){
     if(!r || !r.ok) throw new Error("contact fetch HTTP " + (r && r.status));
     return r.json();
   }).then(function(v){
-    if(typeof v === "string" && /^\d{10,15}$/.test(v)){ contactNumber = v; }
+    var decoded = null;
+    try{ decoded = (typeof v === "string") ? atob(v) : null; }catch(e){ decoded = null; }
+    if(typeof decoded === "string" && /^\d{10,15}$/.test(decoded)){ contactNumber = decoded; }
     else { throw new Error("contact value malformed"); }
     update(); if(myOrder) renderMyStatus();
     return contactNumber;
