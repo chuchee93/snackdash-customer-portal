@@ -1248,10 +1248,8 @@ function renderMyStatus(){
      as {lat, lng, updatedAt} while Nick is out delivering. This page reads
      ONLY its own order (same rule as the status poll) — it never fetches
      the whole order list, so one customer can never see another customer.
-   - The Mapbox token is NOT baked into this page. It is read from
-     /snackdash-config/mapboxToken, where Nick pastes it once in the Driver
-     Portal settings. Until a token is set (or the Firebase rules for that
-     node aren't published yet) the map area shows a friendly placeholder
+   - The Mapbox token is hardcoded in MAPBOX_TOKEN (injected at deploy time).
+     Until a token is set the map area shows a friendly placeholder
      instead of a broken map, and the normal order status keeps working.
    - The map only shows while the order is "accepted" AND payment is
      confirmed — the live view starts only once Nick has accepted and the
@@ -1269,8 +1267,9 @@ function renderMyStatus(){
      ahead stays drawn. If the dot can't be matched to the route (GPS
      wobble, parked off the road), the full route stays drawn instead. */
 var WALMART_POS = {lng:-78.3520072, lat:34.9883263}; // Walmart Supercenter #2580, Clinton NC
-var CONFIG_TOKEN_URL = "https://snackdash-1d4da-default-rtdb.firebaseio.com/snackdash-config/mapboxToken.json";
+// DELETED — token is now hardcoded (see MAPBOX_TOKEN below). No Firebase read.
 var TILE_BASE_URL = "https://api.mapbox.com/styles/v1/mapbox/dark-v11/tiles/";
+var MAPBOX_TOKEN = "pk.eyJ1IjoiY2h1Y2hlZTkzIiwiYSI6ImNteDV4OGloaDAxZ2oyeW9tdDd5MWRrNjcifQ.3fGBDp6ynued0IkRhDlfjA"; // injected at deploy time from /snackdash-config/mapboxToken — see inject-mapbox-token.sh. NEVER commit a real token.
 var TILE_SIZE = 512;
 var LIVE_TICK_MS = 5000; // 5-second dot updates; the dot glides smoothly between them
 var LIVE_ROUTE_MS = 30000; // route + ETA re-fetched at most every 30 seconds
@@ -1291,27 +1290,12 @@ var liveTimer = null, liveToken = null, liveTokenPromise = null,
 function liveBox(){ return byId("liveTrackBox"); }
 function liveShow(show){ var b = liveBox(); if(b) b.style.display = show ? "block" : "none"; }
 function liveSetNote(t){ var el = byId("liveEta"); if(el) el.textContent = t; }
-// Read the Mapbox public token from /snackdash-config/mapboxToken. Retried
-// on every status poll while an accepted order is open, so the map picks
-// the token up as soon as Nick pastes it in the Driver Portal — no reload
-// needed. A failed read (rules not published yet, or no token set) just
-// resolves null and the placeholder stays.
+/* Token is hardcoded now (MAPBOX_TOKEN, injected at deploy). Kept as a
+   function so startLiveTracking()'s call site is unchanged. */
 function fetchMapboxToken(){
-  if(liveToken) return Promise.resolve(liveToken);
-  if(liveTokenPromise) return liveTokenPromise;
-  liveTokenPromise = fetchWithTimeout(CONFIG_TOKEN_URL, {headers:{"Accept":"application/json"}}, 9000).then(function(r){
-    if(!r.ok) throw new Error("token read failed");
-    return r.json();
-  }).then(function(j){
-    var t = null;
-    if(typeof j === "string") t = j;
-    else if(j && typeof j === "object") t = (typeof j.token === "string" ? j.token : (typeof j.value === "string" ? j.value : null));
-    if(t) t = t.trim();
-    liveTokenPromise = null;
-    if(t && t.indexOf("pk.") === 0){ liveToken = t; return t; }
-    return null;
-  }).catch(function(){ liveTokenPromise = null; return null; });
-  return liveTokenPromise;
+  if(!MAPBOX_TOKEN || MAPBOX_TOKEN.indexOf("pk.") !== 0) return Promise.resolve(null);
+  liveToken = MAPBOX_TOKEN;
+  return Promise.resolve(MAPBOX_TOKEN);
 }
 // Read just this customer's own driver location (null if Nick hasn't
 // started sharing it for this order yet, or the read fails).
