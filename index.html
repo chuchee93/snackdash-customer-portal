@@ -390,7 +390,7 @@ body .pg.pg-hidden{display:none !important}
         </div>
 
         <div class="cta-row">
-          <a class="btn btn-wa" id="waBtn" href="https://wa.me/19109350450" target="_blank" rel="noopener">Request Order via WhatsApp</a>
+          <a class="btn btn-wa" id="waBtn" target="_blank" rel="noopener">Request Order via WhatsApp</a>
           <button class="btn btn-blue" id="copyBtn">Copy Order Summary</button>
           <button class="btn btn-outline" id="clearBtn">Clear Order</button>
         </div>
@@ -424,7 +424,7 @@ body .pg.pg-hidden{display:none !important}
             <p class="disclaimer" style="margin:0 0 10px">Nick accepted your order. Pay your total with Venmo, or tap Apple Pay — it opens Messages to Nick with your order ID and total filled in, and you send the payment with Apple Pay in that conversation. Once you've paid, he'll shop your items and deliver them.</p>
             <div class="cta-row" style="margin-top:0">
               <a class="btn btn-venmo" id="venmoBtn" href="https://venmo.com/u/chuchee93" target="_blank" rel="noopener">Check out with Venmo</a>
-              <a class="btn btn-applepay" id="applePayBtn" href="sms:+19109350450">Check out with Apple Pay</a>
+              <a class="btn btn-applepay" id="applePayBtn">Check out with Apple Pay</a>
             </div>
           </div>
           <div class="paynow-box" id="statusPaidRow" style="display:none">
@@ -771,6 +771,41 @@ function fetchAuthed(url, opts, ms){
       return r;
     });
 }
+/* --- Driver contact number (never hardcoded in this public file) ---
+   The WhatsApp / Apple Pay links need Nick's number, but the digits must not
+   sit in this public repo. The number lives in Firebase at
+   /snackdash-config/contactNumber (digits with country code, no "+" or
+   dashes) and is fetched ONCE on page load, after anonymous sign-in, via the
+   same authed fetch as everything else. The RTDB rules must allow anonymous
+   reads of that ONE value (see firebase-rules-v5 draft); the rest of
+   /snackdash-config stays locked. If the fetch fails, the order/payment
+   buttons stay disabled with a short note — the page NEVER falls back to a
+   hardcoded number. */
+var CONTACT_URL = "https://snackdash-1d4da-default-rtdb.firebaseio.com/snackdash-config/contactNumber.json";
+var contactNumber = null;  // digits with country code once fetched
+var contactFailed = false; // true once the fetch has failed for good
+var contactReady = null;
+function waLinkBase(){ return contactNumber ? ("https://wa.me/" + contactNumber) : null; }
+function smsLink(body){ return contactNumber ? ("sms:+" + contactNumber + "?&body=" + encodeURIComponent(body)) : null; }
+function fetchContactNumber(){
+  if(contactReady) return contactReady;
+  contactReady = initAuth().then(function(){
+    return fetchAuthed(CONTACT_URL, null, 8000);
+  }).then(function(r){
+    if(!r || !r.ok) throw new Error("contact fetch HTTP " + (r && r.status));
+    return r.json();
+  }).then(function(v){
+    if(typeof v === "string" && /^\d{10,15}$/.test(v)){ contactNumber = v; }
+    else { throw new Error("contact value malformed"); }
+    update(); if(myOrder) renderMyStatus();
+    return contactNumber;
+  }).catch(function(){
+    contactFailed = true;
+    update(); if(myOrder) renderMyStatus();
+    return null;
+  });
+  return contactReady;
+}
 var driverStatus = "available"; // "available" | "on_delivery" | "offline"
 var nickBusy = false; // true whenever driverStatus is not "available"
 var myOrderId = null;
@@ -862,12 +897,13 @@ function update(){
   byId("payHint").textContent = "Payment is by Venmo or Apple Pay, and only after Nick accepts your order. Nick sets the delivery fee from your address — the Pay Now buttons appear in your order status below with your exact total already filled in.";
   var waBtn = byId("waBtn");
   if(waBtn){
-    if(sendingOrder){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".6"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Sending your order…"; }
+    if(!contactNumber){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".6"; waBtn.style.pointerEvents = "none"; waBtn.textContent = contactFailed ? "Ordering unavailable right now — please reload the page." : "Request Order via WhatsApp"; }
+    else if(sendingOrder){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".6"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Sending your order…"; }
     else if(driverStatus === "on_delivery"){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Unavailable — Nick Is On a Delivery"; }
     else if(driverStatus === "offline"){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Unavailable — Nick Is Offline"; }
     else if(isBlocked){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "This service is unavailable to you right now."; }
-    else if(!c.lines.length){ waBtn.setAttribute("href","https://wa.me/19109350450"); waBtn.style.opacity = ".6"; waBtn.style.pointerEvents = "auto"; waBtn.textContent = "Request Order via WhatsApp"; }
-    else { waBtn.setAttribute("href","https://wa.me/19109350450"); waBtn.style.opacity = "1"; waBtn.style.pointerEvents = "auto"; waBtn.textContent = "Request Order via WhatsApp"; }
+    else if(!c.lines.length){ waBtn.setAttribute("href", waLinkBase()); waBtn.style.opacity = ".6"; waBtn.style.pointerEvents = "auto"; waBtn.textContent = "Request Order via WhatsApp"; }
+    else { waBtn.setAttribute("href", waLinkBase()); waBtn.style.opacity = "1"; waBtn.style.pointerEvents = "auto"; waBtn.textContent = "Request Order via WhatsApp"; }
   }
   /* Venmo stays hidden until Nick accepts this customer's order — see renderMyStatus(). */
   var cl = byId("cartLines");
@@ -1277,8 +1313,14 @@ function renderMyStatus(){
     pb.setAttribute("href", "https://venmo.com/chuchee93?txn=pay&amount=" + (Number(myOrder.total)||0).toFixed(2) + "&note=" + encodeURIComponent("SnackDash Order " + myOrderId));
     pb.textContent = "Check out with Venmo — " + money(Number(myOrder.total)||0);
     var ab = byId("applePayBtn");
-    ab.setAttribute("href", "sms:+19109350450?&body=" + encodeURIComponent("SnackDash payment — Order " + myOrderId + " — " + money(Number(myOrder.total)||0) + " via Apple Pay"));
-    ab.textContent = "Check out with Apple Pay — " + money(Number(myOrder.total)||0);
+    if(contactNumber){
+      ab.setAttribute("href", smsLink("SnackDash payment — Order " + myOrderId + " — " + money(Number(myOrder.total)||0) + " via Apple Pay"));
+      ab.style.opacity = "1"; ab.style.pointerEvents = "auto";
+      ab.textContent = "Check out with Apple Pay — " + money(Number(myOrder.total)||0);
+    } else {
+      ab.removeAttribute("href"); ab.style.opacity = ".6"; ab.style.pointerEvents = "none";
+      ab.textContent = "Apple Pay unavailable right now — please reload the page.";
+    }
   } else {
     payRow.style.display = "none";
   }
@@ -2207,6 +2249,12 @@ byId("waBtn").addEventListener("click", async function(e){
       return;
     }
   }
+  // No contact number, no WhatsApp link — never fall back to a hardcoded one.
+  if(!contactNumber){
+    e.preventDefault();
+    showToast("Ordering is unavailable right now — please reload the page and try again. Your order was not sent.");
+    return;
+  }
   var orderId = genOrderId();
   var order = {
     items: c.lines.map(function(l){ return {name:l.p.name, qty:l.qty, price:l.p.price, aisle:(typeof l.p.aisle === "number" ? l.p.aisle : null)}; }),
@@ -2223,7 +2271,7 @@ byId("waBtn").addEventListener("click", async function(e){
     createdAt: new Date().toISOString(),
     uid: (authUser ? authUser.uid : null)
   };
-  var waUrl = "https://wa.me/19109350450?text=" + encodeURIComponent(buildSummary(orderId));
+  var waUrl = waLinkBase() + "?text=" + encodeURIComponent(buildSummary(orderId));
   byId("waBtn").setAttribute("href", waUrl);
   myOrderId = orderId;
   myOrder = order;
@@ -2277,6 +2325,7 @@ fetchMenuOverrides(); // Driver Portal menu edits (price / aisle / stock) overri
 fetchAddedItems(); // Scan-to-add items from the Driver Portal
 update();
 initAuth().then(function(){ restoreMyOrder(); }); // wait for auth state: a restored anonymous session must exist before we try reading the saved order
+fetchContactNumber(); // driver contact number, fetched once from Firebase — never hardcoded
 checkAvailability();
 setInterval(checkAvailability, 5000);
 setInterval(fetchMenuOverrides, 60000);
