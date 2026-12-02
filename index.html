@@ -1263,7 +1263,11 @@ function renderMyStatus(){
      with the same token. The route is re-fetched at most every 30 seconds
      (or when Nick has moved well past the last route start), so the
      Directions usage stays low. If either lookup fails, the map keeps
-     showing the last good state instead of breaking. */
+     showing the last good state instead of breaking.
+   - The blue route shortens as Nick drives, like normal navigation: the
+     part already driven disappears behind the dot, and only the road
+     ahead stays drawn. If the dot can't be matched to the route (GPS
+     wobble, parked off the road), the full route stays drawn instead. */
 var WALMART_POS = {lng:-78.3520072, lat:34.9883263}; // Walmart Supercenter #2580, Clinton NC
 var CONFIG_TOKEN_URL = "https://snackdash-1d4da-default-rtdb.firebaseio.com/snackdash-config/mapboxToken.json";
 var TILE_BASE_URL = "https://api.mapbox.com/styles/v1/mapbox/dark-v11/tiles/";
@@ -1506,23 +1510,109 @@ function livePositionEl(el, lng, lat){
   el.style.left = p.x + "px";
   el.style.top = p.y + "px";
 }
-function liveRenderRoute(){
-  if(!liveRoutePoly || !liveCam) return;
-  if(!liveRoute || !liveRoute.geometry || !liveRoute.geometry.coordinates){
-    if(liveRoutePts !== ""){ liveRoutePts = ""; liveRoutePoly.setAttribute("points", ""); }
-  } else {
-    var pts = [];
-    var coords = liveRoute.geometry.coordinates;
-    for(var i = 0; i < coords.length; i++){
-      var p = liveProj(coords[i][0], coords[i][1]);
-      pts.push(Math.round(p.x) + "," + Math.round(p.y));
-    }
-    var s = pts.join(" ");
-    if(s !== liveRoutePts){
-      liveRoutePts = s;
-      liveRoutePoly.setAttribute("points", s);
+/* ---- Tile map: traveled-route trimming ---- */
+// The blue route shortens as Nick drives, like normal navigation: the part
+// already driven disappears behind the dot, and only the road ahead stays
+// drawn, from just behind the dot to the delivery address.
+// How the dot is matched to the route: the dot is projected onto every
+// route segment (in local meters) and the closest projection wins. The
+// displayed line then starts a short stub behind that point, so the line
+// passes under the dot even if the dot sits a few meters off the road.
+// Guards: if the dot is farther than LIVE_TRIM_OFF_ROUTE_M from every
+// segment (GPS wobble, parked off the road, or a stale fix), the FULL route
+// stays drawn — the route is never hidden. A dot past the destination
+// still counts as arrived (up to LIVE_TRIM_END_M), so pulling into a
+// driveway past the pin doesn't bring the whole route back. The trim point
+// is also kept monotonic (it may only creep backward a few meters for wobble),
+// so a parallel road or a loop can never snap the line forward and hide road
+// Nick hasn't driven yet. A fresh route (reroute) resets the trim state.
+var LIVE_TRIM_OFF_ROUTE_M = 100; // dot farther than this from the route: show the full route
+var LIVE_TRIM_END_M = 500;       // dot past the destination by up to this far still counts as arrived
+var LIVE_TRIM_STUB_M = 30;       // blue stub kept behind the dot so the line runs under it
+var LIVE_TRIM_BACK_M = 25;       // how far the trim point may creep backward (GPS wobble)
+var liveTrimS = -1;              // along-route meters of the accepted trim point (-1 = none yet)
+var liveTrimRoute = null;        // route object the trim state belongs to
+// Route coordinates to draw: the traveled part removed. Returns null to
+// draw the full route (no dot yet, dot off-route, or no route).
+function liveTrimmedRouteCoords(){
+  if(!liveRoute || !liveRoute.geometry || !liveRoute.geometry.coordinates) return null;
+  var coords = liveRoute.geometry.coordinates;
+  if(coords.length < 2 || !liveDotPos) return null;
+  if(liveTrimRoute !== liveRoute){ liveTrimRoute = liveRoute; liveTrimS = -1; }
+  var refLat = coords[0][1];
+  var kx = 111320 * Math.cos(refLat * Math.PI / 180);
+  var ky = 110540;
+  var mx = [], my = [], cum = [0];
+  for(var i = 0; i < coords.length; i++){ mx.push(coords[i][0] * kx); my.push(coords[i][1] * ky); }
+  for(var k = 1; k < coords.length; k++){
+    var sdx = mx[k] - mx[k - 1], sdy = my[k] - my[k - 1];
+    cum.push(cum[k - 1] + Math.sqrt(sdx * sdx + sdy * sdy));
+  }
+  var dotX = liveDotPos.lng * kx, dotY = liveDotPos.lat * ky;
+  var best = null;
+  for(var j = 0; j < coords.length - 1; j++){
+    var ax = mx[j], ay = my[j], bx = mx[j + 1], by = my[j + 1];
+    var dx = bx - ax, dy = by - ay;
+    var len2 = dx * dx + dy * dy;
+    var t = len2 > 0 ? ((dotX - ax) * dx + (dotY - ay) * dy) / len2 : 0;
+    t = t < 0 ? 0 : (t > 1 ? 1 : t);
+    var cx = ax + dx * t, cy = ay + dy * t;
+    var ddx = dotX - cx, ddy = dotY - cy;
+    var d2 = ddx * ddx + ddy * ddy;
+    if(!best || d2 < best.d2) best = {d2: d2, s: cum[j] + (cum[j + 1] - cum[j]) * t};
+  }
+  if(!best) { liveTrimS = -1; return null; }
+  var totalLen = cum[cum.length - 1];
+  var dist = Math.sqrt(best.d2);
+  // Past the destination (projection clamped to the final vertex) still
+  // counts as arrived up to LIVE_TRIM_END_M — the driver pulling into a
+  // driveway past the pin must not make the whole route reappear.
+  var pastEnd = best.s >= totalLen - 1;
+  if(dist > LIVE_TRIM_OFF_ROUTE_M && !(pastEnd && dist <= LIVE_TRIM_END_M)){ liveTrimS = -1; return null; }
+  var s = best.s;
+  if(liveTrimS >= 0 && s < liveTrimS - LIVE_TRIM_BACK_M) s = liveTrimS;
+  else liveTrimS = s;
+  var startS = Math.max(0, s - LIVE_TRIM_STUB_M);
+  // First point: the route at startS (interpolated along its segment).
+  var out = [];
+  for(var q = 0; q < coords.length - 1; q++){
+    if(startS <= cum[q + 1]){
+      var segLen = cum[q + 1] - cum[q];
+      var ft = segLen > 0 ? (startS - cum[q]) / segLen : 0;
+      out.push([coords[q][0] + (coords[q + 1][0] - coords[q][0]) * ft,
+                coords[q][1] + (coords[q + 1][1] - coords[q][1]) * ft]);
+      break;
     }
   }
+  for(var v = 0; v < coords.length; v++){
+    if(cum[v] > startS) out.push(coords[v]);
+  }
+  if(out.length < 2) out.push(coords[coords.length - 1]);
+  return out;
+}
+// Screen points string for the route polyline (trimmed when possible).
+function liveRoutePointsString(){
+  if(!liveRoute || !liveRoute.geometry || !liveRoute.geometry.coordinates) return "";
+  var coords = liveTrimmedRouteCoords();
+  if(!coords) coords = liveRoute.geometry.coordinates;
+  var pts = [];
+  for(var i = 0; i < coords.length; i++){
+    var p = liveProj(coords[i][0], coords[i][1]);
+    pts.push(Math.round(p.x) + "," + Math.round(p.y));
+  }
+  return pts.join(" ");
+}
+function liveUpdateRoutePoly(){
+  if(!liveRoutePoly || !liveCam) return;
+  var s = liveRoutePointsString();
+  if(s !== liveRoutePts){
+    liveRoutePts = s;
+    liveRoutePoly.setAttribute("points", s);
+  }
+}
+function liveRenderRoute(){
+  if(!liveRoutePoly || !liveCam) return;
+  liveUpdateRoutePoly();
   if(liveWalmartEl) livePositionEl(liveWalmartEl, WALMART_POS.lng, WALMART_POS.lat);
   if(liveCustEl && liveCustGeo) livePositionEl(liveCustEl, liveCustGeo.lng, liveCustGeo.lat);
 }
@@ -1691,6 +1781,7 @@ function liveAdvanceDot(now){
     lng: liveDotFrom.lng + (liveDotTo.lng - liveDotFrom.lng) * t
   };
   livePositionDot();
+  if(liveRoute) liveUpdateRoutePoly(); // re-trim as the dot glides between fixes
 }
 function liveLoop(){
   liveAdvanceDot(liveNow());
@@ -1763,6 +1854,7 @@ function liveBuildMap(){
   liveTiles = {};
   liveFitted = false;
   liveRoute = null; liveRouteAt = 0; liveRouteFrom = null; liveRoutePts = "";
+  liveTrimS = -1; liveTrimRoute = null;
   liveDotPos = null; liveDotFrom = null; liveDotTo = null; liveDotHasHeading = false;
   liveAttachGestures();
   liveResizeHandler = function(){ liveDirty = true; };
@@ -1868,6 +1960,7 @@ function teardownLiveTracking(){
   liveMapBuilt = false;
   liveCustGeo = null; liveCustGeoFor = null; liveFitted = false;
   liveRoute = null; liveRouteAt = 0; liveRouteFrom = null; liveRoutePts = "";
+  liveTrimS = -1; liveTrimRoute = null;
   liveDotPos = null; liveDotFrom = null; liveDotTo = null; liveDotHasHeading = false;
   liveCam = null; liveDirty = false;
   var ph = byId("liveMapPlaceholder"); if(ph) ph.style.display = "block";
