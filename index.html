@@ -245,7 +245,7 @@ body .pg.pg-hidden{display:none !important}
     <div class="sec-head"><div><h2>How it works</h2><p>Simple from start to finish — you order, Nick confirms, then you pay and he delivers.</p></div></div>
     <div class="steps" style="grid-template-columns:repeat(2,1fr)">
       <div class="step"><div class="step-num">1</div><h3>Browse and add to cart</h3><p>Pick a category at the top — Snacks, Candy, or Drinks. On each item, use the quantity selector and tap <strong>Add</strong> to put it in your cart.</p></div>
-      <div class="step"><div class="step-num">2</div><h3>Open the cart to check out</h3><p>Tap the cart icon at the top right. Review your order, add your name, phone, and delivery address, check your delivery distance from your address, and add an optional tip.</p></div>
+      <div class="step"><div class="step-num">2</div><h3>Open the cart to check out</h3><p>Tap the cart icon at the top right. Review your order, add your name and delivery address, and add an optional tip.</p></div>
       <div class="step"><div class="step-num">3</div><h3>Tap Request Order</h3><p>On the checkout page, tap <strong>Request Order</strong>. Your order is saved with its own order ID — you don't pay anything yet.</p></div>
       <div class="step"><div class="step-num">4</div><h3>Your order goes to Nick on WhatsApp</h3><p>WhatsApp opens to start communication with Nick, with your order summary and order ID already filled in — just hit send. All messages and the drop-off photo stay private between you and Nick on WhatsApp.</p></div>
       <div class="step"><div class="step-num">5</div><h3>Nick accepts or declines</h3><p>Your checkout page shows your order's live status while you wait. If Nick declines, a notice shows here and no payment is ever taken — there's nothing you need to do.</p></div>
@@ -345,19 +345,13 @@ body .pg.pg-hidden{display:none !important}
     <div class="page-top-row">
       <button class="back-btn" data-nav="home">← Continue Shopping</button>
     </div>
-    <div class="sec-head"><div><h2>Cart &amp; checkout</h2><p>Review your items, add your details, check your delivery distance from your address and add an optional tip, then tap <strong>Request Order</strong> — WhatsApp opens to start communication with Nick, with your order ready to send. You only pay after Nick accepts your order, and payment is by Venmo or Apple Pay.</p></div></div>
+    <div class="sec-head"><div><h2>Cart &amp; checkout</h2><p>Review your items, add your details and an optional tip, then tap <strong>Request Order</strong> — WhatsApp opens to start communication with Nick, with your order ready to send. You only pay after Nick accepts your order, and payment is by Venmo or Apple Pay.</p></div></div>
     <div class="checkout">
       <div class="panel">
         <h3>Delivery details</h3>
         <div class="field"><label for="custName">Your name</label><input id="custName" autocomplete="name" placeholder="e.g. Alex Johnson"></div>
         <div class="field"><label for="custAddr">Delivery address</label><textarea id="custAddr" rows="2" placeholder="123 Front Street, Clinton, NC"></textarea></div>
         <div class="field"><label for="custNotes">Notes (optional)</label><input id="custNotes" placeholder="Gate code, leave at door, substitute if out of stock…"></div>
-
-        <div class="field"><label>Delivery distance &amp; fee — checked from your address</label>
-          <button class="btn btn-blue" id="checkDistBtn" type="button">Check my delivery distance</button>
-          <p class="disclaimer" id="feeHint" style="margin:8px 0 0">Just your house number and street is fine — Clinton, NC is assumed, no ZIP needed. In a nearby town? Add your town name (e.g. Roseboro). Then tap Check my delivery distance. Your fee is worked out automatically from your exact distance. No delivery over 15 miles.</p>
-          <div id="rangeWarning" style="display:none;background:#fdecec;border:2px solid #d92d20;border-radius:12px;padding:12px 14px;font-weight:800;color:#7a1a12;margin-top:10px">⛔ You're outside the delivery area. Nick delivers within 15 miles of Walmart Supercenter #2580 in Clinton only — orders over 15 miles away can't be placed or delivered.</div>
-        </div>
 
         <div class="field"><label>Tip for Nick (optional)</label>
           <div class="seg" id="tipSeg">
@@ -675,14 +669,12 @@ var CATS = [
 ];
 var cart = {}; // id -> qty
 var filter = "all";
-var feeType = "local";
 /* Automatic delivery-distance check (free, no key): the customer's address is
    looked up with the US Census Geocoder first (it finds rural/county
    addresses and interpolates house numbers), falling back to OpenStreetMap
    Nominatim, then the driving distance from Walmart #2580 is measured with
    OSRM. The fee follows the distance — the customer never picks it. */
 var STORE_LAT = 34.9883263, STORE_LON = -78.3520072;
-var distChecked = false, distMiles = null, distFoundName = "", distApprox = false, distChecking = false, distError = "", distStage = "";
 var tipAmount = 0;
 var paymentMethod = "venmo";
 
@@ -753,25 +745,17 @@ window.addEventListener("hashchange", function(){
   if(PAGES.indexOf(p) >= 0 && p !== currentPage) showPage(p, true);
 });
 
-function deliveryFeeFor(miles){
-  /* Dynamic pricing: $3 flat up to 3 miles, then 75c for every mile past 3.
-     The fee depends ONLY on the road miles from the store to the drop-off —
-     town name and locality don't matter. Capped at 15 miles ($12). */
-  if(miles == null || miles > 15) return 0;
-  if(miles <= 3) return 3;
-  return Math.round((3 + 0.75*(miles-3))*100)/100;
-}
 function calc(){
   var sub=0, count=0, lines=[];
   Object.keys(cart).forEach(function(id){
     var p = PRODUCTS.filter(function(x){return x.id===id;})[0]; if(!p || p.oos) return;
     sub += p.price*cart[id]; count += cart[id]; lines.push({p:p, qty:cart[id]});
   });
-  var over = feeType==="over";
-  var fee = (sub===0 || over || !distChecked) ? 0 : deliveryFeeFor(distMiles);
+  // No auto fee at checkout any more — Nick sets the delivery fee himself
+  // from the address (one-way miles from his Maps route) in the Driver Portal.
   var custom = parseFloat(byId("tipCustom").value);
-  var tip = (sub===0 || over) ? 0 : ((!isNaN(custom) && byId("tipCustom").value!=="") ? custom : tipAmount);
-  return {sub:sub, count:count, lines:lines, fee:fee, tip:tip, total: over ? 0 : sub+fee+tip, over:over};
+  var tip = (sub===0) ? 0 : ((!isNaN(custom) && byId("tipCustom").value!=="") ? custom : tipAmount);
+  return {sub:sub, count:count, lines:lines, fee:0, tip:tip, total:sub+tip, over:false};
 }
 
 function update(){
@@ -781,36 +765,20 @@ function update(){
   byId("mobileCount").textContent = c.count + (c.count===1?" item":" items");
   byId("mobileTotal").textContent = money(c.total);
   byId("tSub").textContent = money(c.sub);
-  byId("tFee").textContent = money(c.fee);
+  byId("tFee").textContent = "Set by Nick";
   byId("tTip").textContent = money(c.tip);
   byId("tTotal").textContent = money(c.total);
-  var fh = byId("feeHint");
-  if(distChecking){ fh.textContent = distStage === "route" ? "Measuring the drive from your address to the store…" : "Looking up your street…"; }
-  else if(distError){ fh.textContent = distError === "notfound" ? "We couldn't find that address — check the street and town, then tap Check again." : (distError === "timeout" ? "That took too long — the map service was slow. Tap Check again to retry." : "The distance check didn't work — check your connection and tap Check again."); }
-  else if(!distChecked){ fh.textContent = "Just your house number and street is fine — Clinton, NC is assumed, no ZIP needed. In a nearby town, add your town name. Then tap “Check my delivery distance” — your service fee / delivery is worked out from how far you are from the store. Fee worked out from your distance · over 15 miles no delivery."; }
-  else if(c.over){ fh.textContent = "About " + distMiles.toFixed(1) + " miles by road" + (distFoundName ? " (" + distFoundName + ")" : "") + " — over 15 miles, so delivery isn't available."; }
-  else if(isBlocked){ fh.textContent = "We're sorry — delivery isn't available for this address right now."; }
-  else { fh.textContent = "About " + distMiles.toFixed(1) + " miles by road" + (distFoundName ? " (" + distFoundName + ")" : "") + " — $" + deliveryFeeFor(distMiles).toFixed(2) + " service fee / delivery."; }
-  var cb = byId("checkDistBtn");
-  if(cb){ cb.disabled = distChecking; cb.textContent = distChecking ? (distStage === "route" ? "Measuring drive…" : "Looking up…") : (distChecked ? "Checked ✓ — check again" : "Check my delivery distance"); }
-  byId("payHint").textContent = "Payment is by Venmo or Apple Pay, and only after Nick accepts your order — the Pay Now buttons appear in your order status below with your exact total already filled in.";
-  byId("rangeWarning").style.display = c.over ? "block" : "none";
-  var copyBtn = byId("copyBtn");
-  copyBtn.disabled = c.over || !distChecked; copyBtn.style.opacity = (c.over || !distChecked) ? ".45" : "1"; copyBtn.textContent = c.over ? "Unavailable — Over 15 Miles" : "Copy Order Summary";
+  byId("payHint").textContent = "Payment is by Venmo or Apple Pay, and only after Nick accepts your order. Nick sets the delivery fee from your address — the Pay Now buttons appear in your order status below with your exact total already filled in.";
   var waBtn = byId("waBtn");
   if(waBtn){
     if(sendingOrder){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".6"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Sending your order…"; }
     else if(driverStatus === "on_delivery"){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Unavailable — Nick Is On a Delivery"; }
     else if(driverStatus === "offline"){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Unavailable — Nick Is Offline"; }
-    else if(!distChecked){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Check delivery distance first"; }
-    else if(c.over){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Unavailable — Over 15 Miles"; }
     else if(isBlocked){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Delivery isn't available for this address"; }
     else if(!c.lines.length){ waBtn.setAttribute("href","https://wa.me/19109350450"); waBtn.style.opacity = ".6"; waBtn.style.pointerEvents = "auto"; waBtn.textContent = "Request Order via WhatsApp"; }
     else { waBtn.setAttribute("href","https://wa.me/19109350450"); waBtn.style.opacity = "1"; waBtn.style.pointerEvents = "auto"; waBtn.textContent = "Request Order via WhatsApp"; }
   }
   /* Venmo stays hidden until Nick accepts this customer's order — see renderMyStatus(). */
-  if(c.over){ byId("tFee").textContent = "—"; byId("tTotal").textContent = "Not available"; byId("mobileTotal").textContent = "No delivery"; }
-  else if(!distChecked && c.sub>0){ byId("tFee").textContent = "—"; byId("tTotal").textContent = "Check distance"; byId("mobileTotal").textContent = "Check distance"; }
   var cl = byId("cartLines");
   if(!c.lines.length){ cl.innerHTML = '<p class="disclaimer">Your order is empty. Pick a category at the top, set a quantity, and tap <strong>Add to Cart</strong> on any snack, candy, or drink.</p>'; }
   else{
@@ -822,7 +790,6 @@ function showToast(msg){ var t=byId("toast"); t.textContent=msg; t.style.display
 
 function buildSummary(orderIdForSummary){
   var c = calc();
-  if(c.over) return "";
   if(!c.lines.length) return "";
   var sorted = c.lines.slice().sort(function(a,b){ return (a.p.aisle||999)-(b.p.aisle||999); });
   var out = [];
@@ -831,17 +798,16 @@ function buildSummary(orderIdForSummary){
   if(oid) out.push("Order ID: " + oid);
   out.push("Name: " + (byId("custName").value||"—"));
   out.push("Deliver to: " + (byId("custAddr").value||"—"));
-  if(distChecked && distMiles != null) out.push("Distance from store: about " + distMiles.toFixed(1) + " miles by road (fee checked automatically from the address)");
   if(byId("custNotes").value) out.push("Notes: " + byId("custNotes").value);
   out.push("");
   out.push("ITEMS (by aisle):");
   sorted.forEach(function(l){ out.push("- "+(l.p.aisle ? "Aisle "+l.p.aisle : "Aisle unconfirmed")+": "+l.p.name+" ("+l.p.size+") x"+l.qty+" — "+money(l.p.price*l.qty)); });
   out.push("");
   out.push("Items subtotal: " + money(c.sub));
-  out.push("Service fee / Delivery (" + distMiles.toFixed(1) + " miles): " + money(c.fee));
+  out.push("Service fee / Delivery: set by Nick from your address");
   out.push("Tip: " + money(c.tip));
   out.push("Payment method: Venmo or Apple Pay (paid after Nick accepts)");
-  out.push("TOTAL TO PAY: " + money(c.total));
+  out.push("TOTAL TO PAY (before delivery fee): " + money(c.total));
   return out.join("\n");
 }
 
@@ -855,15 +821,6 @@ function fetchWithTimeout(url, opts, ms){
   var o = {}; for(var k in (opts || {})) o[k] = opts[k]; o.signal = ctrl.signal;
   return fetch(url, o).then(function(r){ clearTimeout(timer); return r; }, function(e){ clearTimeout(timer); throw e; });
 }
-function geocodeQuery(q){
-  return fetchWithTimeout("https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=us&q=" + encodeURIComponent(q), {headers:{"Accept":"application/json"}}, 9000).then(function(r){
-    if(!r.ok) throw new Error("lookup");
-    return r.json();
-  }).then(function(list){
-    if(!list || !list.length) return null;
-    return {lat: parseFloat(list[0].lat), lon: parseFloat(list[0].lon), name: list[0].display_name || ""};
-  });
-}
 /* US Census Geocoder (free, no key). It matches by postal/ZIP geography, not
    administrative boundaries, so it finds rural/county addresses typed as
    "Clinton, NC" that Nominatim can't place, and it interpolates house numbers
@@ -873,30 +830,6 @@ function geocodeQuery(q){
    Returns null on no match or any failure — the caller falls back to
    Nominatim. Never throws. 9-second timeout, same as the other lookups. */
 var censusCbSeq = 0;
-function geocodeCensus(q){
-  return new Promise(function(resolve){
-    var cbName = "__censusCb" + (++censusCbSeq);
-    var script = document.createElement("script");
-    var done = false;
-    var timer = null;
-    function finish(loc){
-      if(done) return; done = true;
-      clearTimeout(timer);
-      try{ delete window[cbName]; }catch(e){ window[cbName] = undefined; }
-      if(script.parentNode) script.parentNode.removeChild(script);
-      resolve(loc);
-    }
-    window[cbName] = function(j){
-      var m = j && j.result && j.result.addressMatches && j.result.addressMatches[0];
-      if(!m || !m.coordinates) { finish(null); return; }
-      finish({lat: parseFloat(m.coordinates.y), lon: parseFloat(m.coordinates.x), name: m.matchedAddress || ""});
-    };
-    script.onerror = function(){ finish(null); };
-    timer = setTimeout(function(){ finish(null); }, 9000);
-    script.src = "https://geocoding.geo.census.gov/geocoder/locations/onelineaddress?address=" + encodeURIComponent(q) + "&benchmark=Public_AR_Current&format=jsonp&callback=" + cbName;
-    document.head.appendChild(script);
-  });
-}
 function townFromAddress(q){
   var s = q.replace(/,?\s*(NC|North Carolina)\s*$/i, "").trim();
   var parts = s.split(",");
@@ -918,24 +851,6 @@ function normalizeAddress(addr){
   if(/^\d/.test(q) || streetSuffix.test(q)) return q + ", Clinton, NC";
   return q + ", NC";
 }
-function geocodeAddress(addr){
-  var q = normalizeAddress(addr);
-  /* Census first: it finds the rural/county addresses and streets that
-     Nominatim misses (e.g. 691 Simmons Rd, Ingold Ave). If it has no match
-     — or the call fails or times out — fall through to the OSM logic below,
-     exactly as before. */
-  return geocodeCensus(q).then(function(loc){
-    if(loc) return loc;
-    return geocodeQuery(q);
-  }).then(function(loc){
-    if(loc) return loc;
-    /* No approximate fallbacks: with per-mile pricing the fee depends on the
-       EXACT road miles from the store to the drop-off, so a street-only or
-       town-centre guess would price the wrong distance. If neither source
-       finds the exact house, the customer is asked to check the address. */
-    throw new Error("notfound");
-  });
-}
 function drivingMiles(fromLat, fromLon){
   /* Direction per nick: the customer's address is the starting point and
      Walmart #2580 is the destination (customer → store). Driving distance
@@ -949,50 +864,24 @@ function drivingMiles(fromLat, fromLon){
     return j.routes[0].distance / 1609.344;
   });
 }
-function feeTypeFor(miles, loc){ if(miles > 15) return "over"; return miles <= 3 ? "close" : "local"; }
-function checkDistance(){
-  var addr = (byId("custAddr").value || "").trim();
-  if(addr.length < 4){ showToast("Type your delivery address first — just the house number and street is fine"); byId("custAddr").focus(); return; }
-  if(distChecking) return;
-  distChecking = true; distError = ""; distStage = "geocode"; update();
-  geocodeAddress(addr).then(function(loc){
-    distStage = "route"; update();
-    return drivingMiles(loc.lat, loc.lon).then(function(miles){ return {miles: miles, loc: loc}; });
-  }).then(function(res){
-    distChecking = false; distStage = ""; distChecked = true; distMiles = res.miles;
-    distApprox = !!res.loc.approx;
-    distFoundName = res.loc.name ? res.loc.name.split(",").slice(0,3).join(",") : "";
-    feeType = feeTypeFor(res.miles, res.loc);
-    update();
-    if(feeType === "over") showToast("Sorry — that's over 15 miles from the store, so delivery isn't available");
-    else {
-      showToast("About " + res.miles.toFixed(1) + " miles away — service fee / delivery $" + deliveryFeeFor(res.miles).toFixed(2));
-      checkBlocked().then(function(blocked){ update(); if(blocked) showToast("We're sorry — delivery isn't available for this address right now."); });
-    }
-  }).catch(function(err){
-    distChecking = false; distStage = ""; distChecked = false; distMiles = null; distFoundName = ""; distApprox = false;
-    feeType = "local";
-    distError = (err && err.message === "notfound") ? "notfound" : ((err && err.name === "AbortError") ? "timeout" : "lookup");
-    update();
-    showToast(distError === "notfound" ? "Couldn't find that address — check it and try again" : (distError === "timeout" ? "Distance check timed out — tap Check again to retry" : "Distance check failed — check your connection and try again"));
-  });
-}
-byId("checkDistBtn").addEventListener("click", checkDistance);
 byId("tipSeg").querySelectorAll("button").forEach(function(b){ b.addEventListener("click", function(){ byId("tipSeg").querySelectorAll("button").forEach(function(x){x.classList.remove("active");}); b.classList.add("active"); tipAmount=parseFloat(b.getAttribute("data-tip")); byId("tipCustom").value=""; update(); }); });
 byId("tipCustom").addEventListener("input", update);
 ["custName","custAddr","custNotes"].forEach(function(id){ var el=byId(id); if(el) el.addEventListener("input", update); });
-byId("custAddr").addEventListener("input", function(){ if(distChecked || distError){ distChecked = false; distMiles = null; distFoundName = ""; distApprox = false; distError = ""; feeType = "local"; isBlocked = false; update(); } });
+var blTimer = null;
+function scheduleBlockedCheck(){ if(blTimer) clearTimeout(blTimer); blTimer = setTimeout(function(){ checkBlocked().then(function(){ update(); }); }, 500); }
+byId("custAddr").addEventListener("input", function(){ isBlocked = false; scheduleBlockedCheck(); });
+byId("custAddr").addEventListener("blur", function(){ if(blTimer) clearTimeout(blTimer); checkBlocked().then(function(){ update(); }); });
 /* ================= SnackDash order system =================
    Shared store: Firebase Realtime Database, shared with the Driver Portal.
    The customer page reads and writes ONLY its own order (plus the driver
    status) — it never fetches the whole order list, so one customer can
-   never see another customer's name, phone or address.
+   never see another customer's name or address.
    Driver status is a 3-state value in the store ("available" |
    "on_delivery" | "offline"); the old boolean availability flag is kept in
    sync by the Driver Portal (true only when available) and is used here
    only as a fallback when the status field is not set yet. The status is
    polled every 5s so a change Nick makes shows up here within seconds.
-   Customer details (name, phone, delivery address) are saved WITH the
+   Customer details (name, delivery address) are saved WITH the
    order so the Driver Portal shows them automatically for Nick's records —
    he no longer has to copy them from WhatsApp by hand. */
 var orderUrl = function(orderId){ return STORE_URL.replace("/snackdash-state.json", "/snackdash-state/orders/" + encodeURIComponent(orderId) + ".json"); };
@@ -1143,13 +1032,12 @@ function availGet(){
   });
 }
 /* ================= Blacklist (admin) enforcement =================
-   Nick can blacklist an address (or a name+phone pair) from the Driver Portal.
+   Nick can blacklist an address from the Driver Portal.
    Only SHA-256 hashes of normalized values are stored in Firebase — no raw
    names, phones or addresses are ever publicly readable. The customer page
    hashes the entered details the same way and compares hashes. The check
-   blocks if the normalized address matches a blacklisted address OR the
-   normalized name+phone pair matches, so changing just one detail does not
-   bypass it. Address matching uses the street portion only (house number +
+   blocks if the normalized address matches a blacklisted address.
+   Address matching uses the street portion only (house number +
    street, before the first comma): a blacklisted "123 Hobbton Hwy, Clinton,
    NC" blocks a customer typing just "123 Hobbton Hwy", but never a different
    house number on the same street. If the blacklist cannot be read (or crypto
@@ -1190,21 +1078,19 @@ function fetchBlacklist(){
   }).catch(function(){ blCache = {}; blCacheAt = Date.now(); return blCache; });
 }
 function checkBlocked(){
-  // Runs after the distance check. Blocks if the normalized address matches a
+  // Runs when the address changes. Blocks if the normalized address matches a
   // blacklisted address. (Name+phone blocking is gone — customers no longer
   // supply a phone number.)
   var addr = (byId("custAddr").value || "").trim();
   if(!addr){ isBlocked = false; return Promise.resolve(false); }
   var jobs = [fetchBlacklist()];
   jobs.push(sha256hex(normAddr(addr)));
-  jobs.push(Promise.resolve(null));
   return Promise.all(jobs).then(function(res){
-    var list = res[0] || {}, ah = res[1], nph = res[2];
+    var list = res[0] || {}, ah = res[1];
     var blocked = false;
     Object.keys(list).forEach(function(k){
       var e = list[k] || {};
       if(ah && e.addrHash && e.addrHash === ah) blocked = true;
-      if(nph && e.namePhoneHash && e.namePhoneHash === nph) blocked = true;
     });
     isBlocked = blocked;
     return blocked;
@@ -1329,7 +1215,6 @@ byId("waBtn").addEventListener("click", function(e){
   if(sendingOrder){ e.preventDefault(); return; }
   if(driverStatus === "on_delivery"){ e.preventDefault(); showToast("Nick is on a delivery right now — not available to take requests right now. Please try again later."); return; }
   if(driverStatus === "offline"){ e.preventDefault(); showToast("Nick is offline right now — not available to take orders. Please try again later."); return; }
-  if(feeType==="over"){ e.preventDefault(); showToast("Delivery isn't available over 15 miles away"); return; }
   if(isBlocked){ e.preventDefault(); showToast("We're sorry — delivery isn't available for this address right now."); return; }
   var c = calc();
   if(!c.lines.length){ e.preventDefault(); showToast("Add at least one item first"); return; }
@@ -1344,13 +1229,6 @@ byId("waBtn").addEventListener("click", function(e){
     errBox.scrollIntoView({behavior:"smooth", block:"center"});
     return;
   }
-  if(!distChecked){
-    e.preventDefault();
-    errBox.style.display = "block";
-    errBox.textContent = "Tap “Check my delivery distance” above first, so your service fee / delivery is worked out from your address.";
-    errBox.scrollIntoView({behavior:"smooth", block:"center"});
-    return;
-  }
   errBox.style.display = "none";
   // The button is a plain link (target _blank). Build the order, point the link at the
   // WhatsApp chat with the full order summary, and let the browser open it in a new tab.
@@ -1362,8 +1240,8 @@ byId("waBtn").addEventListener("click", function(e){
     items: c.lines.map(function(l){ return {name:l.p.name, qty:l.qty, price:l.p.price, aisle:(typeof l.p.aisle === "number" ? l.p.aisle : null)}; }),
     subtotal: Math.round(c.sub*100)/100,
     fee: c.fee,
-    distanceMiles: (distChecked && distMiles != null) ? Math.round(distMiles*10)/10 : null,
-    feeType: feeType,
+    distanceMiles: null,
+    feeType: "manual",
     custName: (byId("custName").value || "").trim(),
     custAddr: (byId("custAddr").value || "").trim(),
     tip: Math.round(c.tip*100)/100,
@@ -1410,8 +1288,6 @@ byId("newOrderBtn").addEventListener("click", function(){
 
 byId("clearBtn").addEventListener("click", function(){ cart={}; update(); showToast("Order cleared"); });
 byId("copyBtn").addEventListener("click", function(){
-  if(feeType==="over"){ showToast("Delivery isn't available over 15 miles away"); return; }
-  if(!distChecked){ showToast("Check your delivery distance first"); return; }
   var txt = buildSummary();
   if(!txt){ showToast("Add at least one item first"); return; }
   function done(){ showToast("Order copied — open WhatsApp to start communication with Nick and paste it there"); }
