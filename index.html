@@ -413,6 +413,11 @@ body .pg.pg-hidden{display:none !important}
             <p class="disclaimer" style="margin:0 0 8px">Nick took this photo when your order was delivered.</p>
             <img id="dropoffPhotoImg" alt="Your delivered order" style="width:100%;border-radius:12px;display:block">
           </div>
+          <div id="proofBox" style="display:none;margin-top:14px">
+            <h4 style="margin:0 0 6px;font-family:Archivo">✅ Delivery record</h4>
+            <p class="disclaimer" style="margin:0 0 8px" id="proofText"></p>
+            <div id="proofItems" style="margin-top:10px"></div>
+          </div>
           <div id="statusItems" style="margin-top:10px"></div>
           <div class="paynow-box" id="statusPayRow" style="display:none">
             <h4>✅ Pay Now — unlocked</h4>
@@ -458,6 +463,10 @@ body .pg.pg-hidden{display:none !important}
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--yellow);color:#10243e;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
+
+<!-- Firebase Auth SDK (compat) — Auth ONLY. RTDB stays plain REST fetch(). -->
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js"></script>
 
 <script>
 var PRODUCTS = [
@@ -712,6 +721,56 @@ var paymentMethod = "venmo";
 
 /* --- SnackDash shared order store (Firebase Realtime Database) --- */
 var STORE_URL = "https://snackdash-1d4da-default-rtdb.firebaseio.com/snackdash-state.json";
+
+/* ================= Anonymous auth (Firebase Auth SDK) =================
+   The customer is signed in ANONYMOUSLY when the page OPENS (nick, 2026-12-02).
+   No phone number, no sign-up form, no UI. The anonymous uid is attached to
+   the order as `uid`; RTDB rules let that uid read ONLY its own order.
+   The SDK persists the anonymous user in this browser, so a reload restores
+   the SAME uid and restoreMyOrder() keeps working. A different browser /
+   incognito window gets a different uid and cannot read the order — the
+   order ID alone is no longer enough (intended: the ID is not a secret). */
+var FIREBASE_CONFIG = {
+  apiKey: "AIzaSyBC1jXNdhABaHsmTAlsVQKOVnJJ2TB_9cU",
+  authDomain: "snackdash-1d4da.firebaseapp.com",
+  databaseURL: "https://snackdash-1d4da-default-rtdb.firebaseio.com",
+  projectId: "snackdash-1d4da"
+};
+var authReady = null, authUser = null;
+function initAuth(){
+  if(authReady) return authReady;
+  authReady = new Promise(function(resolve){
+    try{
+      if(typeof firebase === "undefined" || !firebase.auth){ resolve(null); return; } // SDK failed to load — public browsing still works
+      firebase.initializeApp(FIREBASE_CONFIG);
+      var auth = firebase.auth();
+      auth.onAuthStateChanged(function(u){ authUser = u || null; });
+      auth.signInAnonymously().then(function(cred){ authUser = cred.user; resolve(cred.user); })
+        .catch(function(){ resolve(null); }); // auth not enabled / offline — order placement will retry once, then fail loudly
+    }catch(e){ resolve(null); }
+  });
+  return authReady;
+}
+/* Append ?auth=<idToken> when signed in; plain URL otherwise (public nodes). */
+function authedUrl(url){
+  if(!authUser) return Promise.resolve(url);
+  return authUser.getIdToken(false).then(function(tok){
+    return url + (url.indexOf("?") === -1 ? "?auth=" : "&auth=") + encodeURIComponent(tok);
+  }).catch(function(){ return url; });
+}
+/* fetch() with auth param + one retry on 401/403 with a force-refreshed token. */
+function fetchAuthed(url, opts, ms){
+  return authedUrl(url).then(function(u){ return fetchWithTimeout(u, opts, ms); })
+    .then(function(r){
+      if((r.status === 401 || r.status === 403) && authUser){
+        return authUser.getIdToken(true).then(function(tok){
+          var u2 = url + (url.indexOf("?") === -1 ? "?auth=" : "&auth=") + encodeURIComponent(tok);
+          return fetchWithTimeout(u2, opts, ms);
+        });
+      }
+      return r;
+    });
+}
 var driverStatus = "available"; // "available" | "on_delivery" | "offline"
 var nickBusy = false; // true whenever driverStatus is not "available"
 var myOrderId = null;
@@ -938,7 +997,7 @@ var PHOTO_PLACEHOLDER = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xm
 var MENU_BASE = {};
 PRODUCTS.forEach(function(p){ MENU_BASE[p.id] = {price: p.price, aisle: (typeof p.aisle === "number" ? p.aisle : null), oos: !!p.oos}; });
 function fetchMenuOverrides(){
-  return fetchWithTimeout(MENU_URL, {headers:{"Accept":"application/json"}}, 9000).then(function(r){
+  return fetchAuthed(MENU_URL, {headers:{"Accept":"application/json"}}, 9000).then(function(r){
     if(!r.ok) throw new Error("menu read failed");
     return r.json();
   }).then(function(j){
@@ -978,7 +1037,7 @@ function fetchMenuOverrides(){
    says otherwise, and they are added to MENU_BASE so overrides apply to
    them exactly like built-in items. */
 function fetchAddedItems(){
-  return fetchWithTimeout(ADDED_URL, {headers:{"Accept":"application/json"}}, 9000).then(function(r){
+  return fetchAuthed(ADDED_URL, {headers:{"Accept":"application/json"}}, 9000).then(function(r){
     if(!r.ok) throw new Error("added items read failed");
     return r.json();
   }).then(function(j){
@@ -1024,16 +1083,23 @@ function fetchAddedItems(){
 }
 // Read just this customer's own order (null if it isn't in the store yet).
 function orderGet(orderId){
-  return fetch(orderUrl(orderId), {headers:{"Accept":"application/json"}}).then(function(r){
+  return fetchAuthed(orderUrl(orderId), {headers:{"Accept":"application/json"}}).then(function(r){
     if(!r.ok) throw new Error("store read failed");
     return r.json();
   }).then(function(j){
     return (j && typeof j === "object") ? j : null;
   });
 }
+var HISTORY_URL_BASE = "https://snackdash-1d4da-default-rtdb.firebaseio.com/snackdash-history/";
+function historyGet(orderId){
+  return fetchAuthed(HISTORY_URL_BASE + encodeURIComponent(orderId) + ".json", {headers:{"Accept":"application/json"}})
+    .then(function(r){ if(!r.ok) throw new Error("history read failed"); return r.json(); })
+    .then(function(j){ return (j && typeof j === "object") ? j : null; })
+    .catch(function(){ return null; });
+}
 // Save just this customer's own order — never touches other orders.
 function orderPut(orderId, order){
-  return fetch(orderUrl(orderId), {method:"PUT", headers:{"Content-Type":"application/json"}, body: JSON.stringify(order)}).then(function(r){
+  return fetchAuthed(orderUrl(orderId), {method:"PUT", headers:{"Content-Type":"application/json"}, body: JSON.stringify(order)}).then(function(r){
     if(!r.ok) throw new Error("store write failed");
     return r.json();
   });
@@ -1042,7 +1108,7 @@ function orderPut(orderId, order){
 // Falls back to the old availability boolean when the status field is not
 // set yet (false = on a delivery, anything else = available).
 function statusGet(){
-  return fetch(STATUS_URL, {headers:{"Accept":"application/json"}}).then(function(r){
+  return fetchAuthed(STATUS_URL, {headers:{"Accept":"application/json"}}).then(function(r){
     if(!r.ok) throw new Error("store read failed");
     return r.json();
   }).then(function(j){
@@ -1056,7 +1122,7 @@ function statusGet(){
 }
 // Read just the availability flag (false = Nick is busy; anything else = available).
 function availGet(){
-  return fetch(AVAIL_URL, {headers:{"Accept":"application/json"}}).then(function(r){
+  return fetchAuthed(AVAIL_URL, {headers:{"Accept":"application/json"}}).then(function(r){
     if(!r.ok) throw new Error("store read failed");
     return r.json();
   }).then(function(j){
@@ -1100,7 +1166,7 @@ function sha256hex(str){
 function fetchBlacklist(){
   var now = Date.now();
   if(blCache && (now - blCacheAt) < 60000) return Promise.resolve(blCache);
-  return fetch(BLACKLIST_URL, {headers:{"Accept":"application/json"}}).then(function(r){
+  return fetchAuthed(BLACKLIST_URL, {headers:{"Accept":"application/json"}}).then(function(r){
     if(!r.ok) throw new Error("blacklist read failed");
     return r.json();
   }).then(function(j){
@@ -1276,7 +1342,7 @@ var LIVE_ROUTE_MS = 30000; // route + ETA re-fetched at most every 30 seconds
 var LIVE_MAX_ZOOM = 18.5;
 var LIVE_MIN_ZOOM = 2;
 var liveTimer = null, liveToken = null, liveTokenPromise = null,
-    liveCustGeo = null, liveCustGeoFor = null, liveStartedFor = null,
+    liveCustGeo = null, liveCustGeoFor = null, liveStartedFor = null, proofShownFor = null,
     liveRoute = null, liveRouteAt = 0, liveRouteFrom = null,
     liveCam = null,
     liveTiles = {},
@@ -1301,7 +1367,7 @@ function fetchMapboxToken(){
 // started sharing it for this order yet, or the read fails).
 function driverLocGet(orderId){
   var url = STORE_URL.replace("/snackdash-state.json", "/snackdash-state/orders/" + encodeURIComponent(orderId) + "/driverLocation.json");
-  return fetchWithTimeout(url, {headers:{"Accept":"application/json"}}, 9000).then(function(r){
+  return fetchAuthed(url, {headers:{"Accept":"application/json"}}, 9000).then(function(r){
     if(!r.ok) throw new Error("driver location read failed");
     return r.json();
   }).then(function(j){
@@ -1990,6 +2056,20 @@ function updateDropoffPhoto(){
     img.removeAttribute("src");
   }
 }
+function showProof(h){
+  var box = byId("proofBox"); if(!box) return;
+  var txt = [];
+  if(h.deliveredAt) txt.push("Delivered " + new Date(h.deliveredAt).toLocaleString());
+  if(h.total != null) txt.push("Total paid: $" + (Number(h.total) || 0).toFixed(2));
+  if(h.paymentMethod) txt.push("Paid via " + h.paymentMethod);
+  byId("proofText").textContent = txt.join(" · ") || "Your delivery is complete.";
+  byId("proofItems").innerHTML = (h.items && h.items.length) ? orderItemsHtml({items: h.items}) : "";
+  box.style.display = "block";
+  // Drop-off photo from the history record, same rules as the live view.
+  var src = dropoffPhotoSrc(h.dropoffPhotoUrl);
+  var pbox = byId("dropoffPhotoBox"), img = byId("dropoffPhotoImg");
+  if(src && pbox && img){ img.setAttribute("src", src); pbox.style.display = "block"; }
+}
 function updateLiveTracking(){
   // The live view starts ONLY once the order is accepted AND payment is
   // confirmed — not on accept alone. Before payment is confirmed the
@@ -2007,18 +2087,24 @@ function pollMyOrder(){
     if(o){
       myOrder = o;
       renderMyStatus();
+      if(o.status === "completed" && !proofShownFor){ proofShownFor = myOrderId; historyGet(myOrderId).then(function(h){ if(h) showProof(h); }); }
       if(o.status === "declined" || o.status === "completed") stopStatusPolling();
     } else {
-      // The order is gone from the store. Accepted and completed orders stay
-      // in the store, so the only way a placed order disappears is Nick
-      // declining it and then deleting it — show the decline notice instead
-      // of sitting on PENDING (or "Checking your order status…") forever.
-      // Keep the items/totals we already have, so the notice still shows
-      // what was ordered.
-      if(myOrder){ myOrder.status = "declined"; }
-      else { myOrder = {status:"declined"}; }
-      renderMyStatus();
-      stopStatusPolling();
+      // The order is gone from the store. It may have been completed and moved
+      // to /snackdash-history (proof) — check there before showing a decline.
+      historyGet(myOrderId).then(function(h){
+        if(h){
+          myOrder = Object.assign({}, myOrder, {status: "completed"});
+          renderMyStatus();
+          showProof(h);
+          stopStatusPolling();
+        } else {
+          if(myOrder){ myOrder.status = "declined"; }
+          else { myOrder = {status: "declined"}; }
+          renderMyStatus();
+          stopStatusPolling();
+        }
+      });
     }
   }).catch(function(){ /* keep showing the last known status */ });
 }
@@ -2034,7 +2120,7 @@ function restoreMyOrder(){
   startStatusPolling();
 }
 
-byId("waBtn").addEventListener("click", function(e){
+byId("waBtn").addEventListener("click", async function(e){
   if(sendingOrder){ e.preventDefault(); return; }
   if(driverStatus === "on_delivery"){ e.preventDefault(); showToast("Nick is on a delivery right now — not available to take requests right now. Please try again later."); return; }
   if(driverStatus === "offline"){ e.preventDefault(); showToast("Nick is offline right now — not available to take orders. Please try again later."); return; }
@@ -2058,6 +2144,18 @@ byId("waBtn").addEventListener("click", function(e){
   // No window.open, no waiting on the save — the link just opens, so it always works.
   // The order is saved to the shared store in the background; if the store is down or out
   // of requests, the save fails quietly and Nick still gets the full order on WhatsApp.
+  // Anonymous sign-in must have completed before we write: the rules only
+  // allow a create whose uid matches the signed-in uid. If sign-in
+  // failed, do NOT write an unreadable order — stop here and say so.
+  if(!authUser){
+    e.preventDefault();
+    var retryUser = null;
+    try{ retryUser = await initAuth(); }catch(err){}
+    if(!retryUser && !authUser){
+      showToast("Couldn't start a secure session — please reload the page and try again. Your order was not sent.");
+      return;
+    }
+  }
   var orderId = genOrderId();
   var order = {
     items: c.lines.map(function(l){ return {name:l.p.name, qty:l.qty, price:l.p.price, aisle:(typeof l.p.aisle === "number" ? l.p.aisle : null)}; }),
@@ -2071,7 +2169,8 @@ byId("waBtn").addEventListener("click", function(e){
     total: Math.round(c.total*100)/100,
     paymentMethod: paymentMethod,
     status: "pending",
-    createdAt: new Date().toISOString()
+    createdAt: new Date().toISOString(),
+    uid: (authUser ? authUser.uid : null)
   };
   var waUrl = "https://wa.me/19109350450?text=" + encodeURIComponent(buildSummary(orderId));
   byId("waBtn").setAttribute("href", waUrl);
@@ -2091,7 +2190,7 @@ byId("waBtn").addEventListener("click", function(e){
       return;
     }
     return orderPut(orderId, order);
-  }).catch(function(){ /* store unavailable — Nick still gets the order on WhatsApp */ });
+  }).catch(function(){ showToast("Order sent on WhatsApp — live status is unavailable right now, Nick will confirm there."); });
   byId("statusPanel").scrollIntoView({behavior:"smooth"});
   // No preventDefault here: the browser follows the link and opens WhatsApp in a new tab.
 });
@@ -2102,6 +2201,7 @@ byId("newOrderBtn").addEventListener("click", function(){
   teardownLiveTracking();
   myOrderId = null;
   myOrder = null;
+  proofShownFor = null;
   try{ localStorage.removeItem("snackdash-my-order"); }catch(e){}
   byId("statusPanel").style.display = "none";
   cart = {};
@@ -2125,7 +2225,7 @@ CATS.forEach(function(cat){
 fetchMenuOverrides(); // Driver Portal menu edits (price / aisle / stock) override the built-in menu
 fetchAddedItems(); // Scan-to-add items from the Driver Portal
 update();
-restoreMyOrder();
+initAuth().then(function(){ restoreMyOrder(); }); // wait for auth state: a restored anonymous session must exist before we try reading the saved order
 checkAvailability();
 setInterval(checkAvailability, 5000);
 setInterval(fetchMenuOverrides, 60000);
