@@ -2030,7 +2030,10 @@ function teardownLiveTracking(){
    muse.ai answers 403 to anonymous requests, and the portal has no public
    link). Until the origin is set, a relative photo URL stays hidden
    instead of showing a broken image. An absolute URL, if the portal ever
-   writes one, is used as-is. */
+   writes one, is used as-is.
+   After completion the photo comes from the permanent history record instead
+   (showProof reads deliveryPhotoUrl first, dropoffPhotoUrl as a fallback) —
+   history reads are owner-only under the published rules. */
 var DRIVER_PORTAL_ORIGIN = ""; // Driver Portal origin, e.g. "https://muse.ai/s/snackdash-driver-..."; empty = photo hidden
 function dropoffPhotoSrc(url){
   if(!url || typeof url !== "string") return null;
@@ -2065,10 +2068,20 @@ function showProof(h){
   byId("proofText").textContent = txt.join(" · ") || "Your delivery is complete.";
   byId("proofItems").innerHTML = (h.items && h.items.length) ? orderItemsHtml({items: h.items}) : "";
   box.style.display = "block";
-  // Drop-off photo from the history record, same rules as the live view.
-  var src = dropoffPhotoSrc(h.dropoffPhotoUrl);
+  // Drop-off photo from the history record. The permanent record stores
+  // it as deliveryPhotoUrl; older records (and the live order) use
+  // dropoffPhotoUrl — read both so no path can miss it. No photo URL
+  // means no photo is shown, only plain text — never a broken image.
+  var src = dropoffPhotoSrc(h.deliveryPhotoUrl || h.dropoffPhotoUrl);
   var pbox = byId("dropoffPhotoBox"), img = byId("dropoffPhotoImg");
-  if(src && pbox && img){ img.setAttribute("src", src); pbox.style.display = "block"; }
+  if(src && pbox && img){
+    img.onerror = function(){ pbox.style.display = "none"; };
+    img.setAttribute("src", src); pbox.style.display = "block";
+  } else {
+    if(pbox) pbox.style.display = "none";
+    if(img) img.removeAttribute("src");
+    byId("proofText").textContent += " · No delivery photo is attached to this order — contact Nick if you need one.";
+  }
 }
 function updateLiveTracking(){
   // The live view starts ONLY once the order is accepted AND payment is
