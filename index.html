@@ -167,19 +167,19 @@ footer{padding:26px 0 90px;color:var(--muted);font-weight:600}
 }
 .status-completed{background:var(--green-bg);color:var(--green)}
 /* live delivery tracking */
-.live-map{height:320px;border-radius:12px;overflow:hidden;border:2px solid var(--line)}
+.live-map{height:min(62vh,540px);min-height:420px;border-radius:12px;overflow:hidden;border:2px solid var(--line)}
 .driver-dot{width:20px;height:20px;border-radius:50%;background:#0071ce;border:3px solid #fff;box-shadow:0 0 0 4px rgba(0,113,206,.35),0 2px 8px rgba(0,0,0,.35)}
 .live-map{position:relative;background:#292929;touch-action:none;-webkit-user-select:none;user-select:none}
-.live-tiles{position:absolute;inset:0;overflow:hidden}
+.live-tiles{position:absolute;inset:0;overflow:visible;z-index:0;transform-origin:50% 50%}
 .live-tiles img{position:absolute;width:512px;height:512px;pointer-events:none;user-select:none;-webkit-user-select:none}
-.live-overlay{position:absolute;inset:0;pointer-events:none}
+.live-overlay{position:absolute;inset:0;pointer-events:none;z-index:10}
 .live-overlay svg{display:block}
-.live-pin{position:absolute;width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.45);transform:translate(-50%,-50%);pointer-events:none}
-.live-pin-walmart{background:#0071ce}
+.live-pin{position:absolute;width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.45);transform:translate(-50%,-50%);pointer-events:none;z-index:20}
+.live-pin-walmart{background:#0a7a42}
 .live-pin-cust{background:#0a7a42}
-.driver-dot{position:absolute}
+.driver-dot{position:absolute;z-index:20}
 .driver-arrow{position:absolute;left:50%;top:-13px;width:0;height:0;margin-left:-6px;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:11px solid #0071ce;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
-.live-recenter{position:absolute;right:10px;bottom:10px;z-index:5;background:rgba(20,20,20,.88);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:7px 11px;font-weight:800;font-size:14px;cursor:pointer}
+.live-recenter{position:absolute;right:10px;bottom:10px;z-index:30;background:rgba(20,20,20,.88);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:7px 11px;font-weight:800;font-size:14px;cursor:pointer}
 .order-id{font-family:"Archivo";font-weight:900;font-size:18px;letter-spacing:.03em}
 .lookup-row{display:flex;gap:8px;flex-wrap:wrap}
 .lookup-row input{flex:1 1 200px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:11px 12px;font-weight:700;text-transform:uppercase}
@@ -1333,6 +1333,29 @@ function renderMyStatus(){
      ahead stays drawn. If the dot can't be matched to the route (GPS
      wobble, parked off the road), the full route stays drawn instead. */
 var WALMART_POS = {lng:-78.3520072, lat:34.9883263}; // Walmart Supercenter #2580, Clinton NC
+/* ---- Legs: leg 1 = heading to Walmart, leg 2 = heading to the customer.
+   The delivery step flips the leg, same as the Driver Portal navigator.
+   Leg 1 covers everything before Nick has arrived at Walmart (no step
+   yet); leg 2 starts once he has arrived at the store (arrived_at_store)
+   or any later step (paid, on the way). The destination pin is green and
+   there is only ever one of it: Walmart on leg 1, the customer on leg 2. */
+function liveIsLeg2(){
+  var st = (myOrder && myOrder.deliveryStep) || "";
+  if(!st || st === "None" || st === "heading_to_store") return false;
+  return true;
+}
+function liveDest(){
+  if(liveIsLeg2()) return liveCustGeo;
+  return WALMART_POS;
+}
+function liveEtaNote(mins, hasLoc){
+  if(liveIsLeg2()){
+    if(!hasLoc) return "Nick is on the way — live map updating every 5 seconds.";
+    return mins <= 1 ? "Nick is almost there — arriving now." : "Nick is on the way — about " + mins + " min away.";
+  }
+  if(!hasLoc) return "Nick is getting your order ready at Walmart — about " + mins + " min drive once he leaves.";
+  return mins <= 1 ? "Nick is almost at Walmart." : "Nick is on the way to Walmart — about " + mins + " min away.";
+}
 // DELETED — token is now hardcoded (see MAPBOX_TOKEN below). No Firebase read.
 var TILE_BASE_URL = "https://api.mapbox.com/styles/v1/mapbox/dark-v11/tiles/";
 var MAPBOX_TOKEN = "pk.eyJ1IjoiY2h1Y2hlZTkzIiwiYSI6ImNteDV4OGloaDAxZ2oyeW9tdDd5MWRrNjcifQ.3fGBDp6ynued0IkRhDlfjA"; // injected at deploy time from /snackdash-config/mapboxToken — see inject-mapbox-token.sh. NEVER commit a real token.
@@ -1343,7 +1366,7 @@ var LIVE_MAX_ZOOM = 18.5;
 var LIVE_MIN_ZOOM = 2;
 var liveTimer = null, liveToken = null, liveTokenPromise = null,
     liveCustGeo = null, liveCustGeoFor = null, liveStartedFor = null, proofShownFor = null,
-    liveRoute = null, liveRouteAt = 0, liveRouteFrom = null,
+    liveRoute = null, liveRouteAt = 0, liveRouteFrom = null, liveRouteDestKey = null,
     liveCam = null,
     liveTiles = {},
     liveMapBuilt = false, liveMapEl = null, liveTileLayer = null,
@@ -1519,10 +1542,10 @@ function liveRenderTiles(){
     if(wx < minX) minX = wx; if(wx > maxX) maxX = wx;
     if(wy < minY) minY = wy; if(wy > maxY) maxY = wy;
   }
-  var x0 = Math.max(0, Math.floor(minX / TILE_SIZE) - 1);
-  var x1 = Math.min(n - 1, Math.floor(maxX / TILE_SIZE) + 1);
-  var y0 = Math.max(0, Math.floor(minY / TILE_SIZE) - 1);
-  var y1 = Math.min(n - 1, Math.floor(maxY / TILE_SIZE) + 1);
+  var x0 = Math.max(0, Math.floor(minX / TILE_SIZE) - 2);
+  var x1 = Math.min(n - 1, Math.floor(maxX / TILE_SIZE) + 2);
+  var y0 = Math.max(0, Math.floor(minY / TILE_SIZE) - 2);
+  var y1 = Math.min(n - 1, Math.floor(maxY / TILE_SIZE) + 2);
   var keep = {};
   for(var x = x0; x <= x1; x++){
     for(var y = y0; y <= y1; y++){
@@ -1663,8 +1686,14 @@ function liveUpdateRoutePoly(){
 function liveRenderRoute(){
   if(!liveRoutePoly || !liveCam) return;
   liveUpdateRoutePoly();
-  if(liveWalmartEl) livePositionEl(liveWalmartEl, WALMART_POS.lng, WALMART_POS.lat);
-  if(liveCustEl && liveCustGeo) livePositionEl(liveCustEl, liveCustGeo.lng, liveCustGeo.lat);
+  // Exactly one green destination pin, and it is never the driver's spot:
+  // Walmart on leg 1, the customer address on leg 2. The other pin stays
+  // hidden so the map can never show two destination dots again.
+  var leg2 = liveIsLeg2();
+  if(liveWalmartEl) liveWalmartEl.style.display = leg2 ? "none" : "block";
+  if(liveCustEl) liveCustEl.style.display = (leg2 && liveCustGeo) ? "block" : "none";
+  if(liveWalmartEl && !leg2) livePositionEl(liveWalmartEl, WALMART_POS.lng, WALMART_POS.lat);
+  if(liveCustEl && leg2 && liveCustGeo) livePositionEl(liveCustEl, liveCustGeo.lng, liveCustGeo.lat);
 }
 function livePositionDot(){
   if(!liveDotEl || !liveDotPos || !liveCam) return;
@@ -1883,6 +1912,7 @@ function liveBuildMap(){
   liveCustEl = document.createElement("div");
   liveCustEl.className = "live-pin live-pin-cust";
   liveCustEl.title = "Your delivery address";
+  liveCustEl.style.display = "none"; // leg 1 shows the Walmart pin instead
   el.appendChild(liveCustEl);
   liveDotEl = document.createElement("div");
   liveDotEl.className = "driver-dot";
@@ -1903,7 +1933,7 @@ function liveBuildMap(){
   liveCam = {lng: WALMART_POS.lng, lat: WALMART_POS.lat, z: 12, bearing: 0};
   liveTiles = {};
   liveFitted = false;
-  liveRoute = null; liveRouteAt = 0; liveRouteFrom = null; liveRoutePts = "";
+  liveRoute = null; liveRouteAt = 0; liveRouteFrom = null; liveRouteDestKey = null; liveRoutePts = "";
   liveTrimS = -1; liveTrimRoute = null;
   liveDotPos = null; liveDotFrom = null; liveDotTo = null; liveDotHasHeading = false;
   liveAttachGestures();
@@ -1927,31 +1957,39 @@ function liveTick(){
   Promise.all(jobs).then(function(res){
     if(orderId !== myOrderId || !myOrder || myOrder.status !== "accepted" || !myOrder.paymentConfirmed) return; // order changed mid-flight
     var loc = res[0];
-    var dest = liveCustGeo;
+    // Leg 1: Nick is heading TO Walmart, so the route and the green pin
+    // point at Walmart — never at the customer address (on this order the
+    // customer address geocodes ~26 m from where Nick is parked, which is
+    // why the old code drew a 3-metre route hidden under the dots and put
+    // the green pin on top of the blue driver dot).
+    var dest = liveDest();
     if(loc){
       liveSetDotTarget(loc.lat, loc.lng);
     }
     if(dest){
       var origin = loc ? {lng: loc.lng, lat: loc.lat} : WALMART_POS;
       var now = Date.now();
-      var needRoute = !liveRoute || (now - liveRouteAt) > LIVE_ROUTE_MS || (liveRouteFrom && loc && liveDistM(liveRouteFrom, origin) > 150);
+      var destKey = dest.lng + "," + dest.lat;
+      var needRoute = !liveRoute || destKey !== liveRouteDestKey || (now - liveRouteAt) > LIVE_ROUTE_MS || (liveRouteFrom && loc && liveDistM(liveRouteFrom, origin) > 150);
       if(needRoute){
         fetchRoute(origin, dest).then(function(rt){
           if(!rt || orderId !== myOrderId || !myOrder || myOrder.status !== "accepted" || !myOrder.paymentConfirmed) return;
+          var legChanged = destKey !== liveRouteDestKey;
           liveRoute = rt;
           liveRouteAt = Date.now();
           liveRouteFrom = origin;
+          liveRouteDestKey = destKey;
           liveDirty = true;
-          if(!liveFitted){
+          if(!liveFitted || legChanged){
             liveFitted = true;
-            liveFitRoute();
+            liveFitRoute(); // new leg = new route: refit so both ends are on screen
           }
           var mins = Math.round(rt.seconds / 60);
-          liveSetNote(loc ? (mins <= 1 ? "Nick is almost there — arriving now." : "Nick is on the way — about " + mins + " min away.") : "Nick is getting your order ready at Walmart — about " + mins + " min drive once he leaves.");
+          liveSetNote(liveEtaNote(mins, !!loc));
         });
       } else if(liveRoute){
         var mins2 = Math.round(liveRoute.seconds / 60);
-        liveSetNote(loc ? (mins2 <= 1 ? "Nick is almost there — arriving now." : "Nick is on the way — about " + mins2 + " min away.") : "Nick is getting your order ready at Walmart — about " + mins2 + " min drive once he leaves.");
+        liveSetNote(liveEtaNote(mins2, !!loc));
       }
     } else if(loc){
       liveSetNote("Nick is on the way — live map updating every 5 seconds.");
@@ -2009,7 +2047,7 @@ function teardownLiveTracking(){
   liveTiles = {};
   liveMapBuilt = false;
   liveCustGeo = null; liveCustGeoFor = null; liveFitted = false;
-  liveRoute = null; liveRouteAt = 0; liveRouteFrom = null; liveRoutePts = "";
+  liveRoute = null; liveRouteAt = 0; liveRouteFrom = null; liveRouteDestKey = null; liveRoutePts = "";
   liveTrimS = -1; liveTrimRoute = null;
   liveDotPos = null; liveDotFrom = null; liveDotTo = null; liveDotHasHeading = false;
   liveCam = null; liveDirty = false;
