@@ -1152,7 +1152,7 @@ function orderItemsHtml(order){
   if(!order || !order.items) return "";
   var rows = order.items.map(function(it){
     if(it.refunded){
-      return '<div class="cart-line"><div><b style="text-decoration:line-through">'+escapeHtml(it.name)+'<span class="refunded-badge">Refunded</span></b><span style="text-decoration:line-through">'+it.qty+' × '+money(Number(it.price)||0)+'</span></div><div><b style="text-decoration:line-through">'+money((Number(it.price)||0)*it.qty)+'</b></div></div>';
+      return '<div class="cart-line"><div><b><span style="text-decoration:line-through">'+escapeHtml(it.name)+'</span><span class="refunded-badge">Refunded</span></b><span style="text-decoration:line-through">'+it.qty+' × '+money(Number(it.price)||0)+'</span></div><div><b style="text-decoration:line-through">'+money((Number(it.price)||0)*it.qty)+'</b></div></div>';
     }
     return '<div class="cart-line"><div><b>'+escapeHtml(it.name)+'</b><span>'+it.qty+' × '+money(Number(it.price)||0)+'</span></div><div><b>'+money((Number(it.price)||0)*it.qty)+'</b></div></div>';
   }).join("");
