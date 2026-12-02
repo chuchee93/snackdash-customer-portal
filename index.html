@@ -352,7 +352,6 @@ body .pg.pg-hidden{display:none !important}
       <div class="panel">
         <h3>Delivery details</h3>
         <div class="field"><label for="custName">Your name</label><input id="custName" autocomplete="name" placeholder="e.g. Alex Johnson"></div>
-        <div class="field"><label for="custPhone">Phone</label><input id="custPhone" autocomplete="tel" placeholder="So Nick can message you about your order"></div>
         <div class="field"><label for="custAddr">Delivery address</label><textarea id="custAddr" rows="2" placeholder="123 Front Street, Clinton, NC"></textarea></div>
         <div class="field"><label for="custNotes">Notes (optional)</label><input id="custNotes" placeholder="Gate code, leave at door, substitute if out of stock…"></div>
 
@@ -833,7 +832,6 @@ function buildSummary(orderIdForSummary){
   var oid = orderIdForSummary || myOrderId;
   if(oid) out.push("Order ID: " + oid);
   out.push("Name: " + (byId("custName").value||"—"));
-  out.push("Phone: " + (byId("custPhone").value||"—"));
   out.push("Deliver to: " + (byId("custAddr").value||"—"));
   if(distChecked && distMiles != null) out.push("Distance from store: about " + distMiles.toFixed(1) + " miles by road (fee checked automatically from the address)");
   if(byId("custNotes").value) out.push("Notes: " + byId("custNotes").value);
@@ -984,9 +982,8 @@ function checkDistance(){
 byId("checkDistBtn").addEventListener("click", checkDistance);
 byId("tipSeg").querySelectorAll("button").forEach(function(b){ b.addEventListener("click", function(){ byId("tipSeg").querySelectorAll("button").forEach(function(x){x.classList.remove("active");}); b.classList.add("active"); tipAmount=parseFloat(b.getAttribute("data-tip")); byId("tipCustom").value=""; update(); }); });
 byId("tipCustom").addEventListener("input", update);
-["custName","custPhone","custAddr","custNotes"].forEach(function(id){ var el=byId(id); if(el) el.addEventListener("input", update); });
+["custName","custAddr","custNotes"].forEach(function(id){ var el=byId(id); if(el) el.addEventListener("input", update); });
 byId("custAddr").addEventListener("input", function(){ if(distChecked || distError){ distChecked = false; distMiles = null; distFoundName = ""; distApprox = false; distError = ""; feeType = "local"; isBlocked = false; update(); } });
-["custName","custPhone"].forEach(function(id){ var el=byId(id); if(el) el.addEventListener("input", function(){ if(distChecked){ checkBlocked().then(function(){ update(); }); } }); });
 /* ================= SnackDash order system =================
    Shared store: Firebase Realtime Database, shared with the Driver Portal.
    The customer page reads and writes ONLY its own order (plus the driver
@@ -1195,16 +1192,14 @@ function fetchBlacklist(){
   }).catch(function(){ blCache = {}; blCacheAt = Date.now(); return blCache; });
 }
 function checkBlocked(){
-  // Runs after the distance check (and when name/phone change). Blocks if the
-  // normalized address matches a blacklisted address OR the normalized
-  // name+phone pair matches.
+  // Runs after the distance check. Blocks if the normalized address matches a
+  // blacklisted address. (Name+phone blocking is gone — customers no longer
+  // supply a phone number.)
   var addr = (byId("custAddr").value || "").trim();
-  var name = (byId("custName").value || "").trim();
-  var phone = (byId("custPhone").value || "").trim();
-  if(!addr && !(name && phone)){ isBlocked = false; return Promise.resolve(false); }
+  if(!addr){ isBlocked = false; return Promise.resolve(false); }
   var jobs = [fetchBlacklist()];
-  jobs.push(addr ? sha256hex(normAddr(addr)) : Promise.resolve(null));
-  jobs.push((name && phone) ? sha256hex(normName(name) + "|" + normPhone(phone)) : Promise.resolve(null));
+  jobs.push(sha256hex(normAddr(addr)));
+  jobs.push(Promise.resolve(null));
   return Promise.all(jobs).then(function(res){
     var list = res[0] || {}, ah = res[1], nph = res[2];
     var blocked = false;
@@ -1343,7 +1338,6 @@ byId("waBtn").addEventListener("click", function(e){
   var errBox = byId("submitError");
   var missing = [];
   if(!(byId("custName").value||"").trim()) missing.push("your name");
-  if(!(byId("custPhone").value||"").trim()) missing.push("your phone number");
   if(!(byId("custAddr").value||"").trim()) missing.push("your delivery address");
   if(missing.length){
     e.preventDefault();
@@ -1373,7 +1367,6 @@ byId("waBtn").addEventListener("click", function(e){
     distanceMiles: (distChecked && distMiles != null) ? Math.round(distMiles*10)/10 : null,
     feeType: feeType,
     custName: (byId("custName").value || "").trim(),
-    custPhone: (byId("custPhone").value || "").trim(),
     custAddr: (byId("custAddr").value || "").trim(),
     tip: Math.round(c.tip*100)/100,
     total: Math.round(c.total*100)/100,
