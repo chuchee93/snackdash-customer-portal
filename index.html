@@ -397,6 +397,11 @@ body .pg.pg-hidden{display:none !important}
             <div id="liveMap" class="live-map" style="display:none"></div>
             <div id="liveMapPlaceholder" style="border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;font-weight:700;color:var(--muted)">Live tracking will appear here once Nick is on the way.</div>
           </div>
+          <div id="dropoffPhotoBox" style="display:none;margin-top:14px">
+            <h4 style="margin:0 0 6px;font-family:Archivo">📷 Your drop-off photo</h4>
+            <p class="disclaimer" style="margin:0 0 8px">Nick took this photo when your order was delivered.</p>
+            <img id="dropoffPhotoImg" alt="Your delivered order" style="width:100%;border-radius:12px;display:block">
+          </div>
           <div id="statusItems" style="margin-top:10px"></div>
           <div class="paynow-box" id="statusPayRow" style="display:none">
             <h4>✅ Pay Now — unlocked</h4>
@@ -408,7 +413,7 @@ body .pg.pg-hidden{display:none !important}
           </div>
           <div class="paynow-box" id="statusPaidRow" style="display:none">
             <h4>✅ Payment confirmed</h4>
-            <p class="disclaimer" style="margin:0">Payment confirmed — Nick is shopping your order. He'll deliver it to you once he's done at Walmart.</p>
+            <p class="disclaimer" id="statusPaidNote" style="margin:0">Payment confirmed — Nick is shopping your order. He'll deliver it to you once he's done at Walmart.</p>
           </div>
           <div class="cta-row">
             <button class="btn btn-outline" id="newOrderBtn">Start a New Order</button>
@@ -1141,7 +1146,15 @@ function checkAvailability(){
 function statusInfo(order){
   if(!order) return null;
   if(order.status === "accepted"){
-    if(order.paymentConfirmed) return {badge:"Accepted", cls:"status-accepted", text:"Payment confirmed", note:"Payment confirmed — Nick is shopping your order. He'll deliver it to you once he's done at Walmart."};
+    if(order.paymentConfirmed){
+      // Shopping progress (Driver Portal v30): "checking_out" once every
+      // item is scanned, "paid" once Nick taps "Driver has paid" at the
+      // register. Shown in the status note so the customer sees where
+      // their order is — not just that payment went through.
+      if(order.shoppingStatus === "paid") return {badge:"Accepted", cls:"status-accepted", text:"Payment confirmed", note:"Nick has paid and is on the way to you."};
+      if(order.shoppingStatus === "checking_out") return {badge:"Accepted", cls:"status-accepted", text:"Payment confirmed", note:"All items are scanned — Nick is checking out."};
+      return {badge:"Accepted", cls:"status-accepted", text:"Payment confirmed", note:"Payment confirmed — Nick is shopping your order. He'll deliver it to you once he's done at Walmart."};
+    }
     return {badge:"Accepted", cls:"status-accepted", text:"Order accepted", note:"Nick accepted your order. Pay Now is unlocked below — pay your total with Venmo or Apple Pay, and Nick will then shop your items at Walmart and deliver them to you."};
   }
   if(order.status === "declined") return {badge:"Declined", cls:"status-declined", text:"Order declined", note:"We're sorry — Nick isn't able to take this order right now, so it has been declined. No payment was taken and no money has moved, so there's nothing you need to do. You're welcome to try again later."};
@@ -1193,6 +1206,13 @@ function renderMyStatus(){
     payRow.style.display = "none";
   }
   paidRow.style.display = (myOrder && myOrder.status === "accepted" && paid) ? "block" : "none";
+  var paidNote = byId("statusPaidNote");
+  if(paidNote){
+    if(myOrder && myOrder.shoppingStatus === "paid") paidNote.textContent = "Nick has paid and is on the way to you.";
+    else if(myOrder && myOrder.shoppingStatus === "checking_out") paidNote.textContent = "All items are scanned — Nick is checking out.";
+    else paidNote.textContent = "Payment confirmed — Nick is shopping your order. He'll deliver it to you once he's done at Walmart.";
+  }
+  updateDropoffPhoto();
   updateLiveTracking();
 }
 /* ================= Live delivery tracking =================
@@ -1212,10 +1232,11 @@ function renderMyStatus(){
      Portal settings. Until a token is set (or the Firebase rules for that
      node aren't published yet) the map area shows a friendly placeholder
      instead of a broken map, and the normal order status keeps working.
-   - The map only shows while the order is "accepted" — the whole window
-     from Nick accepting to delivery. (Orders have no separate on_delivery
-     state; "accepted" IS the out-for-delivery window.) It hides again on
-     pending / declined / completed.
+   - The map only shows while the order is "accepted" AND payment is
+     confirmed — the live view starts only once Nick has accepted and the
+     payment is confirmed, not on accept alone. (Orders have no separate
+     on_delivery state; "accepted" IS the out-for-delivery window.) It
+     hides again on pending / declined / completed.
    - The delivery address is geocoded once per order with the Mapbox
      Geocoding API; the route + ETA come from the Mapbox Directions API
      with the same token. If either lookup fails, the map keeps showing
@@ -1349,7 +1370,7 @@ function liveInitMap(){
 }
 // One 20-second tick: refresh Nick's position, then the route + ETA.
 function liveTick(){
-  if(!myOrderId || !myOrder || myOrder.status !== "accepted" || !liveToken) return;
+  if(!myOrderId || !myOrder || myOrder.status !== "accepted" || !myOrder.paymentConfirmed || !liveToken) return;
   var orderId = myOrderId;
   if(liveMap){ try{ liveMap.resize(); }catch(e){} } // the panel may have been hidden when the map started
   var addr = (myOrder.custAddr || "").trim();
@@ -1360,7 +1381,7 @@ function liveTick(){
     jobs.push(Promise.resolve(liveCustGeo));
   }
   Promise.all(jobs).then(function(res){
-    if(orderId !== myOrderId || !myOrder || myOrder.status !== "accepted") return; // order changed mid-flight
+    if(orderId !== myOrderId || !myOrder || myOrder.status !== "accepted" || !myOrder.paymentConfirmed) return; // order changed mid-flight
     var loc = res[0];
     var dest = liveCustGeo;
     if(liveMap){
@@ -1378,7 +1399,7 @@ function liveTick(){
     if(dest){
       var origin = loc ? {lng: loc.lng, lat: loc.lat} : WALMART_POS;
       fetchRoute(origin, dest).then(function(rt){
-        if(!rt || orderId !== myOrderId || !myOrder || myOrder.status !== "accepted") return;
+        if(!rt || orderId !== myOrderId || !myOrder || myOrder.status !== "accepted" || !myOrder.paymentConfirmed) return;
         if(liveMap && liveMap.getSource("live-route")){
           liveMap.getSource("live-route").setData({type:"Feature", properties:{}, geometry: rt.geometry});
           if(!liveFitted){
@@ -1401,13 +1422,13 @@ function liveTick(){
   });
 }
 function startLiveTracking(){
-  if(!myOrderId || !myOrder || myOrder.status !== "accepted") return;
+  if(!myOrderId || !myOrder || myOrder.status !== "accepted" || !myOrder.paymentConfirmed) return;
   liveShow(true);
   if(liveStartedFor === myOrderId && liveTimer) return; // already running for this order
   stopLiveTracking(true); // clear any previous run, keep the box visible
   liveStartedFor = myOrderId;
   fetchMapboxToken().then(function(token){
-    if(!token || myOrderId !== liveStartedFor || !myOrder || myOrder.status !== "accepted"){
+    if(!token || myOrderId !== liveStartedFor || !myOrder || myOrder.status !== "accepted" || !myOrder.paymentConfirmed){
       // No Mapbox token yet (Nick hasn't pasted one in the Driver Portal, or
       // the Firebase rules for /snackdash-config aren't published yet) —
       // show the friendly placeholder, not a broken map. The token is
@@ -1448,8 +1469,51 @@ function teardownLiveTracking(){
   var ph = byId("liveMapPlaceholder"); if(ph) ph.style.display = "block";
   var mp = byId("liveMap"); if(mp) mp.style.display = "none";
 }
+/* ================= Drop-off photo =================
+   When Nick takes the drop-off photo in the Driver Portal, the portal
+   saves the bytes in its own blob storage and writes the blob's URL onto
+   this order as dropoffPhotoUrl, so the customer sees their own copy here
+   on their live session. completeOrder clears dropoffPhotoUrl, so the
+   photo disappears here at completion while Nick's copy stays in the portal.
+   The URL the portal writes is RELATIVE to the portal's own origin
+   ("./blobs/..."), so this page absolutizes it against
+   DRIVER_PORTAL_ORIGIN below. That origin is the Driver Portal's own
+   address in the Muse app — it is NOT filled in yet, because no reliable
+   origin could be determined from outside the app (the blob path at
+   muse.ai answers 403 to anonymous requests, and the portal has no public
+   link). Until the origin is set, a relative photo URL stays hidden
+   instead of showing a broken image. An absolute URL, if the portal ever
+   writes one, is used as-is. */
+var DRIVER_PORTAL_ORIGIN = ""; // Driver Portal origin, e.g. "https://muse.ai/s/snackdash-driver-..."; empty = photo hidden
+function dropoffPhotoSrc(url){
+  if(!url || typeof url !== "string") return null;
+  var u = url.trim();
+  if(!u) return null;
+  if(/^(https?:|blob:|data:)/i.test(u)) return u; // already absolute — use as-is
+  if(!DRIVER_PORTAL_ORIGIN) return null; // relative blob URL with no known origin — hide, don't guess
+  var base = DRIVER_PORTAL_ORIGIN.replace(/\/+$/, "");
+  if(u.slice(0, 2) === "./") u = u.slice(2);
+  if(u.charAt(0) !== "/") u = "/" + u;
+  return base + u;
+}
+function updateDropoffPhoto(){
+  var box = byId("dropoffPhotoBox"), img = byId("dropoffPhotoImg");
+  if(!box || !img) return;
+  img.onerror = function(){ box.style.display = "none"; }; // bad origin / denied load never shows a broken image
+  var src = (myOrder && myOrder.status === "accepted") ? dropoffPhotoSrc(myOrder.dropoffPhotoUrl) : null;
+  if(src){
+    if(img.getAttribute("src") !== src) img.setAttribute("src", src);
+    box.style.display = "block";
+  } else {
+    box.style.display = "none";
+    img.removeAttribute("src");
+  }
+}
 function updateLiveTracking(){
-  if(myOrder && myOrder.status === "accepted"){ startLiveTracking(); }
+  // The live view starts ONLY once the order is accepted AND payment is
+  // confirmed — not on accept alone. Before payment is confirmed the
+  // customer sees the order status + Pay Now, but no map and no dot.
+  if(myOrder && myOrder.status === "accepted" && myOrder.paymentConfirmed){ startLiveTracking(); }
   else { stopLiveTracking(false); }
 }
 function stopStatusPolling(){ if(statusTimer){ clearInterval(statusTimer); statusTimer = null; } }
