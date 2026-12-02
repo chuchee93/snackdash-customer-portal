@@ -160,6 +160,9 @@ footer{padding:26px 0 90px;color:var(--muted);font-weight:600}
 .status-accepted{background:var(--green-bg);color:var(--green)}
 .status-declined{background:#fdecec;color:#7a1a12}
 .status-completed{background:var(--green-bg);color:var(--green)}
+/* live delivery tracking */
+.live-map{height:320px;border-radius:12px;overflow:hidden;border:2px solid var(--line)}
+.driver-dot{width:20px;height:20px;border-radius:50%;background:#0071ce;border:3px solid #fff;box-shadow:0 0 0 4px rgba(0,113,206,.35),0 2px 8px rgba(0,0,0,.35)}
 .order-id{font-family:"Archivo";font-weight:900;font-size:18px;letter-spacing:.03em}
 .lookup-row{display:flex;gap:8px;flex-wrap:wrap}
 .lookup-row input{flex:1 1 200px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:11px 12px;font-weight:700;text-transform:uppercase}
@@ -382,6 +385,12 @@ body .pg.pg-hidden{display:none !important}
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="order-id" id="statusOrderId"></span><span class="status-badge status-pending" id="statusBadge">Pending</span></div>
           <p id="statusText" style="font-weight:800;margin:10px 0 4px">Waiting for Nick to confirm…</p>
           <p class="disclaimer" id="statusNote" style="margin:0"></p>
+          <div id="liveTrackBox" style="display:none;margin-top:14px">
+            <h4 style="margin:0 0 6px;font-family:Archivo">📍 Watch Nick on the way</h4>
+            <p class="disclaimer" id="liveEta" style="margin:0 0 8px">Finding Nick's live location…</p>
+            <div id="liveMap" class="live-map" style="display:none"></div>
+            <div id="liveMapPlaceholder" style="border:2px dashed var(--line);border-radius:12px;padding:18px;text-align:center;font-weight:700;color:var(--muted)">Live tracking will appear here once Nick is on the way.</div>
+          </div>
           <div id="statusItems" style="margin-top:10px"></div>
           <div class="paynow-box" id="statusPayRow" style="display:none">
             <h4>✅ Pay Now — unlocked</h4>
@@ -1174,6 +1183,264 @@ function renderMyStatus(){
     payRow.style.display = "none";
   }
   paidRow.style.display = (myOrder && myOrder.status === "accepted" && paid) ? "block" : "none";
+  updateLiveTracking();
+}
+/* ================= Live delivery tracking =================
+   Once Nick accepts an order, the customer can watch him on a map in
+   their order status: a moving driver dot, the route, a Walmart #2580 pin
+   and their own delivery-address pin, plus an ETA. Updates every 20
+   seconds (Nick's call — not real-time, to keep Firebase reads/writes
+   low: one small location read + one Directions request per tick, only
+   while an accepted order is being viewed).
+   - The driver position comes from the Driver Portal, which writes it to
+     the customer's OWN order at /snackdash-state/orders/<id>/driverLocation
+     as {lat, lng, updatedAt} while Nick is out delivering. This page reads
+     ONLY its own order (same rule as the status poll) — it never fetches
+     the whole order list, so one customer can never see another customer.
+   - The Mapbox token is NOT baked into this page. It is read from
+     /snackdash-config/mapboxToken, where Nick pastes it once in the Driver
+     Portal settings. Until a token is set (or the Firebase rules for that
+     node aren't published yet) the map area shows a friendly placeholder
+     instead of a broken map, and the normal order status keeps working.
+   - The map only shows while the order is "accepted" — the whole window
+     from Nick accepting to delivery. (Orders have no separate on_delivery
+     state; "accepted" IS the out-for-delivery window.) It hides again on
+     pending / declined / completed.
+   - The delivery address is geocoded once per order with the Mapbox
+     Geocoding API; the route + ETA come from the Mapbox Directions API
+     with the same token. If either lookup fails, the map keeps showing
+     the last good state instead of breaking. */
+var WALMART_POS = {lng:-78.3520072, lat:34.9883263}; // Walmart Supercenter #2580, Clinton NC
+var CONFIG_TOKEN_URL = "https://snackdash-1d4da-default-rtdb.firebaseio.com/snackdash-config/mapboxToken.json";
+var MAPBOX_JS = "https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.js";
+var MAPBOX_CSS = "https://api.mapbox.com/mapbox-gl-js/v3.9.0/mapbox-gl.css";
+var LIVE_TICK_MS = 20000; // 20-second updates, per Nick
+var liveTimer = null, liveMap = null, liveToken = null, liveTokenPromise = null,
+    liveMapboxLoading = null, liveDriverMarker = null, liveCustMarker = null,
+    liveWalmartMarker = null, liveCustGeo = null, liveCustGeoFor = null,
+    liveStartedFor = null, liveFitted = false;
+function liveBox(){ return byId("liveTrackBox"); }
+function liveShow(show){ var b = liveBox(); if(b) b.style.display = show ? "block" : "none"; }
+function liveSetNote(t){ var el = byId("liveEta"); if(el) el.textContent = t; }
+// Read the Mapbox public token from /snackdash-config/mapboxToken. Retried
+// on every status poll while an accepted order is open, so the map picks
+// the token up as soon as Nick pastes it in the Driver Portal — no reload
+// needed. A failed read (rules not published yet, or no token set) just
+// resolves null and the placeholder stays.
+function fetchMapboxToken(){
+  if(liveToken) return Promise.resolve(liveToken);
+  if(liveTokenPromise) return liveTokenPromise;
+  liveTokenPromise = fetchWithTimeout(CONFIG_TOKEN_URL, {headers:{"Accept":"application/json"}}, 9000).then(function(r){
+    if(!r.ok) throw new Error("token read failed");
+    return r.json();
+  }).then(function(j){
+    var t = null;
+    if(typeof j === "string") t = j;
+    else if(j && typeof j === "object") t = (typeof j.token === "string" ? j.token : (typeof j.value === "string" ? j.value : null));
+    if(t) t = t.trim();
+    liveTokenPromise = null;
+    if(t && t.indexOf("pk.") === 0){ liveToken = t; return t; }
+    return null;
+  }).catch(function(){ liveTokenPromise = null; return null; });
+  return liveTokenPromise;
+}
+// Load Mapbox GL JS + CSS on demand (only when an accepted order is open),
+// so the map library never slows down the menu or checkout for everyone else.
+function loadMapbox(){
+  if(window.mapboxgl) return Promise.resolve(true);
+  if(liveMapboxLoading) return liveMapboxLoading;
+  liveMapboxLoading = new Promise(function(resolve){
+    var done = false;
+    function fin(v){ if(!done){ done = true; resolve(v); } }
+    var link = document.createElement("link");
+    link.rel = "stylesheet"; link.href = MAPBOX_CSS;
+    document.head.appendChild(link);
+    var s = document.createElement("script");
+    s.src = MAPBOX_JS;
+    s.onload = function(){ fin(!!window.mapboxgl); };
+    s.onerror = function(){ fin(false); };
+    document.head.appendChild(s);
+    setTimeout(function(){ fin(!!window.mapboxgl); }, 12000);
+  });
+  return liveMapboxLoading;
+}
+// Read just this customer's own driver location (null if Nick hasn't
+// started sharing it for this order yet, or the read fails).
+function driverLocGet(orderId){
+  var url = STORE_URL.replace("/snackdash-state.json", "/snackdash-state/orders/" + encodeURIComponent(orderId) + "/driverLocation.json");
+  return fetchWithTimeout(url, {headers:{"Accept":"application/json"}}, 9000).then(function(r){
+    if(!r.ok) throw new Error("driver location read failed");
+    return r.json();
+  }).then(function(j){
+    if(!j || typeof j !== "object") return null;
+    var la = Number(j.lat), ln = Number(j.lng);
+    if(!isFinite(la) || !isFinite(ln) || la < -90 || la > 90 || ln < -180 || ln > 180) return null;
+    return {lat: la, lng: ln, updatedAt: j.updatedAt || null};
+  }).catch(function(){ return null; });
+}
+// Geocode the delivery address once per order (biased toward Clinton, near Walmart).
+function geocodeCustAddr(addr){
+  if(!liveToken || !addr) return Promise.resolve(null);
+  var q = String(addr).trim();
+  if(!/clinton/i.test(q)) q += ", Clinton, NC";
+  var url = "https://api.mapbox.com/geocoding/v5/mapbox.places/" + encodeURIComponent(q) + ".json?access_token=" + encodeURIComponent(liveToken) + "&limit=1&country=US&proximity=" + WALMART_POS.lng + "," + WALMART_POS.lat;
+  return fetchWithTimeout(url, {headers:{"Accept":"application/json"}}, 9000).then(function(r){
+    if(!r.ok) throw new Error("geocode failed");
+    return r.json();
+  }).then(function(j){
+    if(!j || !j.features || !j.features.length) return null;
+    var c = j.features[0].center;
+    if(!c || c.length < 2) return null;
+    return {lng: Number(c[0]), lat: Number(c[1])};
+  }).catch(function(){ return null; });
+}
+// Driving route + ETA between two points, via the Mapbox Directions API.
+function fetchRoute(from, to){
+  var url = "https://api.mapbox.com/directions/v5/mapbox/driving/" + from.lng + "," + from.lat + ";" + to.lng + "," + to.lat + "?geometries=geojson&overview=full&access_token=" + encodeURIComponent(liveToken);
+  return fetchWithTimeout(url, {headers:{"Accept":"application/json"}}, 9000).then(function(r){
+    if(!r.ok) throw new Error("directions failed");
+    return r.json();
+  }).then(function(j){
+    if(!j || !j.routes || !j.routes.length) return null;
+    var rt = j.routes[0];
+    return {geometry: rt.geometry, seconds: rt.duration, meters: rt.distance};
+  }).catch(function(){ return null; });
+}
+function liveDriverEl(){
+  var d = document.createElement("div");
+  d.className = "driver-dot";
+  d.title = "Nick";
+  return d;
+}
+function liveInitMap(){
+  if(liveMap) return true;
+  if(!window.mapboxgl || !liveToken) return false;
+  try{
+    window.mapboxgl.accessToken = liveToken;
+    liveMap = new window.mapboxgl.Map({
+      container: "liveMap",
+      style: "mapbox://styles/mapbox/streets-v12",
+      center: [WALMART_POS.lng, WALMART_POS.lat],
+      zoom: 12,
+      cooperativeGestures: true // one finger scrolls the page; two fingers move the map
+    });
+    liveMap.addControl(new window.mapboxgl.NavigationControl({showCompass:false}), "top-right");
+    liveMap.on("load", function(){
+      liveMap.addSource("live-route", {type:"geojson", data:{type:"Feature", properties:{}, geometry:{type:"LineString", coordinates:[]}}});
+      liveMap.addLayer({id:"live-route-line", type:"line", source:"live-route", layout:{"line-join":"round","line-cap":"round"}, paint:{"line-color":"#0071ce","line-width":4}});
+      liveWalmartMarker = new window.mapboxgl.Marker({color:"#0071ce"}).setLngLat([WALMART_POS.lng, WALMART_POS.lat]).setPopup(new window.mapboxgl.Popup({offset:24}).setText("Walmart Supercenter #2580 — your order starts here")).addTo(liveMap);
+      if(liveCustGeo){
+        liveCustMarker = new window.mapboxgl.Marker({color:"#0a7a42"}).setLngLat([liveCustGeo.lng, liveCustGeo.lat]).setPopup(new window.mapboxgl.Popup({offset:24}).setText("Your delivery address")).addTo(liveMap);
+      }
+      liveTick(); // draw the first route once the map is ready
+    });
+    return true;
+  }catch(e){ liveMap = null; return false; }
+}
+// One 20-second tick: refresh Nick's position, then the route + ETA.
+function liveTick(){
+  if(!myOrderId || !myOrder || myOrder.status !== "accepted" || !liveToken) return;
+  var orderId = myOrderId;
+  if(liveMap){ try{ liveMap.resize(); }catch(e){} } // the panel may have been hidden when the map started
+  var addr = (myOrder.custAddr || "").trim();
+  var jobs = [driverLocGet(orderId)];
+  if(addr && (!liveCustGeo || liveCustGeoFor !== addr)){
+    jobs.push(geocodeCustAddr(addr).then(function(g){ if(g){ liveCustGeo = g; liveCustGeoFor = addr; } return g; }));
+  } else {
+    jobs.push(Promise.resolve(liveCustGeo));
+  }
+  Promise.all(jobs).then(function(res){
+    if(orderId !== myOrderId || !myOrder || myOrder.status !== "accepted") return; // order changed mid-flight
+    var loc = res[0];
+    var dest = liveCustGeo;
+    if(liveMap){
+      if(loc){
+        if(!liveDriverMarker){
+          liveDriverMarker = new window.mapboxgl.Marker({element: liveDriverEl()}).setLngLat([loc.lng, loc.lat]).setPopup(new window.mapboxgl.Popup({offset:18}).setText("Nick — on the way to you")).addTo(liveMap);
+        } else {
+          liveDriverMarker.setLngLat([loc.lng, loc.lat]);
+        }
+      }
+      if(dest && !liveCustMarker){
+        liveCustMarker = new window.mapboxgl.Marker({color:"#0a7a42"}).setLngLat([dest.lng, dest.lat]).setPopup(new window.mapboxgl.Popup({offset:24}).setText("Your delivery address")).addTo(liveMap);
+      }
+    }
+    if(dest){
+      var origin = loc ? {lng: loc.lng, lat: loc.lat} : WALMART_POS;
+      fetchRoute(origin, dest).then(function(rt){
+        if(!rt || orderId !== myOrderId || !myOrder || myOrder.status !== "accepted") return;
+        if(liveMap && liveMap.getSource("live-route")){
+          liveMap.getSource("live-route").setData({type:"Feature", properties:{}, geometry: rt.geometry});
+          if(!liveFitted){
+            liveFitted = true;
+            try{
+              var b = new window.mapboxgl.LngLatBounds();
+              rt.geometry.coordinates.forEach(function(c){ b.extend(c); });
+              liveMap.fitBounds(b, {padding: 50, maxZoom: 14});
+            }catch(e){}
+          }
+        }
+        var mins = Math.round(rt.seconds / 60);
+        liveSetNote(loc ? (mins <= 1 ? "Nick is almost there — arriving now." : "Nick is on the way — about " + mins + " min away.") : "Nick is getting your order ready at Walmart — about " + mins + " min drive once he leaves.");
+      });
+    } else if(loc){
+      liveSetNote("Nick is on the way — live map updating every 20 seconds.");
+    } else {
+      liveSetNote("Nick is getting your order ready — his live location will appear here once he's on the way.");
+    }
+  });
+}
+function startLiveTracking(){
+  if(!myOrderId || !myOrder || myOrder.status !== "accepted") return;
+  liveShow(true);
+  if(liveStartedFor === myOrderId && liveTimer) return; // already running for this order
+  stopLiveTracking(true); // clear any previous run, keep the box visible
+  liveStartedFor = myOrderId;
+  fetchMapboxToken().then(function(token){
+    if(!token || myOrderId !== liveStartedFor || !myOrder || myOrder.status !== "accepted"){
+      // No Mapbox token yet (Nick hasn't pasted one in the Driver Portal, or
+      // the Firebase rules for /snackdash-config aren't published yet) —
+      // show the friendly placeholder, not a broken map. The token is
+      // re-checked on every status poll, so the map appears on its own once
+      // the token is in place. The normal order status above keeps working.
+      var ph = byId("liveMapPlaceholder");
+      if(ph) ph.style.display = "block";
+      var mp = byId("liveMap"); if(mp) mp.style.display = "none";
+      liveSetNote("Live tracking will appear here once it's switched on — Nick is still on the way, and your order status above stays up to date.");
+      return;
+    }
+    loadMapbox().then(function(ok){
+      if(!ok || myOrderId !== liveStartedFor) return;
+      if(liveInitMap()){
+        var ph2 = byId("liveMapPlaceholder"); if(ph2) ph2.style.display = "none";
+        var mp2 = byId("liveMap"); if(mp2) mp2.style.display = "block";
+        liveSetNote("Finding Nick's live location…");
+        liveTick();
+        liveTimer = setInterval(liveTick, LIVE_TICK_MS);
+      } else {
+        // Map couldn't start on this device (e.g. no WebGL) — leave the
+        // placeholder up; the order status above still works.
+        liveSetNote("Live map couldn't start on this device — your order status above stays up to date.");
+      }
+    });
+  });
+}
+function stopLiveTracking(keepBox){
+  if(liveTimer){ clearInterval(liveTimer); liveTimer = null; }
+  liveStartedFor = null;
+  if(!keepBox) liveShow(false);
+}
+function teardownLiveTracking(){
+  stopLiveTracking(false);
+  if(liveMap){ try{ liveMap.remove(); }catch(e){} liveMap = null; }
+  liveDriverMarker = null; liveCustMarker = null; liveWalmartMarker = null;
+  liveCustGeo = null; liveCustGeoFor = null; liveFitted = false;
+  var ph = byId("liveMapPlaceholder"); if(ph) ph.style.display = "block";
+  var mp = byId("liveMap"); if(mp) mp.style.display = "none";
+}
+function updateLiveTracking(){
+  if(myOrder && myOrder.status === "accepted"){ startLiveTracking(); }
+  else { stopLiveTracking(false); }
 }
 function stopStatusPolling(){ if(statusTimer){ clearInterval(statusTimer); statusTimer = null; } }
 function startStatusPolling(){ stopStatusPolling(); statusTimer = setInterval(pollMyOrder, 15000); }
@@ -1277,6 +1544,7 @@ byId("waBtn").addEventListener("click", function(e){
 byId("newOrderBtn").addEventListener("click", function(){
   sendingOrder = false;
   stopStatusPolling();
+  teardownLiveTracking();
   myOrderId = null;
   myOrder = null;
   try{ localStorage.removeItem("snackdash-my-order"); }catch(e){}
