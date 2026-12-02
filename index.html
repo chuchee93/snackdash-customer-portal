@@ -159,6 +159,12 @@ footer{padding:26px 0 90px;color:var(--muted);font-weight:600}
 .status-pending{background:var(--yellow-soft);color:var(--ink)}
 .status-accepted{background:var(--green-bg);color:var(--green)}
 .status-declined{background:#fdecec;color:#7a1a12}
+.refunded-badge{display:inline-block;background:#fdecec;color:#b3261e;font-size:11px;font-weight:900;letter-spacing:.05em;text-transform:uppercase;padding:3px 8px;border-radius:999px;margin-left:8px;vertical-align:middle;text-decoration:none}
+.refunded-line,.refunded-line span{color:#b3261e}
+@media (prefers-color-scheme: dark){
+  .refunded-badge{background:#3d1a16;color:#ff9d94}
+  .refunded-line,.refunded-line span{color:#ff9d94}
+}
 .status-completed{background:var(--green-bg);color:var(--green)}
 /* live delivery tracking */
 .live-map{height:320px;border-radius:12px;overflow:hidden;border:2px solid var(--line)}
@@ -1145,12 +1151,16 @@ function statusInfo(order){
 function orderItemsHtml(order){
   if(!order || !order.items) return "";
   var rows = order.items.map(function(it){
+    if(it.refunded){
+      return '<div class="cart-line"><div><b style="text-decoration:line-through">'+escapeHtml(it.name)+'<span class="refunded-badge">Refunded</span></b><span style="text-decoration:line-through">'+it.qty+' × '+money(Number(it.price)||0)+'</span></div><div><b style="text-decoration:line-through">'+money((Number(it.price)||0)*it.qty)+'</b></div></div>';
+    }
     return '<div class="cart-line"><div><b>'+escapeHtml(it.name)+'</b><span>'+it.qty+' × '+money(Number(it.price)||0)+'</span></div><div><b>'+money((Number(it.price)||0)*it.qty)+'</b></div></div>';
   }).join("");
   rows += '<div class="totals" style="margin-top:8px">'
     + '<div><span>Items subtotal</span><span>'+money(Number(order.subtotal)||0)+'</span></div>'
     + '<div><span>Service fee / Delivery</span><span>'+money(Number(order.fee)||0)+'</span></div>'
     + '<div><span>Tip</span><span>'+money(Number(order.tip)||0)+'</span></div>'
+    + (((Number(order.refundedTotal)||0) > 0) ? '<div class="refunded-line"><span>Refunded</span><span>−'+money(Number(order.refundedTotal)||0)+'</span></div>' : '')
     + '<div class="grand"><span>Total</span><span>'+money(Number(order.total)||0)+'</span></div></div>';
   return rows;
 }
