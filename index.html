@@ -422,18 +422,6 @@ body .pg.pg-hidden{display:none !important}
     </div>
   </section>
 
-  <section id="status-check" class="pg pg-cart" style="padding-top:4px">
-    <div class="panel">
-      <h3 style="font-family:Archivo">Check your order status</h3>
-      <p class="disclaimer" style="margin:0 0 12px">Already sent an order? Type in the order ID from your WhatsApp message (it looks like SD-XXXXXX) to see that order's status.</p>
-      <div class="lookup-row">
-        <input id="lookupId" placeholder="Order ID, e.g. SD-AB12CD" aria-label="Order ID">
-        <button class="btn btn-blue" id="lookupBtn">Check Status</button>
-      </div>
-      <div id="lookupResult" style="margin-top:12px"></div>
-    </div>
-  </section>
-
   <section class="pg pg-home" style="padding-top:4px">
     <div class="panel">
       <h3 style="font-family:Archivo">Good to know</h3>
@@ -1429,33 +1417,6 @@ byId("newOrderBtn").addEventListener("click", function(){
   showPage("snacks");
 });
 
-byId("lookupBtn").addEventListener("click", function(){
-  var id = (byId("lookupId").value || "").trim().toUpperCase();
-  var res = byId("lookupResult");
-  if(!id){ res.innerHTML = '<p class="disclaimer">Type your order ID above first.</p>'; return; }
-  res.innerHTML = '<p class="disclaimer">Looking up order ' + escapeHtml(id) + '…</p>';
-  orderGet(id).then(function(o){
-    if(!o){
-      res.innerHTML = '<p style="font-weight:800">No order found with ID ' + escapeHtml(id) + '. Check the ID in your WhatsApp message and try again.</p>';
-      return;
-    }
-    var info = statusInfo(o);
-    var html = '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="order-id">Order ' + escapeHtml(id) + '</span><span class="status-badge ' + info.cls + '">' + info.badge + '</span></div>'
-      + '<p style="font-weight:800;margin:10px 0 4px">' + info.text + '</p>'
-      + '<p class="disclaimer" style="margin:0">' + info.note + '</p>'
-      + '<div style="margin-top:10px">' + orderItemsHtml(o) + '</div>';
-    if(o.status === "accepted"){
-      if(o.paymentConfirmed){
-        html += '<div class="paynow-box"><h4>✅ Payment confirmed</h4><p class="disclaimer" style="margin:0">Payment confirmed — Nick is shopping your order. He\'ll deliver it to you once he\'s done at Walmart.</p></div>';
-      } else {
-        html += '<div class="paynow-box"><h4>✅ Pay Now — unlocked</h4><p class="disclaimer" style="margin:0 0 10px">Nick accepted this order. Pay the total with Venmo, or tap Apple Pay to open Messages to Nick and send the payment there.</p><div class="cta-row" style="margin-top:0"><a class="btn btn-venmo" href="https://venmo.com/chuchee93?txn=pay&amount=' + (Number(o.total)||0).toFixed(2) + '&note=' + encodeURIComponent("SnackDash Order " + id) + '" target="_blank" rel="noopener">Check out with Venmo — ' + money(Number(o.total)||0) + '</a><a class="btn btn-applepay" href="sms:+19109350450?&body=' + encodeURIComponent("SnackDash payment — Order " + id + " — " + money(Number(o.total)||0) + " via Apple Pay") + '">Check out with Apple Pay — ' + money(Number(o.total)||0) + '</a></div></div>';
-      }
-    }
-    res.innerHTML = html;
-  }).catch(function(){
-    res.innerHTML = '<p style="font-weight:800">Couldn\'t check the status right now — please try again in a moment.</p>';
-  });
-});
 byId("clearBtn").addEventListener("click", function(){ cart={}; update(); showToast("Order cleared"); });
 byId("copyBtn").addEventListener("click", function(){
   if(feeType==="over"){ showToast("Delivery isn't available over 15 miles away"); return; }
