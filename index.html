@@ -157,6 +157,21 @@ footer{padding:26px 0 90px;color:var(--muted);font-weight:600}
 /* order system */
 .busy-banner{background:#d92d20;color:#fff;font-weight:800;padding:14px 0;text-align:center;font-size:16px}
 .status-panel{margin-top:16px;border:2px solid var(--blue);border-radius:14px;padding:16px;background:var(--bg)}
+.chat-box{margin-top:14px;border:2px solid var(--line);border-radius:14px;padding:14px;background:var(--card)}
+.chat-msgs{max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px}
+.chat-empty{color:var(--muted);font-size:14px;text-align:center;padding:10px 0;font-weight:600}
+.chat-msg{max-width:82%;padding:9px 12px;border-radius:16px;font-size:15px;line-height:1.4;word-wrap:break-word;white-space:pre-wrap}
+.chat-msg .ts{display:block;font-size:11px;opacity:.65;margin-top:3px;font-weight:600}
+.chat-msg.mine{align-self:flex-end;background:var(--blue);color:#fff;border-bottom-right-radius:4px}
+.chat-msg.theirs{align-self:flex-start;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-bottom-left-radius:4px}
+.chat-typing{font-size:13px;color:var(--muted);min-height:20px;padding:4px 2px;font-weight:700}
+.chat-typing .dots i{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--muted);margin-right:3px;animation:chatBlink 1.2s infinite}
+.chat-typing .dots i:nth-child(2){animation-delay:.2s}
+.chat-typing .dots i:nth-child(3){animation-delay:.4s}
+@keyframes chatBlink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.chat-input{display:flex;gap:8px;margin-top:6px}
+.chat-input input{flex:1;min-width:0;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:11px 12px;font-weight:600;font-size:15px}
+.chat-input button{flex:0 0 auto}
 .status-badge{display:inline-block;border-radius:999px;padding:5px 12px;font-weight:900;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
 .status-pending{background:var(--yellow-soft);color:var(--ink)}
 .status-accepted{background:var(--green-bg);color:var(--green)}
@@ -404,6 +419,14 @@ body .pg.pg-hidden{display:none !important}
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="order-id" id="statusOrderId"></span><span class="status-badge status-pending" id="statusBadge">Pending</span></div>
           <p id="statusText" style="font-weight:800;margin:10px 0 4px">Waiting for Nick to confirm…</p>
           <p class="disclaimer" id="statusNote" style="margin:0"></p>
+          <div class="chat-box" id="chatBox" style="display:none">
+            <h4 style="margin:0 0 6px;font-family:Archivo">💬 Chat with Nick</h4>
+            <p class="disclaimer" style="margin:0 0 8px">Message Nick directly about this order — no WhatsApp needed. He'll reply here.</p>
+            <div class="chat-msgs" id="chatMsgs"></div>
+            <div class="chat-typing" id="chatTyping"></div>
+            <div class="chat-input"><input id="chatInput" type="text" maxlength="500" placeholder="Message Nick…" autocomplete="off"><button class="btn btn-blue" id="chatSendBtn" type="button">Send</button></div>
+            <p class="disclaimer" id="chatNote" style="margin:8px 0 0;display:none"></p>
+          </div>
           <div id="liveTrackBox" style="display:none;margin-top:14px">
             <h4 style="margin:0 0 6px;font-family:Archivo">📍 Watch Nick on the way</h4>
             <p class="disclaimer" id="liveEta" style="margin:0 0 8px">Finding Nick's live location…</p>
@@ -1342,7 +1365,93 @@ function renderMyStatus(){
   }
   updateDropoffPhoto();
   updateLiveTracking();
+  // Live chat engages ONLY once the order is accepted — never before.
+  chatShow(chatActive());
+  if(chatActive()) startChatPolling(); else stopChatPolling();
 }
+/* ================= Live chat with Nick =================
+   One thread per order at /snackdash-chats/{orderId}/messages
+   {id, sender, text, createdAt} and typing flags at
+   /snackdash-chats/{orderId}/typing/{driver|customer}.
+   The chat engages ONLY once the order is accepted — before that the
+   panel stays hidden (see renderMyStatus). Anonymous auth: the customer
+   reads and writes ONLY their own order's chat (rules v6). */
+var CHAT_URL_BASE = "https://snackdash-1d4da-default-rtdb.firebaseio.com/snackdash-chats/";
+var CHAT_MAX = 500;
+var chatTimer = null, chatMsgs = [], chatLastKey = "", chatTypingDriverAt = 0,
+    chatTypingSentAt = 0, chatTypingClearTimer = null;
+function chatActive(){ return !!(myOrder && myOrder.status === "accepted" && myOrderId); }
+function chatTime(ts){
+  var d = new Date(+ts||0); if(isNaN(d.getTime())) return "";
+  var h = d.getHours(), m = String(d.getMinutes()).padStart(2,"0");
+  var ap = h >= 12 ? "PM" : "AM"; h = h % 12; if(h === 0) h = 12;
+  return h + ":" + m + " " + ap;
+}
+function chatShow(show){ var b = byId("chatBox"); if(b) b.style.display = show ? "block" : "none"; }
+function chatRender(){
+  var box = byId("chatMsgs"); if(!box) return;
+  var nearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 60;
+  var h = "";
+  if(!chatMsgs.length) h = '<div class="chat-empty">No messages yet — say hello, or ask Nick anything about this order.</div>';
+  chatMsgs.forEach(function(m){
+    var mine = m.sender === "customer";
+    h += '<div class="chat-msg ' + (mine ? "mine" : "theirs") + '">' + escapeHtml(m.text) + '<span class="ts">' + (mine ? "You" : "Nick") + ' · ' + chatTime(m.createdAt) + '</span></div>';
+  });
+  box.innerHTML = h;
+  var fresh = chatTypingDriverAt && (Date.now() - chatTypingDriverAt) < 8000;
+  byId("chatTyping").innerHTML = fresh ? 'Nick is typing<span class="dots"><i></i><i></i><i></i></span>' : "";
+  if(nearBottom) box.scrollTop = box.scrollHeight;
+}
+function chatGet(){
+  if(!myOrderId) return Promise.resolve(false);
+  var base = CHAT_URL_BASE + encodeURIComponent(myOrderId);
+  return Promise.all([
+    fetchAuthed(base + "/messages.json", {headers:{"Accept":"application/json"}}, 8000).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; }),
+    fetchAuthed(base + "/typing.json", {headers:{"Accept":"application/json"}}, 8000).then(function(r){ return r.ok ? r.json() : null; }).catch(function(){ return null; })
+  ]).then(function(res){
+    var msgs = res[0], typing = res[1];
+    var arr = [];
+    if(msgs && typeof msgs === "object") Object.keys(msgs).forEach(function(k){ var m = msgs[k]||{}; arr.push({ id: k, sender: m.sender||"", text: m.text||"", createdAt: m.createdAt||0 }); });
+    arr.sort(function(a,b){ return ((+a.createdAt||0) - (+b.createdAt||0)) || (String(a.id) < String(b.id) ? -1 : 1); });
+    var key = arr.map(function(m){ return m.id + ":" + m.createdAt; }).join("|");
+    if(key !== chatLastKey){ chatLastKey = key; chatMsgs = arr; chatRender(); }
+    var dt = typing && typing.driver;
+    var at = (dt && dt.typing) ? (+dt.updatedAt||0) : 0;
+    if(at !== chatTypingDriverAt){ chatTypingDriverAt = at; chatRender(); }
+    return true;
+  }).catch(function(){ return false; });
+}
+function chatPoll(){ if(chatActive()) chatGet(); }
+function startChatPolling(){ if(chatTimer) return; chatTimer = setInterval(chatPoll, 3000); chatPoll(); }
+function stopChatPolling(){ if(chatTimer){ clearInterval(chatTimer); chatTimer = null; } }
+function chatNote(t){ var n = byId("chatNote"); if(n){ n.style.display = t ? "block" : "none"; n.textContent = t || ""; } }
+function chatSetTyping(on){
+  if(!myOrderId || !authUser) return;
+  var now = Date.now();
+  if(on && chatTypingSentAt && (now - chatTypingSentAt) < 2000) return; // throttle while typing
+  chatTypingSentAt = now;
+  fetchAuthed(CHAT_URL_BASE + encodeURIComponent(myOrderId) + "/typing/customer.json", {method:"PUT", headers:{"Content-Type":"application/json"}, body: JSON.stringify({typing: !!on, updatedAt: now})}, 8000).catch(function(){});
+  if(chatTypingClearTimer){ clearTimeout(chatTypingClearTimer); chatTypingClearTimer = null; }
+  if(on) chatTypingClearTimer = setTimeout(function(){ chatSetTyping(false); }, 4000);
+}
+function chatSend(){
+  var inp = byId("chatInput"); if(!inp) return;
+  var txt = (inp.value||"").trim();
+  if(!txt || !myOrderId) return;
+  if(!authUser){ chatNote("Chat isn't available right now — please reload the page and try again."); return; }
+  if(txt.length > CHAT_MAX) txt = txt.slice(0, CHAT_MAX);
+  var mid = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  inp.value = ""; chatNote("");
+  chatSetTyping(false);
+  fetchAuthed(CHAT_URL_BASE + encodeURIComponent(myOrderId) + "/messages/" + encodeURIComponent(mid) + ".json", {method:"PUT", headers:{"Content-Type":"application/json"}, body: JSON.stringify({id: mid, sender: "customer", text: txt, createdAt: Date.now()})}, 8000)
+    .then(function(r){ if(!r.ok) throw new Error("send failed"); chatPoll(); })
+    .catch(function(){ chatNote("That message didn't send — please try again."); });
+}
+byId("chatSendBtn").addEventListener("click", function(){ chatSend(); });
+byId("chatInput").addEventListener("input", function(){ var v = byId("chatInput").value; if((v||"").trim()) chatSetTyping(true); else chatSetTyping(false); });
+byId("chatInput").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); chatSend(); } });
+byId("chatInput").addEventListener("blur", function(){ setTimeout(function(){ chatSetTyping(false); }, 800); });
+
 /* ================= Live delivery tracking (tile map) =================
    Once Nick accepts an order, the customer can watch him on a map in
    their order status: a moving driver dot, the route, a Walmart #2580 pin
@@ -2310,6 +2419,9 @@ byId("newOrderBtn").addEventListener("click", function(){
   sendingOrder = false;
   stopStatusPolling();
   teardownLiveTracking();
+  stopChatPolling();
+  chatMsgs = []; chatLastKey = ""; chatTypingDriverAt = 0;
+  chatShow(false);
   myOrderId = null;
   myOrder = null;
   proofShownFor = null;
