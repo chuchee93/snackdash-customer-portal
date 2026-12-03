@@ -1379,7 +1379,11 @@ function renderMyStatus(){
 var CHAT_URL_BASE = "https://snackdash-1d4da-default-rtdb.firebaseio.com/snackdash-chats/";
 var CHAT_MAX = 500;
 var chatTimer = null, chatMsgs = [], chatLastKey = "", chatTypingDriverAt = 0,
-    chatTypingSentAt = 0, chatTypingClearTimer = null;
+    chatTypingSentAt = 0, chatTypingClearTimer = null,
+    chatStick = true, chatPainted = false, chatDistBottom = 0;
+    // chatStick: pin to the newest message unless the user scrolled up to
+    // read history. chatDistBottom: px from the bottom, restores the exact
+    // reading spot across re-renders (innerHTML resets scrollTop to 0).
 function chatActive(){ return !!(myOrder && myOrder.status === "accepted" && myOrderId); }
 function chatTime(ts){
   var d = new Date(+ts||0); if(isNaN(d.getTime())) return "";
@@ -1387,10 +1391,27 @@ function chatTime(ts){
   var ap = h >= 12 ? "PM" : "AM"; h = h % 12; if(h === 0) h = 12;
   return h + ":" + m + " " + ap;
 }
-function chatShow(show){ var b = byId("chatBox"); if(b) b.style.display = show ? "block" : "none"; }
+function chatShow(show){
+  var b = byId("chatBox"); if(b) b.style.display = show ? "block" : "none";
+  // The panel was display:none (zero height) until now, so any earlier pin
+  // was meaningless — pin to the newest message on showing, unless the
+  // user had deliberately scrolled up to read history.
+  if(show && chatStick){
+    var box = byId("chatMsgs");
+    if(box){ box.scrollTop = box.scrollHeight; requestAnimationFrame(function(){ if(chatStick) box.scrollTop = box.scrollHeight; }); }
+  }
+}
 function chatRender(){
   var box = byId("chatMsgs"); if(!box) return;
-  var nearBottom = (box.scrollHeight - box.scrollTop - box.clientHeight) < 60;
+  /* Scroll bug (2026-12-02): replacing innerHTML resets scrollTop to 0, so
+     every render (new message, typing change) yanked the view back to the
+     TOP, and a first paint sat at the top with the newest message hidden
+     below. A first paint reads scrollTop 0, so "near bottom" is meaningless
+     there — trust the sticky flag instead (default: pinned). A user who
+     scrolled up keeps their exact spot (distance from the bottom is
+     preserved) and is never yanked to the bottom — or the top. */
+  var nearBottom = chatPainted ? (box.scrollHeight - box.scrollTop - box.clientHeight) < 60 : chatStick;
+  var distBottom = chatPainted ? (box.scrollHeight - box.scrollTop) : chatDistBottom;
   var h = "";
   if(!chatMsgs.length) h = '<div class="chat-empty">No messages yet — say hello, or ask Nick anything about this order.</div>';
   chatMsgs.forEach(function(m){
@@ -1398,9 +1419,12 @@ function chatRender(){
     h += '<div class="chat-msg ' + (mine ? "mine" : "theirs") + '">' + escapeHtml(m.text) + '<span class="ts">' + (mine ? "You" : "Nick") + ' · ' + chatTime(m.createdAt) + '</span></div>';
   });
   box.innerHTML = h;
+  chatPainted = true;
   var fresh = chatTypingDriverAt && (Date.now() - chatTypingDriverAt) < 8000;
   byId("chatTyping").innerHTML = fresh ? 'Nick is typing<span class="dots"><i></i><i></i><i></i></span>' : "";
   if(nearBottom) box.scrollTop = box.scrollHeight;
+  else box.scrollTop = Math.max(0, box.scrollHeight - distBottom);
+  chatStick = nearBottom;
 }
 function chatGet(){
   if(!myOrderId) return Promise.resolve(false);
@@ -1448,6 +1472,13 @@ function chatSend(){
     .catch(function(){ chatNote("That message didn't send — please try again."); });
 }
 byId("chatSendBtn").addEventListener("click", function(){ chatSend(); });
+// Scrolling up to read history unpins the chat (new messages must not yank
+// the reader); scrolling back to the bottom re-pins it.
+byId("chatMsgs").addEventListener("scroll", function(){
+  var box = byId("chatMsgs"); if(!box) return;
+  chatStick = (box.scrollHeight - box.scrollTop - box.clientHeight) < 60;
+  chatDistBottom = box.scrollHeight - box.scrollTop;
+});
 byId("chatInput").addEventListener("input", function(){ var v = byId("chatInput").value; if((v||"").trim()) chatSetTyping(true); else chatSetTyping(false); });
 byId("chatInput").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); chatSend(); } });
 byId("chatInput").addEventListener("blur", function(){ setTimeout(function(){ chatSetTyping(false); }, 800); });
@@ -2455,6 +2486,7 @@ byId("newOrderBtn").addEventListener("click", function(){
   teardownLiveTracking();
   stopChatPolling();
   chatMsgs = []; chatLastKey = ""; chatTypingDriverAt = 0;
+  chatStick = true; chatPainted = false; chatDistBottom = 0;
   chatShow(false);
   myOrderId = null;
   myOrder = null;
