@@ -842,6 +842,15 @@ var driverStatus = "available"; // "available" | "on_delivery" | "offline"
 var nickBusy = false; // true whenever driverStatus is not "available"
 var myOrderId = null;
 var myOrder = null;
+// Declined wipe (2026-12-02): declined = deleted = completely refunded.
+// On declined, everything about the order is wiped from the customer
+// display — details, items, chat, live map, photo, proof — and only the
+// declined notice (+ fee/total $0.00) stays. The stored order reference
+// (localStorage) is cleared; the notice itself lives in sessionStorage,
+// so it survives a refresh in the same session but is gone when the
+// browser is closed entirely (a fresh browser sees no trace at all).
+var declinedWiped = false;
+var DECLINED_FLAG = "snackdash-declined";
 var statusTimer = null;
 var sendingOrder = false;
 
@@ -1325,9 +1334,59 @@ function orderItemsHtml(order){
   return rows;
 }
 
+function isFullyRefunded(o){
+  // A live order is completely refunded when every item is refunded:
+  // the refunded total equals the items subtotal. (Refunds only happen
+  // on live orders, so a completed order — whose proof is the permanent
+  // record — is never treated as declined here.)
+  if(!o || o.status === "completed" || o.status === "declined") return false;
+  var sub = Number(o.subtotal) || 0;
+  var ref = Number(o.refundedTotal) || 0;
+  return sub > 0 && ref > 0 && ref >= sub - 0.01;
+}
+function renderDeclinedNotice(){
+  // The ONLY thing that survives a decline: the declined notice, with
+  // fee/total $0.00. No order ID, no items, no chat, no map, no photo,
+  // no proof, no pay rows — all hidden and their state torn down.
+  // The "Start a New Order" button stays: the notice invites the customer
+  // to try again, and that button is the way back.
+  var panel = byId("statusPanel"); if(panel) panel.style.display = "block";
+  var oid = byId("statusOrderId"); if(oid) oid.style.display = "none";
+  var badge = byId("statusBadge");
+  if(badge){ badge.textContent = "Declined"; badge.className = "status-badge status-declined"; }
+  var st = byId("statusText"); if(st) st.textContent = "Order declined";
+  var note = byId("statusNote");
+  if(note) note.textContent = "We're sorry — Nick isn't able to take this order right now, so it has been declined. No payment was taken and no money has moved, so there's nothing you need to do. You're welcome to try again later.";
+  var items = byId("statusItems");
+  if(items) items.innerHTML = '<div class="totals"><div><span>Service fee / Delivery</span><span>$0.00</span></div><div class="grand"><span>Total</span><span>$0.00</span></div></div>';
+  var cb = byId("chatBox"); if(cb) cb.style.display = "none";
+  var lb = byId("liveTrackBox"); if(lb) lb.style.display = "none";
+  var pb = byId("dropoffPhotoBox"); if(pb) pb.style.display = "none";
+  var pi = byId("dropoffPhotoImg"); if(pi) pi.removeAttribute("src");
+  var pr = byId("proofBox"); if(pr) pr.style.display = "none";
+  var pri = byId("proofItems"); if(pri) pri.innerHTML = "";
+  var pr2 = byId("statusPayRow"); if(pr2) pr2.style.display = "none";
+  var pr3 = byId("statusPaidRow"); if(pr3) pr3.style.display = "none";
+}
+function showDeclinedWiped(){
+  // Declined = deleted = completely refunded. Wipe the order from the
+  // customer side and leave only the declined notice.
+  declinedWiped = true;
+  stopStatusPolling(); stopChatPolling(); teardownLiveTracking();
+  chatMsgs = []; chatLastKey = ""; chatTypingDriverAt = 0;
+  var cm = byId("chatMsgs"); if(cm) cm.innerHTML = "";
+  proofShownFor = null;
+  try{ localStorage.removeItem("snackdash-my-order"); }catch(e){}
+  try{ sessionStorage.setItem(DECLINED_FLAG, "1"); }catch(e){}
+  myOrderId = null;
+  myOrder = {status:"declined", fee:0, total:0, items:[], subtotal:0, tip:0};
+  renderDeclinedNotice();
+}
 function renderMyStatus(){
+  if(declinedWiped){ renderDeclinedNotice(); return; }
   if(!myOrderId) return;
   byId("statusPanel").style.display = "block";
+  var oidEl = byId("statusOrderId"); if(oidEl) oidEl.style.display = "";
   byId("statusOrderId").textContent = "Order " + myOrderId;
   var info = statusInfo(myOrder);
   if(info){
@@ -2437,10 +2496,13 @@ function pollMyOrder(){
   // read here, so the status poll stays a single small read.
   orderGet(myOrderId).then(function(o){
     if(o){
+      // Declined (by record, or by a complete refund) = the order is wiped
+      // from the customer side; only the declined notice stays.
+      if(o.status === "declined" || isFullyRefunded(o)){ showDeclinedWiped(); return; }
       myOrder = o;
       renderMyStatus();
       if(o.status === "completed" && !proofShownFor){ proofShownFor = myOrderId; historyGet(myOrderId).then(function(h){ if(h) showProof(h); }); }
-      if(o.status === "declined" || o.status === "completed") stopStatusPolling();
+      if(o.status === "completed") stopStatusPolling();
     } else {
       handleOrderGone();
     }
@@ -2463,18 +2525,25 @@ function handleOrderGone(){
       showProof(h);
       stopStatusPolling();
     } else {
-      // Declined: nothing was charged, so the fee and the total read $0.00.
-      if(myOrder){ myOrder.status = "declined"; myOrder.fee = 0; myOrder.total = 0; }
-      else { myOrder = {status: "declined", fee: 0, total: 0}; }
-      renderMyStatus();
-      stopStatusPolling();
+      // Declined: nothing was charged, so the fee and the total read $0.00 —
+      // and the order is wiped from the customer side; only the declined
+      // notice stays.
+      showDeclinedWiped();
     }
   });
 }
 function restoreMyOrder(){
   var saved = null;
   try{ saved = localStorage.getItem("snackdash-my-order"); }catch(e){}
-  if(!saved) return;
+  if(!saved){
+    // No live order — but a decline in this same browser session keeps
+    // its notice until the browser is closed entirely (sessionStorage).
+    // A fresh browser has no flag and sees no trace of the order.
+    var wasDeclined = false;
+    try{ wasDeclined = !!sessionStorage.getItem(DECLINED_FLAG); }catch(e){}
+    if(wasDeclined){ declinedWiped = true; renderDeclinedNotice(); }
+    return;
+  }
   myOrderId = saved;
   byId("statusPanel").style.display = "block";
   byId("statusOrderId").textContent = "Order " + saved;
@@ -2546,6 +2615,8 @@ byId("waBtn").addEventListener("click", async function(e){
   myOrderId = orderId;
   myOrder = order;
   try{ localStorage.setItem("snackdash-my-order", orderId); }catch(err){}
+  try{ sessionStorage.removeItem(DECLINED_FLAG); }catch(e){}
+  declinedWiped = false;
   sendingOrder = true;
   byId("waBtn").style.pointerEvents = "none";
   byId("waBtn").style.opacity = ".6";
@@ -2576,6 +2647,8 @@ byId("newOrderBtn").addEventListener("click", function(){
   myOrder = null;
   proofShownFor = null;
   try{ localStorage.removeItem("snackdash-my-order"); }catch(e){}
+  try{ sessionStorage.removeItem(DECLINED_FLAG); }catch(e){}
+  declinedWiped = false;
   byId("statusPanel").style.display = "none";
   cart = {};
   update();
