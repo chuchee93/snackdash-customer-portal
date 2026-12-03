@@ -56,8 +56,8 @@ img{max-width:100%;display:block}
 .btn-white{background:#fff;color:var(--blue-deep)}
 .btn-blue{background:var(--blue);color:#fff}
 .btn-outline{background:transparent;color:var(--ink);border:2px solid var(--line)}
-.btn-wa{background:#25d366;color:#06281a;box-shadow:0 8px 20px rgba(37,211,102,.32)}
-.btn-wa:hover{background:#1fb857}
+.btn-req{background:#25d366;color:#06281a;box-shadow:0 8px 20px rgba(37,211,102,.32)}
+.btn-req:hover{background:#1fb857}
 .btn-venmo{background:#008cff;color:#fff;box-shadow:0 8px 20px rgba(0,140,255,.30)}
 .btn-venmo:hover{background:#0073d6}
 
@@ -151,6 +151,9 @@ footer{padding:26px 0 90px;color:var(--muted);font-weight:600}
   .grid{grid-template-columns:1fr 1fr}
   .toolbar{top:60px}
   .mobile-bar{display:flex}
+  /* Mobile: the floating pill is the way into checkout — the header Cart
+     button is hidden (desktop keeps it; desktop never gets the pill). */
+  .cart-icon-btn{display:none}
 }
 @media(max-width:520px){ .grid{grid-template-columns:1fr} .hero{padding-top:20px} }
 .qty-label{font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
@@ -186,7 +189,7 @@ footer{padding:26px 0 90px;color:var(--muted);font-weight:600}
 /* live delivery tracking */
 .live-map{height:min(62vh,540px);min-height:420px;border-radius:12px;overflow:hidden;border:2px solid var(--line)}
 .driver-dot{width:20px;height:20px;border-radius:50%;background:#0071ce;border:3px solid #fff;box-shadow:0 0 0 4px rgba(0,113,206,.35),0 2px 8px rgba(0,0,0,.35)}
-.live-map{position:relative;background:#292929;touch-action:none;-webkit-user-select:none;user-select:none}
+.live-map{position:relative;background:#292929;touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .live-tiles{position:absolute;inset:0;overflow:visible;z-index:0;transform-origin:50% 50%}
 .live-tiles img{position:absolute;width:256px;height:256px;pointer-events:none;user-select:none;-webkit-user-select:none}
 .live-overlay{position:absolute;inset:0;pointer-events:none;z-index:10}
@@ -196,7 +199,6 @@ footer{padding:26px 0 90px;color:var(--muted);font-weight:600}
 .live-pin-cust{background:#0a7a42}
 .driver-dot{position:absolute;z-index:20}
 .driver-arrow{position:absolute;left:50%;top:-13px;width:0;height:0;margin-left:-6px;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:11px solid #0071ce;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
-.live-recenter{position:absolute;right:10px;bottom:10px;z-index:30;background:rgba(20,20,20,.88);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:8px;padding:7px 11px;font-weight:800;font-size:14px;cursor:pointer}
 .order-id{font-family:"Archivo";font-weight:900;font-size:18px;letter-spacing:.03em}
 .lookup-row{display:flex;gap:8px;flex-wrap:wrap}
 .lookup-row input{flex:1 1 200px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:11px 12px;font-weight:700;text-transform:uppercase}
@@ -280,14 +282,13 @@ body .pg.pg-hidden{display:none !important}
   <section id="how" class="pg pg-how">
     <button class="back-btn" data-nav="home">← Back to Home</button>
     <div class="sec-head"><div><h2>How it works</h2><p>Simple from start to finish — you order, Nick confirms, then you pay and he delivers.</p></div></div>
-    <div style="background:#eaf2ff;border:2px solid var(--blue);border-radius:14px;padding:14px 16px;margin-bottom:16px;font-weight:700;color:#10243e">What you'll need: a WhatsApp account to chat with Nick, and a way to pay — a Venmo account, or Apple Pay if you have an Apple device.</div>
+    <div style="background:#eaf2ff;border:2px solid var(--blue);border-radius:14px;padding:14px 16px;margin-bottom:16px;font-weight:700;color:#10243e">What you'll need: a phone number so Nick can reach you about your order, and a way to pay — a Venmo account, or Apple Pay if you have an Apple device.</div>
     <div class="steps" style="grid-template-columns:repeat(2,1fr)">
       <div class="step"><div class="step-num">1</div><h3>Browse and add to cart</h3><p>Pick a category at the top — Snacks, Candy, or Drinks. On each item, use the quantity selector and tap <strong>Add</strong> to put it in your cart.</p></div>
-      <div class="step"><div class="step-num">2</div><h3>Open the cart to check out</h3><p>Tap the cart icon at the top right. Review your order, add your name and delivery address, and add an optional tip.</p></div>
+      <div class="step"><div class="step-num">2</div><h3>Open the cart to check out</h3><p>Tap the cart icon at the top right — on your phone, tap the cart bar at the bottom of the screen. Review your order, add your name, phone number, and delivery address, and add an optional tip.</p></div>
       <div class="step"><div class="step-num">3</div><h3>Tap Request Order</h3><p>On the checkout page, tap <strong>Request Order</strong>. Your order is saved with its own order ID — you don't pay anything yet.</p></div>
-      <div class="step"><div class="step-num">4</div><h3>Your order goes to Nick on WhatsApp</h3><p>WhatsApp opens to start communication with Nick, with your order summary and order ID already filled in — just hit send. All messages and the drop-off photo stay private between you and Nick on WhatsApp.</p></div>
-      <div class="step"><div class="step-num">5</div><h3>Nick accepts or declines</h3><p>Your checkout page shows your order's live status while you wait. If Nick declines, a notice shows here and no payment is ever taken — there's nothing you need to do.</p></div>
-      <div class="step"><div class="step-num">6</div><h3>If accepted, Pay Now unlocks</h3><p>Once Nick accepts, <strong>Pay Now</strong> unlocks on your checkout page: two buttons — <strong>Check out with Venmo</strong> or <strong>Check out with Apple Pay</strong> — with your exact total, tip included, already filled in. You'll need a Venmo account, or Apple Pay on an Apple device. Once you've paid, Nick shops your items and delivers them.</p></div>
+      <div class="step"><div class="step-num">4</div><h3>Nick accepts or declines</h3><p>Your checkout page shows your order's live status while you wait. If Nick declines, a notice shows here and no payment is ever taken — there's nothing you need to do.</p></div>
+      <div class="step"><div class="step-num">5</div><h3>If accepted, Pay Now unlocks</h3><p>Once Nick accepts, <strong>Pay Now</strong> unlocks on your checkout page: two buttons — <strong>Check out with Venmo</strong> or <strong>Check out with Apple Pay</strong> — with your exact total, tip included, already filled in. You'll need a Venmo account, or Apple Pay on an Apple device. Once you've paid, Nick shops your items and delivers them.</p></div>
     </div>
     <div class="fees" style="margin-top:16px">
       <div class="fee-card">
@@ -295,7 +296,7 @@ body .pg.pg-hidden{display:none !important}
         <ul>
           <li><strong>Walmart Supercenter #2580</strong> — 1415 Sunset Ave, Clinton, NC 28328.</li>
           <li>Open daily 6 AM – 11 PM. Every order is shopped at this store only.</li>
-          <li>If something is out of stock, Nick messages you on WhatsApp before substituting or removing it.</li>
+          <li>If something is out of stock, Nick messages you in the chat here before substituting or removing it.</li>
         </ul>
       </div>
       <div class="fee-card">
@@ -383,12 +384,13 @@ body .pg.pg-hidden{display:none !important}
     <div class="page-top-row">
       <button class="back-btn" data-nav="home">← Continue Shopping</button>
     </div>
-    <div class="sec-head"><div><h2>Cart &amp; checkout</h2><p>Review your items, add your details and an optional tip, then tap <strong>Request Order</strong> — WhatsApp opens to start communication with Nick, with your order ready to send. You only pay after Nick accepts your order, and payment is by Venmo or Apple Pay.</p></div></div>
+    <div class="sec-head"><div><h2>Cart &amp; checkout</h2><p>Review your items, add your details and an optional tip, then tap <strong>Request Order</strong>. You only pay after Nick accepts your order, and payment is by Venmo or Apple Pay.</p></div></div>
     <div class="checkout">
       <div class="panel">
         <h3>Delivery details</h3>
         <div class="field"><label for="custName">Your name</label><input id="custName" autocomplete="name" placeholder="e.g. Alex Johnson"></div>
         <div class="field"><label for="custAddr">Delivery address</label><textarea id="custAddr" rows="2" placeholder="123 Front Street, Clinton, NC"></textarea></div>
+        <div class="field"><label for="custPhone">Phone number</label><input id="custPhone" type="tel" autocomplete="tel" placeholder="e.g. 910-555-0123"></div>
         <div class="field"><label for="custNotes">Notes (optional)</label><input id="custNotes" placeholder="Gate code, leave at door, substitute if out of stock…"></div>
 
         <div class="field"><label>Tip for Nick (optional)</label>
@@ -407,21 +409,22 @@ body .pg.pg-hidden{display:none !important}
         </div>
 
         <div class="cta-row">
-          <a class="btn btn-wa" id="waBtn" target="_blank" rel="noopener">Request Order via WhatsApp</a>
+          <button class="btn btn-req" id="reqBtn" type="button">Request Order</button>
           <button class="btn btn-blue" id="copyBtn">Copy Order Summary</button>
           <button class="btn btn-outline" id="clearBtn">Clear Order</button>
         </div>
         <div class="submit-error" id="submitError" role="alert"></div>
-        <p class="disclaimer" style="margin-top:12px">Tap <strong>Request Order</strong> and your order is saved, then WhatsApp opens to start communication with Nick, with your order summary and order ID already filled in — just hit send. <strong>You don't pay yet.</strong> Once Nick accepts your order, Pay Now appears in your order status below with two buttons — Venmo, or Apple Pay (which opens Messages to Nick) — with your exact total (items + service fee / delivery + tip) already filled in. If Nick declines, you'll see a notice here and no payment is taken.</p>
+        <p class="disclaimer" style="margin-top:12px">Tap <strong>Request Order</strong> and your order is saved. <strong>You don't pay yet.</strong> Once Nick accepts your order, Pay Now appears in your order status below with two buttons — Venmo, or Apple Pay (which opens Messages to Nick) — with your exact total (items + service fee / delivery + tip) already filled in. If Nick declines, you'll see a notice here and no payment is taken.</p>
 
         <div class="status-panel" id="statusPanel" style="display:none">
           <h4 style="margin:0 0 6px;font-family:Archivo">Your order status</h4>
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="order-id" id="statusOrderId"></span><span class="status-badge status-pending" id="statusBadge">Pending</span></div>
           <p id="statusText" style="font-weight:800;margin:10px 0 4px">Waiting for Nick to confirm…</p>
           <p class="disclaimer" id="statusNote" style="margin:0"></p>
+          <p class="disclaimer" id="statusContact" style="margin:6px 0 0;display:none"></p>
           <div class="chat-box" id="chatBox" style="display:none">
             <h4 style="margin:0 0 6px;font-family:Archivo">💬 Chat with Nick</h4>
-            <p class="disclaimer" style="margin:0 0 8px">Message Nick directly about this order — no WhatsApp needed. He'll reply here.</p>
+            <p class="disclaimer" style="margin:0 0 8px">Message Nick directly about this order. He'll reply here.</p>
             <div class="chat-msgs" id="chatMsgs"></div>
             <div class="chat-typing" id="chatTyping"></div>
             <div class="chat-input"><input id="chatInput" type="text" maxlength="500" placeholder="Message Nick…" autocomplete="off"><button class="btn btn-blue" id="chatSendBtn" type="button">Send</button></div>
@@ -467,10 +470,11 @@ body .pg.pg-hidden{display:none !important}
         <div id="cartLines" class="cart-lines"><p class="disclaimer">Your order is empty. Pick a category at the top and tap <strong>Add</strong> on any snack, candy, or drink.</p></div>
         <div class="totals">
           <div><span>Items subtotal</span><span id="tSub">$0.00</span></div>
-          <div><span>Service fee / Delivery</span><span id="tFee">$0.00</span></div>
+          <div><span>Service fee / Delivery <span id="tFeeMiles" style="font-weight:400;color:var(--muted)"></span></span><span id="tFee">$0.00</span></div>
           <div><span>Tip</span><span id="tTip">$0.00</span></div>
           <div class="grand"><span>Total to pay</span><span id="tTotal">$0.00</span></div>
         </div>
+        <p class="disclaimer" id="feeNote" style="margin:8px 0 0;display:none"></p>
       </div>
     </div>
   </section>
@@ -797,7 +801,7 @@ function fetchAuthed(url, opts, ms){
     });
 }
 /* --- Driver contact number (never hardcoded in this public file) ---
-   The WhatsApp / Apple Pay links need Nick's number, but the digits must not
+   The Apple Pay button needs Nick's number, but the digits must not
    sit in this public repo — automated bots scan public repos for digit
    patterns. The number lives in Firebase at /snackdash-config/contactNumber
    as a BASE64-ENCODED string (never plain digits — not in the repo, not in
@@ -805,17 +809,17 @@ function fetchAuthed(url, opts, ms){
    load, after anonymous sign-in, via the same authed fetch as everything
    else, then decoded here with atob() and validated as 10–15 digits before
    use. A determined human can reverse a base64 decode, so this defeats
-   automated harvesting, not a person deliberately looking — the full fix is
-   the in-portal chat (no number needed at all). The RTDB rules must allow
+   automated harvesting, not a person deliberately looking. The RTDB rules
+   must allow
    anonymous reads of that ONE value (see firebase-rules-v5 draft); the rest
    of /snackdash-config stays locked. If the fetch or decode fails, the
-   order/payment buttons stay disabled with a short note — the page NEVER
-   falls back to a hardcoded number. */
+   Apple Pay button stays disabled with a short note — the page NEVER
+   falls back to a hardcoded number. (Request Order no longer needs the
+   number at all.) */
 var CONTACT_URL = "https://snackdash-1d4da-default-rtdb.firebaseio.com/snackdash-config/contactNumber.json";
 var contactNumber = null;  // digits with country code once fetched
 var contactFailed = false; // true once the fetch has failed for good
 var contactReady = null;
-function waLinkBase(){ return contactNumber ? ("https://wa.me/" + contactNumber) : null; }
 function smsLink(body){ return contactNumber ? ("sms:+" + contactNumber + "?&body=" + encodeURIComponent(body)) : null; }
 function fetchContactNumber(){
   if(contactReady) return contactReady;
@@ -853,6 +857,10 @@ var declinedWiped = false;
 var DECLINED_FLAG = "snackdash-declined";
 var statusTimer = null;
 var sendingOrder = false;
+// Auto delivery fee state: idle | checking | ready | toofar | unplaceable | error.
+// Set from the address (Walmart -> delivery pin, Mapbox) before the
+// customer pays; Request Order stays locked until it is "ready".
+var feeState = {status:"idle", miles:null, fee:null, forAddr:""};
 
 function money(n){ return "$" + n.toFixed(2); }
 function byId(id){ return document.getElementById(id); }
@@ -918,11 +926,13 @@ function calc(){
     var p = PRODUCTS.filter(function(x){return x.id===id;})[0]; if(!p || p.oos) return;
     sub += p.price*cart[id]; count += cart[id]; lines.push({p:p, qty:cart[id]});
   });
-  // No auto fee at checkout any more — Nick sets the delivery fee himself
-  // from the address (one-way miles from his Maps route) in the Driver Portal.
+  // Auto delivery fee: measured Walmart -> delivery pin (see the fee engine
+  // below) — set before the customer pays, saved on the order as feeType
+  // "auto". The formula is never shown; only miles + fee amount.
+  var fee = (feeState.status === "ready") ? feeState.fee : 0;
   var custom = parseFloat(byId("tipCustom").value);
   var tip = (sub===0) ? 0 : ((!isNaN(custom) && byId("tipCustom").value!=="") ? custom : tipAmount);
-  return {sub:sub, count:count, lines:lines, fee:0, tip:tip, total:sub+tip, over:false};
+  return {sub:sub, count:count, lines:lines, fee:fee, miles:(feeState.status === "ready" ? feeState.miles : null), tip:tip, total:sub+fee+tip, over:(feeState.status === "toofar")};
 }
 
 function update(){
@@ -932,19 +942,50 @@ function update(){
   byId("mobileCount").textContent = c.count + (c.count===1?" item":" items");
   byId("mobileTotal").textContent = money(c.total);
   byId("tSub").textContent = money(c.sub);
-  byId("tFee").textContent = "Set by Nick";
+  var tFeeEl = byId("tFee"), tFeeMilesEl = byId("tFeeMiles"), feeNoteEl = byId("feeNote");
+  if(feeState.status === "ready"){
+    tFeeEl.textContent = money(c.fee);
+    if(tFeeMilesEl) tFeeMilesEl.textContent = "(" + feeState.miles.toFixed(1) + " mi)";
+    if(feeNoteEl) feeNoteEl.style.display = "none";
+  } else if(feeState.status === "checking"){
+    tFeeEl.textContent = "Checking…";
+    if(tFeeMilesEl) tFeeMilesEl.textContent = "";
+    if(feeNoteEl){ feeNoteEl.style.display = "block"; feeNoteEl.textContent = "Checking the delivery fee for your address…"; }
+  } else if(feeState.status === "toofar"){
+    tFeeEl.textContent = "No delivery";
+    if(tFeeMilesEl) tFeeMilesEl.textContent = feeState.miles ? "(" + feeState.miles.toFixed(1) + " mi)" : "(over 30 mi)";
+    if(feeNoteEl){ feeNoteEl.style.display = "block"; feeNoteEl.textContent = "Sorry — that's over 30 miles from Walmart, so delivery isn't available to this address."; }
+  } else if(feeState.status === "unplaceable"){
+    tFeeEl.textContent = "—";
+    if(tFeeMilesEl) tFeeMilesEl.textContent = "";
+    if(feeNoteEl){ feeNoteEl.style.display = "block"; feeNoteEl.textContent = "We couldn't find that exact address — check the house number and street, then try again."; }
+  } else if(feeState.status === "error"){
+    tFeeEl.textContent = "—";
+    if(tFeeMilesEl) tFeeMilesEl.textContent = "";
+    if(feeNoteEl){ feeNoteEl.style.display = "block"; feeNoteEl.textContent = "Couldn't check the delivery fee right now — please try again in a moment."; }
+  } else {
+    tFeeEl.textContent = "—";
+    if(tFeeMilesEl) tFeeMilesEl.textContent = "";
+    if(feeNoteEl){ feeNoteEl.style.display = "block"; feeNoteEl.textContent = "Enter your delivery address to see the delivery fee."; }
+  }
   byId("tTip").textContent = money(c.tip);
   byId("tTotal").textContent = money(c.total);
-  byId("payHint").textContent = "Payment is by Venmo or Apple Pay, and only after Nick accepts your order. Nick sets the delivery fee from your address — the Pay Now buttons appear in your order status below with your exact total already filled in.";
-  var waBtn = byId("waBtn");
-  if(waBtn){
-    if(!contactNumber){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".6"; waBtn.style.pointerEvents = "none"; waBtn.textContent = contactFailed ? "Ordering unavailable right now — please reload the page." : "Request Order via WhatsApp"; }
-    else if(sendingOrder){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".6"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Sending your order…"; }
-    else if(driverStatus === "on_delivery"){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Unavailable — Nick Is On a Delivery"; }
-    else if(driverStatus === "offline"){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "Unavailable — Nick Is Offline"; }
-    else if(isBlocked){ waBtn.removeAttribute("href"); waBtn.style.opacity = ".45"; waBtn.style.pointerEvents = "none"; waBtn.textContent = "This service is unavailable to you right now."; }
-    else if(!c.lines.length){ waBtn.setAttribute("href", waLinkBase()); waBtn.style.opacity = ".6"; waBtn.style.pointerEvents = "auto"; waBtn.textContent = "Request Order via WhatsApp"; }
-    else { waBtn.setAttribute("href", waLinkBase()); waBtn.style.opacity = "1"; waBtn.style.pointerEvents = "auto"; waBtn.textContent = "Request Order via WhatsApp"; }
+  byId("payHint").textContent = "Payment is by Venmo or Apple Pay, and only after Nick accepts your order. Your delivery fee is calculated automatically from your address. The Pay Now buttons appear in your order status below with your exact total already filled in.";
+  var reqBtn = byId("reqBtn");
+  if(reqBtn){
+    var phoneOk = normPhone(byId("custPhone").value).length >= 10;
+    if(sendingOrder){ reqBtn.disabled = true; reqBtn.style.opacity = ".6"; reqBtn.textContent = "Sending your order…"; }
+    else if(driverStatus === "on_delivery"){ reqBtn.disabled = true; reqBtn.style.opacity = ".45"; reqBtn.textContent = "Unavailable — Nick Is On a Delivery"; }
+    else if(driverStatus === "offline"){ reqBtn.disabled = true; reqBtn.style.opacity = ".45"; reqBtn.textContent = "Unavailable — Nick Is Offline"; }
+    else if(isBlocked){ reqBtn.disabled = true; reqBtn.style.opacity = ".45"; reqBtn.textContent = "This service is unavailable to you right now."; }
+    else if(!c.lines.length){ reqBtn.disabled = true; reqBtn.style.opacity = ".6"; reqBtn.textContent = "Request Order"; }
+    else if(feeState.status === "checking"){ reqBtn.disabled = true; reqBtn.style.opacity = ".6"; reqBtn.textContent = "Checking delivery fee…"; }
+    else if(feeState.status === "toofar"){ reqBtn.disabled = true; reqBtn.style.opacity = ".6"; reqBtn.textContent = "No delivery to this address"; }
+    else if(feeState.status === "unplaceable"){ reqBtn.disabled = true; reqBtn.style.opacity = ".6"; reqBtn.textContent = "Enter a valid delivery address"; }
+    else if(feeState.status === "error"){ reqBtn.disabled = true; reqBtn.style.opacity = ".6"; reqBtn.textContent = "Delivery fee unavailable — try again"; }
+    else if(feeState.status !== "ready"){ reqBtn.disabled = true; reqBtn.style.opacity = ".6"; reqBtn.textContent = "Request Order"; }
+    else if(!phoneOk){ reqBtn.disabled = true; reqBtn.style.opacity = ".6"; reqBtn.textContent = "Add your phone number"; }
+    else { reqBtn.disabled = false; reqBtn.style.opacity = "1"; reqBtn.textContent = "Request Order"; }
   }
   /* Venmo stays hidden until Nick accepts this customer's order — see renderMyStatus(). */
   var cl = byId("cartLines");
@@ -965,6 +1006,7 @@ function buildSummary(orderIdForSummary){
   var oid = orderIdForSummary || myOrderId;
   if(oid) out.push("Order ID: " + oid);
   out.push("Name: " + (byId("custName").value||"—"));
+  out.push("Phone: " + (byId("custPhone").value||"—"));
   out.push("Deliver to: " + (byId("custAddr").value||"—"));
   if(byId("custNotes").value) out.push("Notes: " + byId("custNotes").value);
   out.push("");
@@ -972,10 +1014,10 @@ function buildSummary(orderIdForSummary){
   sorted.forEach(function(l){ out.push("- "+(l.p.aisle ? "Aisle "+l.p.aisle : "Aisle unconfirmed")+": "+l.p.name+" ("+l.p.size+") x"+l.qty+" — "+money(l.p.price*l.qty)); });
   out.push("");
   out.push("Items subtotal: " + money(c.sub));
-  out.push("Service fee / Delivery: set by Nick from your address");
+  out.push("Service fee / Delivery: " + money(c.fee) + (c.miles ? " (" + c.miles.toFixed(1) + " miles from Walmart)" : ""));
   out.push("Tip: " + money(c.tip));
   out.push("Payment method: Venmo or Apple Pay (paid after Nick accepts)");
-  out.push("TOTAL TO PAY (before delivery fee): " + money(c.total));
+  out.push("TOTAL TO PAY: " + money(c.total));
   return out.join("\n");
 }
 
@@ -1034,11 +1076,12 @@ function drivingMiles(fromLat, fromLon){
 }
 byId("tipSeg").querySelectorAll("button").forEach(function(b){ b.addEventListener("click", function(){ byId("tipSeg").querySelectorAll("button").forEach(function(x){x.classList.remove("active");}); b.classList.add("active"); tipAmount=parseFloat(b.getAttribute("data-tip")); byId("tipCustom").value=""; update(); }); });
 byId("tipCustom").addEventListener("input", update);
-["custName","custAddr","custNotes"].forEach(function(id){ var el=byId(id); if(el) el.addEventListener("input", update); });
+["custName","custPhone","custAddr","custNotes"].forEach(function(id){ var el=byId(id); if(el) el.addEventListener("input", update); });
 var blTimer = null;
 function scheduleBlockedCheck(){ if(blTimer) clearTimeout(blTimer); blTimer = setTimeout(function(){ checkBlocked().then(function(){ update(); }); }, 500); }
-byId("custAddr").addEventListener("input", function(){ isBlocked = false; scheduleBlockedCheck(); });
-byId("custAddr").addEventListener("blur", function(){ if(blTimer) clearTimeout(blTimer); checkBlocked().then(function(){ update(); }); });
+byId("custAddr").addEventListener("input", function(){ isBlocked = false; scheduleBlockedCheck(); invalidateFee(); scheduleFeeCheck(); });
+byId("custAddr").addEventListener("blur", function(){ if(blTimer) clearTimeout(blTimer); checkBlocked().then(function(){ update(); }); scheduleFeeCheck(); });
+byId("custAddr").addEventListener("change", function(){ scheduleFeeCheck(); });
 /* ================= SnackDash order system =================
    Shared store: Firebase Realtime Database, shared with the Driver Portal.
    The customer page reads and writes ONLY its own order (plus the driver
@@ -1049,9 +1092,9 @@ byId("custAddr").addEventListener("blur", function(){ if(blTimer) clearTimeout(b
    sync by the Driver Portal (true only when available) and is used here
    only as a fallback when the status field is not set yet. The status is
    polled every 5s so a change Nick makes shows up here within seconds.
-   Customer details (name, delivery address) are saved WITH the
-   order so the Driver Portal shows them automatically for Nick's records —
-   he no longer has to copy them from WhatsApp by hand. */
+   Customer details (name, phone number, delivery address) are saved WITH
+   the order so the Driver Portal shows them automatically for Nick's
+   records. */
 var orderUrl = function(orderId){ return STORE_URL.replace("/snackdash-state.json", "/snackdash-state/orders/" + encodeURIComponent(orderId) + ".json"); };
 var AVAIL_URL = STORE_URL.replace("/snackdash-state.json", "/snackdash-state/availability.json");
 var STATUS_URL = STORE_URL.replace("/snackdash-state.json", "/snackdash-state/status.json");
@@ -1256,8 +1299,8 @@ function fetchBlacklist(){
 }
 function checkBlocked(){
   // Runs when the address changes. Blocks if the normalized address matches a
-  // blacklisted address. (Name+phone blocking is gone — customers no longer
-  // supply a phone number.)
+  // blacklisted address. (Blacklist is address-only — the phone number is
+  // never used for blocking.)
   var addr = (byId("custAddr").value || "").trim();
   if(!addr){ isBlocked = false; return Promise.resolve(false); }
   var jobs = [fetchBlacklist()];
@@ -1315,7 +1358,7 @@ function statusInfo(order){
   }
   if(order.status === "declined") return {badge:"Declined", cls:"status-declined", text:"Order declined", note:"We're sorry — Nick isn't able to take this order right now, so it has been declined. No payment was taken and no money has moved, so there's nothing you need to do. You're welcome to try again later."};
   if(order.status === "completed") return {badge:"Completed", cls:"status-completed", text:"Order completed", note:"Your order has been delivered. Thanks for ordering with SnackDash!"};
-  return {badge:"Pending", cls:"status-pending", text:"Waiting for Nick to confirm…", note:"Your order was sent to Nick on WhatsApp. This page checks for his reply automatically — as soon as he accepts, Pay Now unlocks here with the Venmo and Apple Pay buttons so you can pay."};
+  return {badge:"Pending", cls:"status-pending", text:"Waiting for Nick to confirm…", note:"Your order was sent to Nick. This page checks for his reply automatically — as soon as he accepts, Pay Now unlocks here with the Venmo and Apple Pay buttons so you can pay."};
 }
 function orderItemsHtml(order){
   if(!order || !order.items) return "";
@@ -1367,6 +1410,7 @@ function renderDeclinedNotice(){
   var pri = byId("proofItems"); if(pri) pri.innerHTML = "";
   var pr2 = byId("statusPayRow"); if(pr2) pr2.style.display = "none";
   var pr3 = byId("statusPaidRow"); if(pr3) pr3.style.display = "none";
+  var sc = byId("statusContact"); if(sc) sc.style.display = "none";
 }
 function showDeclinedWiped(){
   // Declined = deleted = completely refunded. Wipe the order from the
@@ -1397,6 +1441,15 @@ function renderMyStatus(){
     byId("statusNote").textContent = info.note;
   }
   byId("statusItems").innerHTML = myOrder ? orderItemsHtml(myOrder) : "";
+  var sc2 = byId("statusContact");
+  if(sc2){
+    if(myOrder && (myOrder.custAddr || myOrder.custPhone)){
+      sc2.style.display = "block";
+      sc2.textContent = "Deliver to: " + (myOrder.custAddr || "—") + (myOrder.custPhone ? " · Phone: " + myOrder.custPhone : "");
+    } else {
+      sc2.style.display = "none";
+    }
+  }
   var payRow = byId("statusPayRow");
   var paidRow = byId("statusPaidRow");
   var paid = !!(myOrder && myOrder.paymentConfirmed);
@@ -1552,15 +1605,12 @@ byId("chatInput").addEventListener("blur", function(){ setTimeout(function(){ ch
    feels live.
    - The map is a grid of plain dark Mapbox raster tiles (dark-v11) —
      little square pictures stitched together, no WebGL — so it paints
-     on any phone. Tiles load once per area and are cached; panning,
-     zooming and rotating just move the camera over the tiles, and
-     sharper tiles stream in as you zoom. The map always fills its box:
-     the tile range is computed from the rotated view plus an overscan
-     margin, so rotating never shows black corners, zooming out shows
-     more map (never a shrinking diamond), and zooming in fetches
-     sharper tiles (never a blurry blow-up). The zoom level changes
-     only when the customer pinches or taps Recenter — never by itself
-     (after the one initial fit to the route, as before).
+     on any phone. Tiles load once per area and are cached. The map is
+     STATIC for the customer: no pinch, drag, wheel zoom or Recenter —
+     the view auto-fits the whole trip (Walmart -> delivery address)
+     and stays fitted, so the customer just watches the dot travel the
+     blue path. The camera only ever moves when the route changes (a
+     new leg) or the map gains a size.
    - The driver position comes from the Driver Portal, which writes it to
      the customer's OWN order at /snackdash-state/orders/<id>/driverLocation
      as {lat, lng, updatedAt} while Nick is out delivering. This page reads
@@ -1688,7 +1738,141 @@ function fetchRoute(from, to){
   }).catch(function(){ return null; });
 }
 
-/* ---- Tile map: Web Mercator helpers (256px tiles, driver parity) ---- */
+/* ---- Automatic delivery fee (Mapbox) ----
+   At the start of an order request, right before the customer pays, the
+   page routes Walmart #2580 (the starting point) to the delivery pin,
+   gathers the driving miles, and sets the fee from them. The PIN is the
+   delivery point: the fee is measured Walmart -> wherever the pin sits.
+   If Nick has already moved the pin for this address, the Driver Portal
+   re-measures against his placed pin when he accepts (this page cannot
+   read the stored pin overrides — they are driver-only under the rules).
+   Formula (never shown to customers — only miles + fee amount):
+   $3 flat up to 3 miles, then $3 + $0.75 for every mile past 3, up to
+   30 miles ($23.25 at 30 mi). Over 30 miles = no delivery.
+   NO GUESSING: Mapbox geocoding only, and only an address-level match
+   counts — no town-centre or street-only fallback. If Mapbox cannot
+   place a usable pin, no fee shows and Request Order stays locked. */
+var feeTimer = null;
+var feeSeq = 0;
+function feeForMiles(m){
+  if(!(m > 0)) return null;
+  if(m <= 3) return 3;
+  if(m <= 30) return Math.round((3 + 0.75 * (m - 3)) * 100) / 100;
+  return null;
+}
+// Address-level geocode only, with three guards against a wrong pin:
+// (1) place_type must include "address"; (2) the match must carry a house
+// number (place_name starts with digits — a bare street name is not a
+// house) and decent relevance (>= 0.7 kills fuzzy garbage); (3) the town
+// in the match must be the town the customer typed (Clinton when they
+// typed no town) — Mapbox will happily return the same street number in
+// a nearer town (e.g. "211 E Main St, Roseboro" matches a Clinton Main
+// St), and charging the nearer town's miles would undercharge. The town
+// is checked in the place_name town slot (", Town,") or the feature's
+// context place entry. A street, neighborhood or town match is NOT
+// usable — the caller treats it as unplaceable rather than guessing.
+// Rejects on network/HTTP failure so the caller can tell "couldn't
+// check" apart from "couldn't find the house".
+function geocodeForFee(addr){
+  if(!liveToken || !addr) return Promise.resolve(null);
+  var q = normalizeAddress(String(addr).trim());
+  // townFromAddress returns "Town, NC" by design (its fallback-query use);
+  // the fee guard needs the bare town name.
+  var wantTown = (townFromAddress(String(addr).trim()) || "").replace(/,\s*(NC|North Carolina)\s*$/i, "").trim() || "Clinton";
+  var url = "https://api.mapbox.com/geocoding/v5/mapbox.places/" + encodeURIComponent(q) + ".json?access_token=" + encodeURIComponent(liveToken) + "&limit=5&country=US&proximity=" + WALMART_POS.lng + "," + WALMART_POS.lat;
+  return fetchWithTimeout(url, {headers:{"Accept":"application/json"}}, 9000).then(function(r){
+    if(!r.ok) throw new Error("geocode failed");
+    return r.json();
+  }).then(function(j){
+    if(!j || !j.features || !j.features.length) return null;
+    var wt = wantTown.toLowerCase();
+    for(var i = 0; i < j.features.length; i++){
+      var f = j.features[i];
+      var pt = f.place_type || [];
+      if(pt.indexOf("address") < 0) continue;
+      if(typeof f.relevance === "number" && f.relevance < 0.7) continue;
+      var name = f.place_name || "";
+      if(!/^\d/.test(name)) continue; // no house number: street-only match
+      var townHit = name.toLowerCase().indexOf(", " + wt + ",") >= 0;
+      if(!townHit){
+        var ctx = f.context || [];
+        for(var k = 0; k < ctx.length; k++){
+          if(ctx[k].id && ctx[k].id.indexOf("place.") === 0 && (ctx[k].text || "").toLowerCase() === wt){ townHit = true; break; }
+        }
+      }
+      if(!townHit) continue; // same street number, wrong town
+      if(f.center && f.center.length >= 2){
+        return {lng: Number(f.center[0]), lat: Number(f.center[1])};
+      }
+    }
+    return null; // no usable address-level match: never fall back to a street or town pin
+  });
+}
+function invalidateFee(){
+  var addr = (byId("custAddr").value || "").trim();
+  if(feeState.forAddr !== addr){
+    feeState = {status:"idle", miles:null, fee:null, forAddr:""};
+  }
+}
+function scheduleFeeCheck(){
+  if(feeTimer) clearTimeout(feeTimer);
+  feeTimer = setTimeout(function(){ computeFee(); }, 700);
+}
+function computeFee(){
+  var addr = (byId("custAddr").value || "").trim();
+  if(!addr){ feeState = {status:"idle", miles:null, fee:null, forAddr:""}; update(); return Promise.resolve(); }
+  if(feeState.status === "ready" && feeState.forAddr === addr) return Promise.resolve();
+  if(feeState.status === "checking" && feeState.forAddr === addr) return Promise.resolve();
+  var mySeq = ++feeSeq;
+  feeState = {status:"checking", miles:null, fee:null, forAddr:addr};
+  update();
+  return fetchMapboxToken().then(function(){
+    if(mySeq !== feeSeq) return;
+    if(!liveToken){
+      feeState = {status:"error", miles:null, fee:null, forAddr:addr};
+      update();
+      return;
+    }
+    return geocodeForFee(addr);
+  }).then(function(pin){
+    if(mySeq !== feeSeq) return;
+    // A previous step in this chain may already have settled the fee
+    // (e.g. unplaceable above): the chain keeps flowing with undefined,
+    // so only continue while this check is still the live one.
+    if(feeState.status !== "checking") return;
+    if(!pin){
+      feeState = {status:"unplaceable", miles:null, fee:null, forAddr:addr};
+      update();
+      return;
+    }
+    return fetchRoute(WALMART_POS, pin);
+  }).then(function(rt){
+    if(mySeq !== feeSeq) return;
+    // Same guard: if the pin step already settled (unplaceable), an
+    // undefined rt here is not a failed route — leave it alone.
+    if(feeState.status !== "checking") return;
+    if(!rt || typeof rt.meters !== "number"){
+      feeState = {status:"error", miles:null, fee:null, forAddr:addr};
+      update();
+      return;
+    }
+    var miles = rt.meters / 1609.344;
+    if(miles > 30){
+      feeState = {status:"toofar", miles:miles, fee:null, forAddr:addr};
+      update();
+      return;
+    }
+    var fee = feeForMiles(miles);
+    feeState = {status:"ready", miles:Math.round(miles*1000)/1000, fee:fee, forAddr:addr};
+    update();
+  }).catch(function(){
+    if(mySeq !== feeSeq) return;
+    feeState = {status:"error", miles:null, fee:null, forAddr:addr};
+    update();
+  });
+}
+
+/* ---- Tile map: Web Mercator helpers/* ---- Tile map: Web Mercator helpers (256px tiles, driver parity) ---- */
 function liveTileWorld(lng, lat, z){
   var s = TILE_SIZE * Math.pow(2, z);
   var x = (lng + 180) / 360 * s;
@@ -2025,7 +2209,7 @@ function liveRenderAll(){
   liveDirty = false;
 }
 
-/* ---- Tile map: fit, Recenter ---- */
+/* ---- Tile map: fit (static view — the customer never moves the camera) ---- */
 function liveFitRoute(){
   var pts = [];
   if(liveRoute && liveRoute.geometry && liveRoute.geometry.coordinates && liveRoute.geometry.coordinates.length){
@@ -2072,10 +2256,6 @@ function liveFitRoute(){
   liveFitWasFallback = false;
   liveDirty = true;
 }
-function liveRecenter(){
-  liveFitRoute();
-  liveRenderAll();
-}
 // Re-fit once the map gains a measurable size, but only if the current fit
 // came from the zero-size fallback — a real fit is never redone, so the
 // normal flow (cart page already open when the route arrives) is untouched.
@@ -2087,84 +2267,16 @@ function liveMaybeRefitAfterGainSize(){
 }
 
 /* ---- Tile map: gestures (pinch zoom, twist rotate, drag pan) ---- */
+/* ---- Tile map: gestures — NONE. The customer live map is static: no
+   pinch zoom, no twist rotate, no drag pan, no wheel zoom, no Recenter.
+   The view auto-fits the whole trip (Walmart -> delivery address) and
+   stays fitted; the customer just watches the dot travel the blue path.
+   Only liveFitRoute ever moves the camera (new route/leg, size gain). */
 function liveAttachGestures(){
-  var el = liveMapEl;
-  var pointers = {};
-  var dragLast = null, pinchStart = null;
-  function ppos(e){ var r = el.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; }
-  el.addEventListener("pointerdown", function(e){
-    if(e.target && e.target.closest && e.target.closest("[data-live-btn]")) return; // Recenter button handles its own tap
-    try{ el.setPointerCapture(e.pointerId); }catch(err){}
-    pointers[e.pointerId] = ppos(e);
-    var ids = Object.keys(pointers);
-    if(ids.length === 1){
-      dragLast = pointers[ids[0]];
-      pinchStart = null;
-    } else if(ids.length === 2){
-      var a = pointers[ids[0]], b = pointers[ids[1]];
-      pinchStart = {
-        d: Math.hypot(b.x - a.x, b.y - a.y),
-        ang: Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI,
-        mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2,
-        z: liveCam.z, bearing: liveCam.bearing
-      };
-      dragLast = null;
-    }
-    e.preventDefault();
-  });
-  el.addEventListener("pointermove", function(e){
-    if(!pointers[e.pointerId]) return;
-    pointers[e.pointerId] = ppos(e);
-    var ids = Object.keys(pointers);
-    if(ids.length === 1 && dragLast){
-      var p = pointers[ids[0]];
-      livePanBy(p.x - dragLast.x, p.y - dragLast.y);
-      dragLast = p;
-    } else if(ids.length === 2 && pinchStart){
-      var a = pointers[ids[0]], b = pointers[ids[1]];
-      var d = Math.hypot(b.x - a.x, b.y - a.y);
-      var ang = Math.atan2(b.y - a.y, b.x - a.x) * 180 / Math.PI;
-      var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-      if(pinchStart.d > 0 && d > 0){
-        // Zoom around the pinch midpoint: keep the map point under the
-        // midpoint fixed while the zoom changes.
-        var anchor = liveUnproj(pinchStart.mx, pinchStart.my);
-        liveCam.z = liveClamp(pinchStart.z + Math.log(d / pinchStart.d) / Math.LN2, LIVE_MIN_ZOOM, LIVE_MAX_ZOOM);
-        var after = liveProj(anchor.lng, anchor.lat);
-        livePanBy(mx - after.x, my - after.y);
-        pinchStart.mx = mx; pinchStart.my = my;
-      }
-      var dAng = ang - pinchStart.ang;
-      dAng = ((dAng + 540) % 360) - 180;
-      liveCam.bearing = liveNormBearing(pinchStart.bearing - dAng); // clockwise twist = map follows fingers (driver parity)
-      liveDirty = true;
-    }
-    e.preventDefault();
-  });
-  function endPointer(e){
-    delete pointers[e.pointerId];
-    var ids = Object.keys(pointers);
-    if(ids.length === 1){
-      dragLast = pointers[ids[0]];
-      pinchStart = null;
-    } else if(ids.length === 0){
-      dragLast = null; pinchStart = null;
-    }
-  }
-  el.addEventListener("pointerup", endPointer);
-  el.addEventListener("pointercancel", endPointer);
-  el.addEventListener("wheel", function(e){
-    e.preventDefault();
-    var p = ppos(e);
-    var anchor = liveUnproj(p.x, p.y);
-    liveCam.z = liveClamp(liveCam.z - e.deltaY * 0.0015, LIVE_MIN_ZOOM, LIVE_MAX_ZOOM);
-    var after = liveProj(anchor.lng, anchor.lat);
-    livePanBy(p.x - after.x, p.y - after.y);
-    liveDirty = true;
-  }, {passive: false});
+  // Intentionally empty — the customer map does not move.
 }
 
-/* ---- Tile map: smooth driver dot ---- */
+/* ---- Tile map: smooth driver dot ---- *//* ---- Tile map: smooth driver dot ---- */
 function liveNow(){
   return (window.performance && performance.now) ? performance.now() : Date.now();
 }
@@ -2264,13 +2376,6 @@ function liveBuildMap(){
   liveDotArrow.style.display = "none";
   liveDotEl.appendChild(liveDotArrow);
   el.appendChild(liveDotEl);
-  var btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "live-recenter";
-  btn.setAttribute("data-live-btn", "1");
-  btn.textContent = "⟲ Recenter";
-  btn.addEventListener("click", function(){ liveRecenter(); });
-  el.appendChild(btn);
   liveCam = {lng: WALMART_POS.lng, lat: WALMART_POS.lat, z: 12, bearing: 0};
   liveTz = 12;
   liveTiles = {};
@@ -2552,35 +2657,45 @@ function restoreMyOrder(){
   startStatusPolling();
 }
 
-byId("waBtn").addEventListener("click", async function(e){
-  if(sendingOrder){ e.preventDefault(); return; }
-  if(driverStatus === "on_delivery"){ e.preventDefault(); showToast("Nick is on a delivery right now — not available to take requests right now. Please try again later."); return; }
-  if(driverStatus === "offline"){ e.preventDefault(); showToast("Nick is offline right now — not available to take orders. Please try again later."); return; }
-  if(isBlocked){ e.preventDefault(); showToast("We're sorry — delivery isn't available for this address right now."); return; }
+byId("reqBtn").addEventListener("click", async function(e){
+  e.preventDefault();
+  if(sendingOrder) return;
+  if(driverStatus === "on_delivery"){ showToast("Nick is on a delivery right now — not available to take requests right now. Please try again later."); return; }
+  if(driverStatus === "offline"){ showToast("Nick is offline right now — not available to take orders. Please try again later."); return; }
+  if(isBlocked){ showToast("We're sorry — delivery isn't available for this address right now."); return; }
   var c = calc();
-  if(!c.lines.length){ e.preventDefault(); showToast("Add at least one item first"); return; }
+  if(!c.lines.length){ showToast("Add at least one item first"); return; }
   var errBox = byId("submitError");
   var missing = [];
   if(!(byId("custName").value||"").trim()) missing.push("your name");
   if(!(byId("custAddr").value||"").trim()) missing.push("your delivery address");
+  var phoneDigits = normPhone(byId("custPhone").value);
+  if(phoneDigits.length < 10) missing.push("your phone number");
   if(missing.length){
-    e.preventDefault();
     errBox.style.display = "block";
     errBox.textContent = "Please add " + missing.join(", ") + " above before sending your order.";
     errBox.scrollIntoView({behavior:"smooth", block:"center"});
     return;
   }
+  // The delivery fee must be set from the address before the order goes in.
+  var addrNow = (byId("custAddr").value || "").trim();
+  if(feeState.status !== "ready" || feeState.forAddr !== addrNow){
+    errBox.style.display = "block";
+    errBox.textContent = feeState.status === "toofar"
+      ? "Sorry — that's over 30 miles from Walmart, so delivery isn't available to this address."
+      : feeState.status === "unplaceable"
+      ? "We couldn't find that exact address — check the house number and street, then try again."
+      : "Please wait for the delivery fee to be calculated, then try again.";
+    errBox.scrollIntoView({behavior:"smooth", block:"center"});
+    if(feeState.status !== "toofar" && feeState.status !== "unplaceable") scheduleFeeCheck();
+    return;
+  }
   errBox.style.display = "none";
-  // The button is a plain link (target _blank). Build the order, point the link at the
-  // WhatsApp chat with the full order summary, and let the browser open it in a new tab.
-  // No window.open, no waiting on the save — the link just opens, so it always works.
-  // The order is saved to the shared store in the background; if the store is down or out
-  // of requests, the save fails quietly and Nick still gets the full order on WhatsApp.
-  // Anonymous sign-in must have completed before we write: the rules only
-  // allow a create whose uid matches the signed-in uid. If sign-in
+  // The order is saved to the shared store in-portal — no external app, no new
+  // tab. Anonymous sign-in must have completed before we write: the rules
+  // only allow a create whose uid matches the signed-in uid. If sign-in
   // failed, do NOT write an unreadable order — stop here and say so.
   if(!authUser){
-    e.preventDefault();
     var retryUser = null;
     try{ retryUser = await initAuth(); }catch(err){}
     if(!retryUser && !authUser){
@@ -2588,21 +2703,16 @@ byId("waBtn").addEventListener("click", async function(e){
       return;
     }
   }
-  // No contact number, no WhatsApp link — never fall back to a hardcoded one.
-  if(!contactNumber){
-    e.preventDefault();
-    showToast("Ordering is unavailable right now — please reload the page and try again. Your order was not sent.");
-    return;
-  }
   var orderId = genOrderId();
   var order = {
     items: c.lines.map(function(l){ return {name:l.p.name, qty:l.qty, price:l.p.price, aisle:(typeof l.p.aisle === "number" ? l.p.aisle : null)}; }),
     subtotal: Math.round(c.sub*100)/100,
-    fee: c.fee,
-    distanceMiles: null,
-    feeType: "manual",
+    fee: Math.round(c.fee*100)/100,
+    distanceMiles: feeState.miles,
+    feeType: "auto",
     custName: (byId("custName").value || "").trim(),
-    custAddr: (byId("custAddr").value || "").trim(),
+    custPhone: (byId("custPhone").value || "").trim(),
+    custAddr: addrNow,
     tip: Math.round(c.tip*100)/100,
     total: Math.round(c.total*100)/100,
     paymentMethod: paymentMethod,
@@ -2610,17 +2720,15 @@ byId("waBtn").addEventListener("click", async function(e){
     createdAt: new Date().toISOString(),
     uid: (authUser ? authUser.uid : null)
   };
-  var waUrl = waLinkBase() + "?text=" + encodeURIComponent(buildSummary(orderId));
-  byId("waBtn").setAttribute("href", waUrl);
   myOrderId = orderId;
   myOrder = order;
   try{ localStorage.setItem("snackdash-my-order", orderId); }catch(err){}
   try{ sessionStorage.removeItem(DECLINED_FLAG); }catch(e){}
   declinedWiped = false;
   sendingOrder = true;
-  byId("waBtn").style.pointerEvents = "none";
-  byId("waBtn").style.opacity = ".6";
-  byId("waBtn").textContent = "Order sent — check WhatsApp";
+  byId("reqBtn").disabled = true;
+  byId("reqBtn").style.opacity = ".6";
+  byId("reqBtn").textContent = "Order sent";
   renderMyStatus();
   startStatusPolling();
   showToast("Order " + orderId + " sent — waiting for Nick to confirm");
@@ -2630,9 +2738,8 @@ byId("waBtn").addEventListener("click", async function(e){
       return;
     }
     return orderPut(orderId, order);
-  }).catch(function(){ showToast("Order sent on WhatsApp — live status is unavailable right now, Nick will confirm there."); });
+  }).catch(function(){ showToast("Your order was sent, but we couldn't confirm it was saved — please reload the page to check your order status."); });
   byId("statusPanel").scrollIntoView({behavior:"smooth"});
-  // No preventDefault here: the browser follows the link and opens WhatsApp in a new tab.
 });
 
 byId("newOrderBtn").addEventListener("click", function(){
@@ -2660,7 +2767,7 @@ byId("clearBtn").addEventListener("click", function(){ cart={}; update(); showTo
 byId("copyBtn").addEventListener("click", function(){
   var txt = buildSummary();
   if(!txt){ showToast("Add at least one item first"); return; }
-  function done(){ showToast("Order copied — open WhatsApp to start communication with Nick and paste it there"); }
+  function done(){ showToast("Order copied — you can paste it in the chat with Nick once he accepts"); }
   if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(txt).then(done).catch(function(){ fallback(); }); } else fallback();
   function fallback(){ var ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); done(); }catch(e){ showToast("Copy failed — screenshot your order summary instead"); } document.body.removeChild(ta); }
 });
