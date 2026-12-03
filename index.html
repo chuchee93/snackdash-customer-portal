@@ -2104,23 +2104,24 @@ function teardownLiveTracking(){
   var mp = byId("liveMap"); if(mp) mp.style.display = "none";
 }
 /* ================= Drop-off photo =================
-   When Nick takes the drop-off photo in the Driver Portal, the portal
-   saves the bytes in its own blob storage and writes the blob's URL onto
-   this order as dropoffPhotoUrl, so the customer sees their own copy here
-   on their live session. completeOrder clears dropoffPhotoUrl, so the
-   photo disappears here at completion while Nick's copy stays in the portal.
-   The URL the portal writes is RELATIVE to the portal's own origin
-   ("./blobs/..."), so this page absolutizes it against
-   DRIVER_PORTAL_ORIGIN below. That origin is the Driver Portal's own
-   address in the Muse app — it is NOT filled in yet, because no reliable
-   origin could be determined from outside the app (the blob path at
-   muse.ai answers 403 to anonymous requests, and the portal has no public
-   link). Until the origin is set, a relative photo URL stays hidden
-   instead of showing a broken image. An absolute URL, if the portal ever
-   writes one, is used as-is.
-   After completion the photo comes from the permanent history record instead
-   (showProof reads deliveryPhotoUrl first, dropoffPhotoUrl as a fallback) —
-   history reads are owner-only under the published rules. */
+   When Nick takes the drop-off photo in the Driver Portal, the browser
+   portal tucks the downscaled JPEG into the order itself as
+   deliveryPhotoDataUrl (a data:image/jpeg;base64,… string — no Storage
+   bucket, no Blaze), so the customer sees their own copy here on their
+   live session, and after completion from the permanent history record
+   (showProof reads deliveryPhotoDataUrl first, then deliveryPhotoUrl,
+   then dropoffPhotoUrl) — history reads are owner-only under the
+   published rules. A data: URL needs no origin and is used as-is.
+   Legacy note: the app portal used to save bytes in its own blob storage
+   and write the blob's URL onto the order as dropoffPhotoUrl. That URL is
+   RELATIVE to the portal's own origin ("./blobs/..."), so this page
+   absolutizes it against DRIVER_PORTAL_ORIGIN below. That origin is the
+   Driver Portal's own address in the Muse app — it is NOT filled in yet,
+   because no reliable origin could be determined from outside the app
+   (the blob path at muse.ai answers 403 to anonymous requests, and the
+   portal has no public link). Until the origin is set, a relative photo
+   URL stays hidden instead of showing a broken image. An absolute URL,
+   if the portal ever writes one, is used as-is. */
 var DRIVER_PORTAL_ORIGIN = ""; // Driver Portal origin, e.g. "https://muse.ai/s/snackdash-driver-..."; empty = photo hidden
 function dropoffPhotoSrc(url){
   if(!url || typeof url !== "string") return null;
@@ -2137,7 +2138,7 @@ function updateDropoffPhoto(){
   var box = byId("dropoffPhotoBox"), img = byId("dropoffPhotoImg");
   if(!box || !img) return;
   img.onerror = function(){ box.style.display = "none"; }; // bad origin / denied load never shows a broken image
-  var src = (myOrder && myOrder.status === "accepted") ? dropoffPhotoSrc(myOrder.dropoffPhotoUrl) : null;
+  var src = (myOrder && myOrder.status === "accepted") ? dropoffPhotoSrc(myOrder.deliveryPhotoDataUrl || myOrder.dropoffPhotoUrl) : null;
   if(src){
     if(img.getAttribute("src") !== src) img.setAttribute("src", src);
     box.style.display = "block";
@@ -2156,10 +2157,12 @@ function showProof(h){
   byId("proofItems").innerHTML = (h.items && h.items.length) ? orderItemsHtml({items: h.items}) : "";
   box.style.display = "block";
   // Drop-off photo from the history record. The permanent record stores
-  // it as deliveryPhotoUrl; older records (and the live order) use
-  // dropoffPhotoUrl — read both so no path can miss it. No photo URL
-  // means no photo is shown, only plain text — never a broken image.
-  var src = dropoffPhotoSrc(h.deliveryPhotoUrl || h.dropoffPhotoUrl);
+  // it as deliveryPhotoDataUrl (tuck-away method — the downscaled JPEG
+  // rides inside the record, no Storage bucket); older records use
+  // deliveryPhotoUrl / dropoffPhotoUrl — read all three so no path can
+  // miss it. No photo URL means no photo is shown, only plain text —
+  // never a broken image.
+  var src = dropoffPhotoSrc(h.deliveryPhotoDataUrl || h.deliveryPhotoUrl || h.dropoffPhotoUrl);
   var pbox = byId("dropoffPhotoBox"), img = byId("dropoffPhotoImg");
   if(src && pbox && img){
     img.onerror = function(){ pbox.style.display = "none"; };
