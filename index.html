@@ -188,7 +188,7 @@ footer{padding:26px 0 90px;color:var(--muted);font-weight:600}
 .driver-dot{width:20px;height:20px;border-radius:50%;background:#0071ce;border:3px solid #fff;box-shadow:0 0 0 4px rgba(0,113,206,.35),0 2px 8px rgba(0,0,0,.35)}
 .live-map{position:relative;background:#292929;touch-action:none;-webkit-user-select:none;user-select:none}
 .live-tiles{position:absolute;inset:0;overflow:visible;z-index:0;transform-origin:50% 50%}
-.live-tiles img{position:absolute;width:512px;height:512px;pointer-events:none;user-select:none;-webkit-user-select:none}
+.live-tiles img{position:absolute;width:256px;height:256px;pointer-events:none;user-select:none;-webkit-user-select:none}
 .live-overlay{position:absolute;inset:0;pointer-events:none;z-index:10}
 .live-overlay svg{display:block}
 .live-pin{position:absolute;width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.45);transform:translate(-50%,-50%);pointer-events:none;z-index:20}
@@ -1556,7 +1556,7 @@ function liveEtaNote(mins, hasLoc){
 // DELETED — token is now hardcoded (see MAPBOX_TOKEN below). No Firebase read.
 var TILE_BASE_URL = "https://api.mapbox.com/styles/v1/mapbox/dark-v11/tiles/";
 var MAPBOX_TOKEN = "pk.eyJ1IjoiY2h1Y2hlZTkzIiwiYSI6ImNteDV4OGloaDAxZ2oyeW9tdDd5MWRrNjcifQ.3fGBDp6ynued0IkRhDlfjA"; // injected at deploy time from /snackdash-config/mapboxToken — see inject-mapbox-token.sh. NEVER commit a real token.
-var TILE_SIZE = 512;
+var TILE_SIZE = 256; // 256px world tiles (driver parity); @2x images are drawn at 256 CSS px
 var LIVE_TICK_MS = 5000; // 5-second dot updates; the dot glides smoothly between them
 var LIVE_ROUTE_MS = 30000; // route + ETA re-fetched at most every 30 seconds
 var LIVE_MAX_ZOOM = 18.5;
@@ -1565,6 +1565,7 @@ var liveTimer = null, liveToken = null, liveTokenPromise = null,
     liveCustGeo = null, liveCustGeoFor = null, liveStartedFor = null, proofShownFor = null,
     liveRoute = null, liveRouteAt = 0, liveRouteFrom = null, liveRouteDestKey = null,
     liveCam = null,
+    liveTz = 17, // sticky tile level (driver parity): steps up at +0.35, down at -0.85
     liveTiles = {},
     liveMapBuilt = false, liveMapEl = null, liveTileLayer = null,
     liveOverlay = null, liveRoutePoly = null, liveHousePoly = null,
@@ -1626,7 +1627,7 @@ function fetchRoute(from, to){
   }).catch(function(){ return null; });
 }
 
-/* ---- Tile map: Web Mercator helpers (512px tiles) ---- */
+/* ---- Tile map: Web Mercator helpers (256px tiles, driver parity) ---- */
 function liveTileWorld(lng, lat, z){
   var s = TILE_SIZE * Math.pow(2, z);
   var x = (lng + 180) / 360 * s;
@@ -1721,49 +1722,39 @@ function liveRenderTiles(){
   if(!liveMapEl || !liveTileLayer || !liveCam) return;
   var sz = liveMapSize();
   if(sz.w < 10 || sz.h < 10) return; // hidden or not laid out yet
-  var zt = liveClamp(Math.floor(liveCam.z), 0, 19);
-  var scale = Math.pow(2, liveCam.z - zt);
-  var n = Math.pow(2, zt);
-  var c = liveTileWorld(liveCam.lng, liveCam.lat, zt);
-  // Visible world rect: inverse-project the four corners (bearing applied),
-  // then take the bounding box and add one tile of margin, so rotating the
-  // layer can never expose an uncovered corner.
-  var corners = [[0, 0], [sz.w, 0], [sz.w, sz.h], [0, sz.h]];
-  var r = liveCam.bearing * Math.PI / 180;
-  var cos = Math.cos(r), sin = Math.sin(r);
-  var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-  for(var i = 0; i < 4; i++){
-    var dx = corners[i][0] - sz.w / 2, dy = corners[i][1] - sz.h / 2;
-    var wx = c.x + (dx * cos - dy * sin) / scale;
-    var wy = c.y + (dx * sin + dy * cos) / scale;
-    if(wx < minX) minX = wx; if(wx > maxX) maxX = wx;
-    if(wy < minY) minY = wy; if(wy > maxY) maxY = wy;
-  }
-  var x0 = Math.max(0, Math.floor(minX / TILE_SIZE) - 2);
-  var x1 = Math.min(n - 1, Math.floor(maxX / TILE_SIZE) + 2);
-  var y0 = Math.max(0, Math.floor(minY / TILE_SIZE) - 2);
-  var y1 = Math.min(n - 1, Math.floor(maxY / TILE_SIZE) + 2);
+  /* Sticky tile level (driver parity): step up only after the camera passes
+     +0.35 past the level, down only after -0.85 — pinch zoom never jumps
+     and hovering near a boundary can't flicker the tile set. */
+  while(liveCam.z >= liveTz + 0.35) liveTz++;
+  while(liveCam.z <= liveTz - 0.85) liveTz--;
+  liveTz = liveClamp(liveTz, 0, 19);
+  var tilePx = 256 * Math.pow(2, liveCam.z - liveTz); // continuous display scale; @2x tiles are 256 CSS px
+  /* Rotate the WHOLE tile layer with the camera bearing so tiles, route and
+     pins stay locked together — no diamond gaps at any rotation. */
+  liveTileLayer.style.transform = "rotate(" + (-liveCam.bearing) + "deg)";
+  /* Cover the rotated viewport: span from the box diagonal, 2-tile overscan. */
+  var diag = Math.sqrt(sz.w * sz.w + sz.h * sz.h);
   var keep = {};
-  for(var x = x0; x <= x1; x++){
-    for(var y = y0; y <= y1; y++){
-      var key = zt + "/" + x + "/" + y;
-      keep[key] = true;
-      var img = liveTiles[key];
-      if(!img){
-        img = document.createElement("img");
-        img.src = liveTileUrl(zt, x, y);
-        img.alt = "";
-        img.draggable = false;
-        liveTiles[key] = img;
-        liveTileLayer.appendChild(img);
-      }
-      img.style.width = (TILE_SIZE * scale) + "px";
-      img.style.height = (TILE_SIZE * scale) + "px";
-      img.style.left = (sz.w / 2 + (x * TILE_SIZE - c.x) * scale) + "px";
-      img.style.top = (sz.h / 2 + (y * TILE_SIZE - c.y) * scale) + "px";
-    }
-  }
-  // Drop tiles that are no longer in range (keeps the DOM small).
+  /* Coarse underlay two levels below the sticky level, drawn 4x large: it
+     fills the box while pinch-out is mid-flight so the map never flashes
+     black. */
+  livePaintLevel(liveTz - 2, tilePx * 4, diag, keep, -1);
+  /* Labels at 2x (CORRECTED 2026-12-02: the half-size overzoom shrank them
+     — nick reported the driver labels got even smaller after 7deef18, and
+     the tile math confirms it: a ~27px glyph in the 1024px @2x image drawn
+     at 128 CSS px is ~3.5px on screen). The fix is the DOUBLE-size draw:
+     fetch the level one COARSER than the sticky level and draw it at
+     tilePx*2 = 512 CSS px. Same ground coverage and tile count as the
+     standard render (a tz-1 tile covers 2x the ground of a tz tile and is
+     drawn 2x larger), but every painted feature renders 2x larger and stays
+     sharp (real tile data at a 2x downscale, not an upscale). NOTE: drawing
+     tz+1 tiles at 512px would NOT work — their corners sit 128px apart at
+     this zoom, so 512px tiles would overlap 4x and misalign with the route;
+     the drawn size must match the level's ground scale, which is exactly
+     what tz-1 at 512px does. */
+  livePaintLevel(liveTz - 1, tilePx * 2, diag, keep, null);
+  /* Drop tiles that are no longer in range (keeps the DOM small); cache cap
+     240, underlay goes first. */
   for(var k in liveTiles){
     if(!keep[k]){
       var old = liveTiles[k];
@@ -1771,7 +1762,55 @@ function liveRenderTiles(){
       delete liveTiles[k];
     }
   }
-  liveTileLayer.style.transform = "rotate(" + (-liveCam.bearing) + "deg)";
+  var count = 0;
+  for(var k2 in liveTiles) count++;
+  while(count > 240){
+    var drop = null;
+    for(var k3 in liveTiles){
+      if(+k3.split("/")[0] !== liveTz - 1){ drop = k3; break; } // keep the main level (tz-1); underlay goes first
+    }
+    if(!drop){ for(var k4 in liveTiles){ drop = k4; break; } }
+    if(!drop) break;
+    var d = liveTiles[drop];
+    if(d && d.parentNode) d.parentNode.removeChild(d);
+    delete liveTiles[drop];
+    count--;
+  }
+}
+/* Paint one tile level into the tile layer. sizePx is the drawn size of one
+   tile of this level at the current fractional display zoom; zIndex -1 puts
+   the coarse underlay behind the main layer. */
+function livePaintLevel(level, sizePx, diag, keep, zIndex){
+  if(level < 0 || level > 19) return;
+  var span = Math.ceil(diag / 2 / sizePx) + 2;
+  var cc = liveTileWorld(liveCam.lng, liveCam.lat, level);
+  var ctx = Math.floor(cc.x / 256), cty = Math.floor(cc.y / 256);
+  var n = Math.pow(2, level);
+  for(var dx = -span; dx <= span; dx++){
+    for(var dy = -span; dy <= span; dy++){
+      var tx = ctx + dx, ty = cty + dy;
+      if(ty < 0 || ty >= n) continue; // no tiles beyond the poles
+      var wtx = ((tx % n) + n) % n; // wrap longitude
+      var key = level + "/" + wtx + "/" + ty;
+      keep[key] = true;
+      var img = liveTiles[key];
+      if(!img){
+        img = document.createElement("img");
+        img.src = liveTileUrl(level, wtx, ty);
+        img.alt = "";
+        img.draggable = false;
+        if(zIndex != null) img.style.zIndex = zIndex;
+        liveTiles[key] = img;
+        liveTileLayer.appendChild(img);
+      }
+      var tl = liveTileLngLat(tx * 256, ty * 256, level);
+      var p = liveProjFlat(tl.lng, tl.lat);
+      img.style.width = sizePx + "px";
+      img.style.height = sizePx + "px";
+      img.style.left = p.x + "px";
+      img.style.top = p.y + "px";
+    }
+  }
 }
 
 /* ---- Tile map: route, pins, driver dot ---- */
@@ -1951,7 +1990,7 @@ function liveFitRoute(){
   // A single point (or a very short route) would fit at max zoom — cap it.
   var tiny = (maxLng - minLng < 0.002) && (maxLat - minLat < 0.002);
   // Largest zoom (bearing 0) at which the whole route fits with padding.
-  var fitZ = tiny ? 15 : LIVE_MIN_ZOOM;
+  var fitZ = tiny ? 16 : LIVE_MIN_ZOOM; // 16 in 256-world = old 15 in 512-world (same ground shown)
   if(!tiny){
     for(var z = 18; z >= LIVE_MIN_ZOOM; z -= 0.5){
       var zi = Math.floor(z);
@@ -2020,7 +2059,7 @@ function liveAttachGestures(){
       }
       var dAng = ang - pinchStart.ang;
       dAng = ((dAng + 540) % 360) - 180;
-      liveCam.bearing = liveNormBearing(pinchStart.bearing + dAng);
+      liveCam.bearing = liveNormBearing(pinchStart.bearing - dAng); // clockwise twist = map follows fingers (driver parity)
       liveDirty = true;
     }
     e.preventDefault();
@@ -2156,6 +2195,7 @@ function liveBuildMap(){
   btn.addEventListener("click", function(){ liveRecenter(); });
   el.appendChild(btn);
   liveCam = {lng: WALMART_POS.lng, lat: WALMART_POS.lat, z: 12, bearing: 0};
+  liveTz = 12;
   liveTiles = {};
   liveFitted = false;
   liveRoute = null; liveRouteAt = 0; liveRouteFrom = null; liveRouteDestKey = null; liveRoutePts = "";
