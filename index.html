@@ -1505,7 +1505,13 @@ function liveIsLeg2(){
   return true;
 }
 function liveDest(){
-  if(liveIsLeg2()) return liveCustGeo;
+  if(liveIsLeg2()){
+    /* A pin Nick dragged + locked (pinOverride on the order) beats the
+       geocoded address — it is where he said the house is. */
+    var po = (myOrder && myOrder.pinOverride) || null;
+    if(po && isFinite(+po.lat) && isFinite(+po.lng)) return {lng: +po.lng, lat: +po.lat};
+    return liveCustGeo;
+  }
   return WALMART_POS;
 }
 function liveEtaNote(mins, hasLoc){
@@ -1530,7 +1536,7 @@ var liveTimer = null, liveToken = null, liveTokenPromise = null,
     liveCam = null,
     liveTiles = {},
     liveMapBuilt = false, liveMapEl = null, liveTileLayer = null,
-    liveOverlay = null, liveRoutePoly = null,
+    liveOverlay = null, liveRoutePoly = null, liveHousePoly = null,
     liveWalmartEl = null, liveCustEl = null, liveDotEl = null, liveDotArrow = null,
     liveDotPos = null, liveDotFrom = null, liveDotTo = null, liveDotT0 = 0,
     liveDotHeading = 0, liveDotHasHeading = false,
@@ -1850,10 +1856,26 @@ function liveRenderRoute(){
   // Walmart on leg 1, the customer address on leg 2. The other pin stays
   // hidden so the map can never show two destination dots again.
   var leg2 = liveIsLeg2();
+  var dest = liveDest();
   if(liveWalmartEl) liveWalmartEl.style.display = leg2 ? "none" : "block";
-  if(liveCustEl) liveCustEl.style.display = (leg2 && liveCustGeo) ? "block" : "none";
+  if(liveCustEl) liveCustEl.style.display = (leg2 && dest) ? "block" : "none";
   if(liveWalmartEl && !leg2) livePositionEl(liveWalmartEl, WALMART_POS.lng, WALMART_POS.lat);
-  if(liveCustEl && leg2 && liveCustGeo) livePositionEl(liveCustEl, liveCustGeo.lng, liveCustGeo.lat);
+  if(liveCustEl && leg2 && dest) livePositionEl(liveCustEl, dest.lng, dest.lat);
+  /* Red glowing house outline, from the order's pinFootprint (already the
+     footprint Nick's pin touches — the Driver Portal hit-tested it). */
+  if(liveHousePoly){
+    var fp = (leg2 && myOrder && myOrder.pinFootprint) || null;
+    if(fp && fp.length >= 3){
+      var pts = [];
+      for(var i = 0; i < fp.length; i++){
+        var q = liveProj(fp[i][0], fp[i][1]);
+        pts.push(Math.round(q.x) + "," + Math.round(q.y));
+      }
+      liveHousePoly.setAttribute("points", pts.join(" "));
+    } else {
+      liveHousePoly.setAttribute("points", "");
+    }
+  }
 }
 function livePositionDot(){
   if(!liveDotEl || !liveDotPos || !liveCam) return;
@@ -1879,7 +1901,8 @@ function liveFitRoute(){
     pts = liveRoute.geometry.coordinates;
   } else {
     pts = [[WALMART_POS.lng, WALMART_POS.lat]];
-    if(liveCustGeo) pts.push([liveCustGeo.lng, liveCustGeo.lat]);
+    var d0 = liveDest();
+    if(d0) pts.push([d0.lng, d0.lat]);
   }
   var sz = liveMapSize();
   if(sz.w < 10 || sz.h < 10){
@@ -2063,6 +2086,17 @@ function liveBuildMap(){
   liveRoutePoly.setAttribute("stroke-linejoin", "round");
   liveRoutePoly.setAttribute("stroke-linecap", "round");
   svg.appendChild(liveRoutePoly);
+  /* Red glowing house outline — the footprint Nick's pin sits on, saved on
+     the order by the Driver Portal (pinFootprint). No footprint on the
+     order = no glow, never a ring. */
+  liveHousePoly = document.createElementNS(svgNS, "polygon");
+  liveHousePoly.setAttribute("fill", "rgba(255,45,45,0.10)");
+  liveHousePoly.setAttribute("stroke", "#ff2d2d");
+  liveHousePoly.setAttribute("stroke-width", "4");
+  liveHousePoly.setAttribute("stroke-linejoin", "round");
+  liveHousePoly.setAttribute("stroke-linecap", "round");
+  liveHousePoly.style.filter = "drop-shadow(0 0 6px rgba(255,45,45,0.95)) drop-shadow(0 0 16px rgba(255,45,45,0.55))";
+  svg.appendChild(liveHousePoly);
   liveOverlay.appendChild(svg);
   el.appendChild(liveOverlay);
   liveWalmartEl = document.createElement("div");
@@ -2202,7 +2236,7 @@ function teardownLiveTracking(){
   stopLiveTracking(false);
   if(liveResizeHandler){ window.removeEventListener("resize", liveResizeHandler); liveResizeHandler = null; }
   if(liveMapEl){ liveMapEl.innerHTML = ""; }
-  liveMapEl = null; liveTileLayer = null; liveOverlay = null; liveRoutePoly = null;
+  liveMapEl = null; liveTileLayer = null; liveOverlay = null; liveRoutePoly = null; liveHousePoly = null;
   liveWalmartEl = null; liveCustEl = null; liveDotEl = null; liveDotArrow = null;
   liveTiles = {};
   liveMapBuilt = false;
