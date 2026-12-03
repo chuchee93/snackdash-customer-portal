@@ -1150,9 +1150,11 @@ function fetchAddedItems(){
   }).catch(function(){ return false; });
 }
 // Read just this customer's own order (null if it isn't in the store yet).
+// On a denied read the thrown error carries the HTTP status, so the caller
+// can tell a deleted order (401/403) apart from a network failure.
 function orderGet(orderId){
   return fetchAuthed(orderUrl(orderId), {headers:{"Accept":"application/json"}}).then(function(r){
-    if(!r.ok) throw new Error("store read failed");
+    if(!r.ok){ var e = new Error("store read failed"); e.status = r.status; throw e; }
     return r.json();
   }).then(function(j){
     return (j && typeof j === "object") ? j : null;
@@ -2440,23 +2442,34 @@ function pollMyOrder(){
       if(o.status === "completed" && !proofShownFor){ proofShownFor = myOrderId; historyGet(myOrderId).then(function(h){ if(h) showProof(h); }); }
       if(o.status === "declined" || o.status === "completed") stopStatusPolling();
     } else {
-      // The order is gone from the store. It may have been completed and moved
-      // to /snackdash-history (proof) — check there before showing a decline.
-      historyGet(myOrderId).then(function(h){
-        if(h){
-          myOrder = Object.assign({}, myOrder, {status: "completed"});
-          renderMyStatus();
-          showProof(h);
-          stopStatusPolling();
-        } else {
-          if(myOrder){ myOrder.status = "declined"; }
-          else { myOrder = {status: "declined"}; }
-          renderMyStatus();
-          stopStatusPolling();
-        }
-      });
+      handleOrderGone();
     }
-  }).catch(function(){ /* keep showing the last known status */ });
+  }).catch(function(e){
+    // A 401/403 means the order is gone: the locked rules deny reads of a
+    // node with no data (auth.uid must match data.child('uid')), so a
+    // deleted order never comes back as null — it comes back denied.
+    // Treat that exactly like a gone order. Any other failure (network
+    // down, timeout, token refresh failing) keeps the last known status.
+    if(e && (e.status === 401 || e.status === 403)) handleOrderGone();
+  });
+}
+// The order is gone from the store. It may have been completed and moved
+// to /snackdash-history (proof) — check there before showing a decline.
+function handleOrderGone(){
+  historyGet(myOrderId).then(function(h){
+    if(h){
+      myOrder = Object.assign({}, myOrder, {status: "completed"});
+      renderMyStatus();
+      showProof(h);
+      stopStatusPolling();
+    } else {
+      // Declined: nothing was charged, so the fee and the total read $0.00.
+      if(myOrder){ myOrder.status = "declined"; myOrder.fee = 0; myOrder.total = 0; }
+      else { myOrder = {status: "declined", fee: 0, total: 0}; }
+      renderMyStatus();
+      stopStatusPolling();
+    }
+  });
 }
 function restoreMyOrder(){
   var saved = null;
