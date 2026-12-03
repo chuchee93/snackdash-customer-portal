@@ -1572,8 +1572,8 @@ var liveTimer = null, liveToken = null, liveTokenPromise = null,
     liveWalmartEl = null, liveCustEl = null, liveDotEl = null, liveDotArrow = null,
     liveDotPos = null, liveDotFrom = null, liveDotTo = null, liveDotT0 = 0,
     liveDotHeading = 0, liveDotHasHeading = false,
-    liveRaf = null, liveDirty = false, liveFitted = false,
-    liveRoutePts = "", liveResizeHandler = null;
+    liveRaf = null, liveDirty = false, liveFitted = false, liveFitWasFallback = false,
+    liveRoutePts = "", liveResizeHandler = null, liveFitObserver = null;
 function liveBox(){ return byId("liveTrackBox"); }
 function liveShow(show){ var b = liveBox(); if(b) b.style.display = show ? "block" : "none"; }
 function liveSetNote(t){ var el = byId("liveEta"); if(el) el.textContent = t; }
@@ -1976,7 +1976,13 @@ function liveFitRoute(){
   }
   var sz = liveMapSize();
   if(sz.w < 10 || sz.h < 10){
+    // No size yet (customer is on the home page, not the cart page): take
+    // the z=12 fallback but do NOT lock it in — liveFitted stays false and
+    // liveFitWasFallback records that this fit is provisional, so the map
+    // re-fits as soon as it gains a size instead of staying zoomed out.
     liveCam = {lng: WALMART_POS.lng, lat: WALMART_POS.lat, z: 12, bearing: 0};
+    liveFitWasFallback = true;
+    liveFitted = false;
     return;
   }
   var minLng = Infinity, maxLng = -Infinity, minLat = Infinity, maxLat = -Infinity;
@@ -2002,11 +2008,21 @@ function liveFitRoute(){
     }
   }
   liveCam = {lng: clng, lat: clat, z: fitZ, bearing: 0};
+  liveFitWasFallback = false;
   liveDirty = true;
 }
 function liveRecenter(){
   liveFitRoute();
   liveRenderAll();
+}
+// Re-fit once the map gains a measurable size, but only if the current fit
+// came from the zero-size fallback — a real fit is never redone, so the
+// normal flow (cart page already open when the route arrives) is untouched.
+function liveMaybeRefitAfterGainSize(){
+  if(!liveFitWasFallback) return;
+  var sz = liveMapSize();
+  if(sz.w < 10 || sz.h < 10) return;
+  liveFitRoute(); // real fit now; clears liveFitWasFallback (and sets liveDirty so the loop renders)
 }
 
 /* ---- Tile map: gestures (pinch zoom, twist rotate, drag pan) ---- */
@@ -2197,11 +2213,21 @@ function liveBuildMap(){
   liveCam = {lng: WALMART_POS.lng, lat: WALMART_POS.lat, z: 12, bearing: 0};
   liveTz = 12;
   liveTiles = {};
-  liveFitted = false;
+  liveFitted = false; liveFitWasFallback = false;
   liveRoute = null; liveRouteAt = 0; liveRouteFrom = null; liveRouteDestKey = null; liveRoutePts = "";
   liveTrimS = -1; liveTrimRoute = null;
   liveDotPos = null; liveDotFrom = null; liveDotTo = null; liveDotHasHeading = false;
   liveAttachGestures();
+  // Watch for the map gaining a size (e.g. the customer opens the cart
+  // page after the route already arrived while the map was hidden): if the
+  // current fit is the zero-size fallback, re-fit to the route right away
+  // instead of leaving the customer stuck zoomed out at z=12.
+  if(window.ResizeObserver){
+    liveFitObserver = new ResizeObserver(function(){
+      if(liveFitWasFallback) liveMaybeRefitAfterGainSize();
+    });
+    liveFitObserver.observe(el);
+  }
   liveResizeHandler = function(){ liveDirty = true; };
   window.addEventListener("resize", liveResizeHandler);
   liveMapBuilt = true;
@@ -2253,6 +2279,10 @@ function liveTick(){
           liveSetNote(liveEtaNote(mins, !!loc));
         });
       } else if(liveRoute){
+        if(liveFitWasFallback){
+          var sz2 = liveMapSize();
+          if(sz2.w >= 10 && sz2.h >= 10) liveFitRoute(); // map gained a size since the fallback fit (backup if ResizeObserver did not fire)
+        }
         var mins2 = Math.round(liveRoute.seconds / 60);
         liveSetNote(liveEtaNote(mins2, !!loc));
       }
@@ -2306,12 +2336,13 @@ function stopLiveTracking(keepBox){
 function teardownLiveTracking(){
   stopLiveTracking(false);
   if(liveResizeHandler){ window.removeEventListener("resize", liveResizeHandler); liveResizeHandler = null; }
+  if(liveFitObserver){ liveFitObserver.disconnect(); liveFitObserver = null; }
   if(liveMapEl){ liveMapEl.innerHTML = ""; }
   liveMapEl = null; liveTileLayer = null; liveOverlay = null; liveRoutePoly = null; liveHousePoly = null;
   liveWalmartEl = null; liveCustEl = null; liveDotEl = null; liveDotArrow = null;
   liveTiles = {};
   liveMapBuilt = false;
-  liveCustGeo = null; liveCustGeoFor = null; liveFitted = false;
+  liveCustGeo = null; liveCustGeoFor = null; liveFitted = false; liveFitWasFallback = false;
   liveRoute = null; liveRouteAt = 0; liveRouteFrom = null; liveRouteDestKey = null; liveRoutePts = "";
   liveTrimS = -1; liveTrimRoute = null;
   liveDotPos = null; liveDotFrom = null; liveDotTo = null; liveDotHasHeading = false;
