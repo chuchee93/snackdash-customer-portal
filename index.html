@@ -974,7 +974,18 @@ function update(){
   var reqBtn = byId("reqBtn");
   if(reqBtn){
     var phoneOk = normPhone(byId("custPhone").value).length >= 10;
-    if(sendingOrder){ reqBtn.disabled = true; reqBtn.style.opacity = ".6"; reqBtn.textContent = "Sending your order…"; }
+    // Reset any state styling from a previous order state (hidden on
+    // accept, red on decline) so a fresh order starts from the green button.
+    reqBtn.style.display = "";
+    reqBtn.style.background = "";
+    reqBtn.style.color = "";
+    // Button states: pressed -> grayed out while pending; accepted -> the
+    // button disappears and the Pay Now buttons pop up (renderMyStatus);
+    // declined -> red "Declined" for the life of the browser session.
+    if(declinedWiped){ reqBtn.disabled = true; reqBtn.style.opacity = "1"; reqBtn.textContent = "Declined"; reqBtn.style.background = "#dc2626"; reqBtn.style.color = "#fff"; }
+    else if(myOrderId && myOrder && myOrder.status === "accepted"){ reqBtn.disabled = true; reqBtn.style.display = "none"; }
+    else if(myOrderId && myOrder && myOrder.status === "pending"){ reqBtn.disabled = true; reqBtn.style.opacity = ".45"; reqBtn.textContent = "Request Order"; }
+    else if(sendingOrder){ reqBtn.disabled = true; reqBtn.style.opacity = ".6"; reqBtn.textContent = "Sending your order…"; }
     else if(driverStatus === "on_delivery"){ reqBtn.disabled = true; reqBtn.style.opacity = ".45"; reqBtn.textContent = "Unavailable — Nick Is On a Delivery"; }
     else if(driverStatus === "offline"){ reqBtn.disabled = true; reqBtn.style.opacity = ".45"; reqBtn.textContent = "Unavailable — Nick Is Offline"; }
     else if(isBlocked){ reqBtn.disabled = true; reqBtn.style.opacity = ".45"; reqBtn.textContent = "This service is unavailable to you right now."; }
@@ -1425,6 +1436,8 @@ function showDeclinedWiped(){
   myOrderId = null;
   myOrder = {status:"declined", fee:0, total:0, items:[], subtotal:0, tip:0};
   renderDeclinedNotice();
+  // The Request Order button switches to red "Declined" (see update()).
+  update();
 }
 function renderMyStatus(){
   if(declinedWiped){ renderDeclinedNotice(); return; }
@@ -1482,6 +1495,9 @@ function renderMyStatus(){
   // Live chat engages ONLY once the order is accepted — never before.
   chatShow(chatActive());
   if(chatActive()) startChatPolling(); else stopChatPolling();
+  // Keep the Request Order button in step with the order: it grays out
+  // while pending and disappears once accepted (Pay Now takes over).
+  update();
 }
 /* ================= Live chat with Nick =================
    One thread per order at /snackdash-chats/{orderId}/messages
@@ -2660,6 +2676,8 @@ function restoreMyOrder(){
 byId("reqBtn").addEventListener("click", async function(e){
   e.preventDefault();
   if(sendingOrder) return;
+  // A live order is already in — the grayed-out button is not a way to order twice.
+  if(myOrderId && myOrder && (myOrder.status === "pending" || myOrder.status === "accepted")) return;
   if(driverStatus === "on_delivery"){ showToast("Nick is on a delivery right now — not available to take requests right now. Please try again later."); return; }
   if(driverStatus === "offline"){ showToast("Nick is offline right now — not available to take orders. Please try again later."); return; }
   if(isBlocked){ showToast("We're sorry — delivery isn't available for this address right now."); return; }
@@ -2738,7 +2756,12 @@ byId("reqBtn").addEventListener("click", async function(e){
       return;
     }
     return orderPut(orderId, order);
-  }).catch(function(){ showToast("Your order was sent, but we couldn't confirm it was saved — please reload the page to check your order status."); });
+  }).catch(function(){ showToast("Your order was sent, but we couldn't confirm it was saved — please reload the page to check your order status."); }).then(function(){
+    // The save has settled: the button's grayed-out pending state takes
+    // over from "Sending your order…" (see update()).
+    sendingOrder = false;
+    update();
+  });
   byId("statusPanel").scrollIntoView({behavior:"smooth"});
 });
 
