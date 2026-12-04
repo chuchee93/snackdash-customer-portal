@@ -1682,7 +1682,7 @@ function liveEtaNote(mins, hasLoc){
 }
 // DELETED — token is now hardcoded (see MAPBOX_TOKEN below). No Firebase read.
 var TILE_BASE_URL = "https://api.mapbox.com/styles/v1/mapbox/dark-v11/tiles/";
-var MAPBOX_TOKEN = "pk.eyJ1IjoiY2h1Y2hlZTkzIiwiYSI6ImNteDV4OGloaDAxZ2oyeW9tdDd5MWRrNjcifQ.3fGBDp6ynued0IkRhDlfjA"; // injected at deploy time from /snackdash-config/mapboxToken — see inject-mapbox-token.sh. NEVER commit a real token.
+var MAPBOX_TOKEN = "pk.eyJ1IjoiY2h1Y2hlZTkzIiwiYSI6ImNteDhpbjV4bTA4eDYyeHB1ZzYydTFnN2UifQ.KSGUpqLOzIfD2zGhrG_M3w"; // injected at deploy time from /snackdash-config/mapboxToken — see inject-mapbox-token.sh. NEVER commit a real token.
 var TILE_SIZE = 256; // 256px world tiles (driver parity); @2x images are drawn at 256 CSS px
 var LIVE_TICK_MS = 5000; // 5-second dot updates; the dot glides smoothly between them
 var LIVE_ROUTE_MS = 30000; // route + ETA re-fetched at most every 30 seconds
