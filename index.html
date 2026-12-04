@@ -1497,6 +1497,7 @@ function tabAvailable(store, tab){
   return tab === "breakfast" ? b : !b;
 }
 function isGated(p){
+  if(!p.store || p.store === "walmart") return false;
   var dp = daypartOf(p);
   if(dp === "allday") return false;
   if(p.store === "wafflehouse" || p.store === "wendys") return false;
