@@ -641,6 +641,13 @@ body .pg.pg-hidden{display:none !important}
             <button class="btn btn-outline" id="newOrderBtn">Start a New Order</button>
           </div>
         </div>
+        <div id="declinedPopup" style="display:none;position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.55);align-items:center;justify-content:center;padding:20px">
+          <div style="background:#fff;border-radius:14px;padding:20px;max-width:420px;width:100%;box-shadow:0 8px 30px rgba(0,0,0,.35)">
+            <h3 style="margin:0 0 8px;font-family:Archivo">Order declined</h3>
+            <p id="declinedPopupText" style="margin:0 0 16px"></p>
+            <button class="btn btn-brand" id="declinedPopupOk" style="width:100%">Got it</button>
+          </div>
+        </div>
       </div>
 
       <div class="panel" aria-live="polite">
@@ -1294,6 +1301,20 @@ var myOrder = null;
 // browser is closed entirely (a fresh browser sees no trace at all).
 var declinedWiped = false;
 var DECLINED_FLAG = "snackdash-declined";
+var DECLINED_REASON_FLAG = "snackdash-declined-reason";
+var declinedReason = null; // "driving" | "busy" | null — set only by an auto-decline timeout
+function declineReasonText(reason){
+  if(reason === "driving") return "The driver is actively driving, please wait.";
+  if(reason === "busy") return "Driver is busy, please try again in a few minutes.";
+  return "";
+}
+function showDeclinedPopup(reason){
+  var text = declineReasonText(reason);
+  if(!text) return;
+  var pop = byId("declinedPopup"); if(!pop) return;
+  var t = byId("declinedPopupText"); if(t) t.textContent = text;
+  pop.style.display = "flex";
+}
 var statusTimer = null;
 var sendingOrder = false;
 // Auto delivery fee state: idle | checking | ready | toofar | unplaceable | error.
@@ -2736,7 +2757,7 @@ function statusInfo(order){
     }
     return {badge:"Accepted", cls:"status-accepted", text:"Order accepted", note:"Nick accepted your order. Pay Now is unlocked below — pay your total with Venmo or Apple Pay, and Nick will then pick up your items at " + orderStoreShort(order) + " and deliver them to you."};
   }
-  if(order.status === "declined") return {badge:"Declined", cls:"status-declined", text:"Order declined", note:"We're sorry — Nick isn't able to take this order right now, so it has been declined. No payment was taken and no money has moved, so there's nothing you need to do. You're welcome to try again later."};
+  if(order.status === "declined") return {badge:"Declined", cls:"status-declined", text:"Order declined", note:"We're sorry — Nick isn't able to take this order right now, so it has been declined. No payment was taken and no money has moved, so there's nothing you need to do. You're welcome to try again later." + (order.declineReason ? " " + declineReasonText(order.declineReason) : "")};
   if(order.status === "completed") return {badge:"Completed", cls:"status-completed", text:"Order completed", note:"Your order has been delivered. Thanks for ordering with SnackDash!"};
   return {badge:"Pending", cls:"status-pending", text:"Waiting for Nick to confirm…", note:"Your order was sent to Nick. This page checks for his reply automatically — as soon as he accepts, Pay Now unlocks here with the Venmo and Apple Pay buttons so you can pay."};
 }
@@ -2779,7 +2800,7 @@ function renderDeclinedNotice(){
   if(badge){ badge.textContent = "Declined"; badge.className = "status-badge status-declined"; }
   var st = byId("statusText"); if(st) st.textContent = "Order declined";
   var note = byId("statusNote");
-  if(note) note.textContent = "We're sorry — Nick isn't able to take this order right now, so it has been declined. No payment was taken and no money has moved, so there's nothing you need to do. You're welcome to try again later.";
+  if(note) note.textContent = "We're sorry — Nick isn't able to take this order right now, so it has been declined. No payment was taken and no money has moved, so there's nothing you need to do. You're welcome to try again later." + (declinedReason ? " " + declineReasonText(declinedReason) : "");
   var items = byId("statusItems");
   if(items) items.innerHTML = '<div class="totals"><div><span>Service fee / Delivery</span><span>$0.00</span></div><div class="grand"><span>Total</span><span>$0.00</span></div></div>';
   var cb = byId("chatBox"); if(cb) cb.style.display = "none";
@@ -2792,19 +2813,25 @@ function renderDeclinedNotice(){
   var pr3 = byId("statusPaidRow"); if(pr3) pr3.style.display = "none";
   var sc = byId("statusContact"); if(sc) sc.style.display = "none";
 }
-function showDeclinedWiped(){
+function showDeclinedWiped(reason){
   // Declined = deleted = completely refunded. Wipe the order from the
-  // customer side and leave only the declined notice.
+  // customer side and leave only the declined notice. A reason ("driving"
+  // | "busy") comes only from an auto-decline timeout — the pop-up tells
+  // the customer why, and the notice carries the same reason. A manual
+  // decline (no reason) shows the standard notice with no pop-up.
   declinedWiped = true;
+  declinedReason = reason || null;
   stopStatusPolling(); stopChatPolling(); teardownLiveTracking();
   chatMsgs = []; chatLastKey = ""; chatTypingDriverAt = 0;
   var cm = byId("chatMsgs"); if(cm) cm.innerHTML = "";
   proofShownFor = null;
   try{ localStorage.removeItem("snackdash-my-order"); }catch(e){}
   try{ sessionStorage.setItem(DECLINED_FLAG, "1"); }catch(e){}
+  try{ if(declinedReason) sessionStorage.setItem(DECLINED_REASON_FLAG, declinedReason); else sessionStorage.removeItem(DECLINED_REASON_FLAG); }catch(e){}
   myOrderId = null;
   myOrder = {status:"declined", fee:0, total:0, items:[], subtotal:0, tip:0};
   renderDeclinedNotice();
+  showDeclinedPopup(declinedReason);
   // The Request Order button switches to red "Declined" (see update()).
   update();
 }
@@ -4004,7 +4031,7 @@ function pollMyOrder(){
     if(o){
       // Declined (by record, or by a complete refund) = the order is wiped
       // from the customer side; only the declined notice stays.
-      if(o.status === "declined" || isFullyRefunded(o)){ showDeclinedWiped(); return; }
+      if(o.status === "declined" || isFullyRefunded(o)){ showDeclinedWiped(o.declineReason || null); return; }
       myOrder = o;
       renderMyStatus();
       if(o.status === "completed" && !proofShownFor){ proofShownFor = myOrderId; historyGet(myOrderId).then(function(h){ if(h) showProof(h); }); }
@@ -4047,7 +4074,11 @@ function restoreMyOrder(){
     // A fresh browser has no flag and sees no trace of the order.
     var wasDeclined = false;
     try{ wasDeclined = !!sessionStorage.getItem(DECLINED_FLAG); }catch(e){}
-    if(wasDeclined){ declinedWiped = true; renderDeclinedNotice(); }
+    if(wasDeclined){
+      declinedWiped = true;
+      try{ declinedReason = sessionStorage.getItem(DECLINED_REASON_FLAG) || null; }catch(e){}
+      renderDeclinedNotice();
+    }
     return;
   }
   myOrderId = saved;
@@ -4129,6 +4160,8 @@ byId("reqBtn").addEventListener("click", async function(e){
   myOrder = order;
   try{ localStorage.setItem("snackdash-my-order", orderId); }catch(err){}
   try{ sessionStorage.removeItem(DECLINED_FLAG); }catch(e){}
+  try{ sessionStorage.removeItem(DECLINED_REASON_FLAG); }catch(e){}
+  declinedReason = null;
   declinedWiped = false;
   sendingOrder = true;
   byId("reqBtn").disabled = true;
@@ -4152,6 +4185,7 @@ byId("reqBtn").addEventListener("click", async function(e){
   byId("statusPanel").scrollIntoView({behavior:"smooth"});
 });
 
+byId("declinedPopupOk").addEventListener("click", function(){ var p = byId("declinedPopup"); if(p) p.style.display = "none"; });
 byId("newOrderBtn").addEventListener("click", function(){
   sendingOrder = false;
   stopStatusPolling();
