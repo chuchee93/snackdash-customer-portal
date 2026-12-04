@@ -1314,8 +1314,9 @@ var SIZE_LABELS = {small:"Small", medium:"Medium", large:"Large"};
    11:00 AM" and publishes no exact Clinton cutoff — nick's call which one (10:30 vs 11:00).
    Start 5:00 AM is the 1429 Sunset Ave opening; the portal's 24h 418 SE Blvd location publishes no
    breakfast start time. Wendy's Clinton serves NO breakfast at all (location API hasBreakfast:false),
-   so its breakfast items are hidden, not gated. Taco Bell 5:00-11:00 AM is from tacobell.com dayparts. */
-var BREAKFAST_HOURS = {mcdonalds:{start:"05:00", end:"10:30"}, wendys:null, tacobell:{start:"05:00", end:"11:00"}, wafflehouse:null};
+   so its breakfast items are hidden, not gated. Taco Bell 9:00-10:45 AM is nick's check (Clinton opens
+   9:00 AM every day; breakfast served until 10:45 AM). */
+var BREAKFAST_HOURS = {mcdonalds:{start:"05:00", end:"10:30"}, wendys:null, tacobell:{start:"09:00", end:"10:45"}, wafflehouse:null};
 function breakfastAvailable(store){
   var h = BREAKFAST_HOURS[store];
   if(!h) return true;
