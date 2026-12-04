@@ -3075,8 +3075,9 @@ function stripeConfirmPayment(v){
     showToast("Card payment received — Nick will confirm it in the Driver Portal.");
     return;
   }
-  // These fields, plus stripeLast4/stripeBrand when Stripe returns them
-  // (Cash App Pay has neither — omitting them keeps the PATCH valid).
+  // These fields, plus stripeLast4/stripeBrand/stripeExpMonth/
+  // stripeExpYear when Stripe returns them (Cash App Pay has none
+  // of them — omitting them keeps the PATCH valid).
   // No card data of any kind. paymentMethod becomes "stripe" so the
   // Driver Portal history reads "Paid via stripe".
   var patch = {
@@ -3087,6 +3088,8 @@ function stripeConfirmPayment(v){
   };
   if(v.last4) patch.stripeLast4 = v.last4;
   if(v.brand) patch.stripeBrand = v.brand;
+  if(v.expMonth) patch.stripeExpMonth = v.expMonth;
+  if(v.expYear) patch.stripeExpYear = v.expYear;
   fetchAuthed(orderUrl(myOrderId), {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
