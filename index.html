@@ -1617,7 +1617,7 @@ byId("chatInput").addEventListener("blur", function(){ setTimeout(function(){ ch
    Once Nick accepts an order, the customer can watch him on a map in
    their order status: a moving driver dot, the route, a Walmart #2580 pin
    and their own delivery-address pin, plus an ETA. The dot reads Nick's
-   position every 5 seconds and glides smoothly between updates so it
+   position every 20 seconds and glides smoothly between updates so it
    feels live.
    - The map is a grid of plain dark Mapbox raster tiles (dark-v11) —
      little square pictures stitched together, no WebGL — so it paints
@@ -1676,7 +1676,7 @@ function liveDest(){
 }
 function liveEtaNote(mins, hasLoc){
   if(liveIsLeg2()){
-    if(!hasLoc) return "Nick is on the way — live map updating every 5 seconds.";
+    if(!hasLoc) return "Nick is on the way — live map updating every 20 seconds.";
     return mins <= 1 ? "Nick is almost there — arriving now." : "Nick is on the way — about " + mins + " min away.";
   }
   if(!hasLoc) return "Nick is getting your order ready at Walmart — about " + mins + " min drive once he leaves.";
@@ -1687,7 +1687,7 @@ function liveEtaNote(mins, hasLoc){
 var MAPBOX_PROXY_URL = "https://snackdash-maps.92jbfp5pff.workers.dev"; // set at deploy: https://snackdash-maps.<account>.workers.dev
 var TILE_BASE_URL = MAPBOX_PROXY_URL + "/tiles/";
 var TILE_SIZE = 256; // 256px world tiles (driver parity); @2x images are drawn at 256 CSS px
-var LIVE_TICK_MS = 5000; // 5-second dot updates; the dot glides smoothly between them
+var LIVE_TICK_MS = 20000; // 20-second dot updates; the dot glides smoothly between them
 var LIVE_ROUTE_MS = 30000; // route + ETA re-fetched at most every 30 seconds
 var LIVE_MAX_ZOOM = 18.5;
 var LIVE_MIN_ZOOM = 2;
@@ -2420,7 +2420,7 @@ function liveBuildMap(){
   liveDirty = true;
   return true;
 }
-// One 5-second tick: refresh Nick's position, then the route + ETA (throttled).
+// One 20-second tick: refresh Nick's position, then the route + ETA (throttled).
 function liveTick(){
   if(!myOrderId || !myOrder || myOrder.status !== "accepted" || !myOrder.paymentConfirmed || !liveToken) return;
   var orderId = myOrderId;
@@ -2473,7 +2473,7 @@ function liveTick(){
         liveSetNote(liveEtaNote(mins2, !!loc));
       }
     } else if(loc){
-      liveSetNote("Nick is on the way — live map updating every 5 seconds.");
+      liveSetNote("Nick is on the way — live map updating every 20 seconds.");
     } else {
       liveSetNote("Nick is getting your order ready — his live location will appear here once he's on the way.");
     }
