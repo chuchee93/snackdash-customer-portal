@@ -929,7 +929,7 @@ var PRODUCTS = [
   {id:"mcd-apple-pie",cat:"mcdonalds",name:"Apple Pie",size:"standard",price:1.59,store:"mcdonalds",img:"https://s7d1.scene7.com/is/image/mcdonalds/t-mcdonalds-Baked-Hot-Apple-Pie:1-3-product-tile-desktop",look:"Baked apple pie.",mcdCat:"Sweets & Treats",mcdSub:null,daypart:"allday"},
   {id:"mcd-hot-fudge-sundae",cat:"mcdonalds",name:"Hot Fudge Sundae",size:"standard",price:2.99,store:"mcdonalds",img:"https://s7d1.scene7.com/is/image/mcdonalds/t-mcdonalds-Hot-Fudge-Sundae:1-3-product-tile-desktop",look:"Vanilla soft serve with hot fudge.",cal:330,mcdCat:"Sweets & Treats",mcdSub:null,daypart:"allday"},
   {id:"mcd-vanilla-cone",cat:"mcdonalds",name:"Vanilla Cone",size:"standard",price:1.99,store:"mcdonalds",img:"https://s7d1.scene7.com/is/image/mcdonalds/t-mcdonalds-Vanilla-Reduced-Fat-Ice-Cream-Cone:1-3-product-tile-desktop",look:"Vanilla soft serve cone.",cal:200,mcdCat:"Sweets & Treats",mcdSub:null,daypart:"allday"},
-  {id:"mcd-coffee-medium",cat:"mcdonalds",name:"Premium Roast Coffee",size:"Medium",price:1.79,store:"mcdonalds",kind:"drink",sizeIds:{small:"mcd-coffee-small",medium:"mcd-coffee-medium",large:"mcd-coffee-large"},img:"https://s7d1.scene7.com/is/image/mcdonalds/t-mcdonalds-Coffee-Medium:1-3-product-tile-desktop",look:"Medium hot premium roast coffee.",mcdCat:"McCafé",mcdSub:null,daypart:"allday"},
+  {id:"mcd-coffee-medium",cat:"mcdonalds",name:"Premium Roast Coffee",size:"Medium",price:1.79,store:"mcdonalds",kind:"drink",sizeIds:{small:"mcd-coffee-small",medium:"mcd-coffee-medium",large:"mcd-coffee-large"},img:"https://s7d1.scene7.com/is/image/mcdonalds/t-mcdonalds-Coffee-Medium:1-3-product-tile-desktop",look:"Medium hot premium roast coffee.",mcdCat:"McCafé",mcdSub:null,daypart:"allday",levels:[{id:"sugar",name:"Sugar",cal:0,opts:["0","1","2"],def:"0",extraOpt:"",extra:0},{id:"creamer",name:"Creamer",cal:0,opts:["0","1","2"],def:"0",extraOpt:"",extra:0}]},
   {id:"mcd-hash-browns",cat:"mcdonalds",name:"Hash Browns",size:"standard",price:2.49,store:"mcdonalds",breakfast:true,img:"https://s7d1.scene7.com/is/image/mcdonalds/t-mcdonalds-HASH-BROWNS:1-3-product-tile-desktop",look:"Crispy golden hash brown patty.",cal:140,mcdCat:"Hash Browns and Sides",mcdSub:null,daypart:"breakfast"},
   {id:"wen-daves-single",cat:"wendys",name:"Dave's Single®",size:"Single ¼-lb patty",price:5.49,store:"wendys",meal:{num:null,mealId:"wen-daves-single-meal",side:"fries",drink:"wen-coke"},customize:["ketchup","mustard","mayonnaise","pickles","onions","tomatoes","lettuce","cheese"],img:"https://app.wendys.com/unified/assets/menu/pg-cropped/2387_small_US_en.png",look:"Quarter-pound beef patty, fresh never frozen, with toppings.",wenCat:"Hamburgers",daypart:"lunch"},
   {id:"wen-daves-double",cat:"wendys",name:"Dave's Double®",size:"Double ¼-lb patties",price:6.99,store:"wendys",meal:{num:null,mealId:"wen-daves-double-meal",side:"fries",drink:"wen-coke"},customize:["ketchup","mustard","mayonnaise","pickles","onions","tomatoes","lettuce","cheese"],img:"https://dynl.mktgcdn.com/p/kYB2IQMleyTf5FA8Qq_-rqDmxDqON4KvS8LPuzmaWVY/619x619.png",look:"Two quarter-pound beef patties with toppings.",wenCat:"Hamburgers",daypart:"lunch"},
@@ -1166,9 +1166,18 @@ function storeForCat(catKey){ var st = null; CATS.forEach(function(c){ if(c.key=
 function storeOfProduct(p){ if(!p) return "walmart"; if(p.store) return p.store; return storeForCat(p.cat); }
 function cartStoreKey(){
   var keys = {};
-  Object.keys(cart).forEach(function(id){
-    var p = PRODUCTS.filter(function(x){ return x.id===id; })[0];
-    if(p && !p.oos && p.price != null && cart[id] > 0) keys[storeOfProduct(p)] = true;
+  Object.keys(cart).forEach(function(k){
+    var ln = cart[k];
+    if(!ln || !ln.qty) return;
+    var p = prodById(ln.id);
+    if(!p || p.oos) return;
+    /* Priced? Size-variant lines price by the chosen size (the base record
+       itself can be unpriced); everything else by its own price. Deliberately
+       NOT lineUnitPrice: that returns null for time-gated items, and gating
+       is about WHEN an item can be ordered, not WHICH store the cart is from. */
+    var unit = (ln.opts && ln.opts.size) ? sizePrice(p, ln.opts.size) : p.price;
+    if(unit == null) return;
+    keys[storeOfProduct(p)] = true;
   });
   var ks = Object.keys(keys);
   return (ks.length === 1) ? ks[0] : "walmart";
@@ -1870,6 +1879,13 @@ function renderDetail(){
   if(gated){
     h += '<div class="ff-note" style="color:#8a5a00">Not available right now — ' + escapeHtml(daypartOf(p) === "breakfast" ? "breakfast is served " + tabNote(p.store, "breakfast").replace("Breakfast ", "") : "lunch is available " + tabNote(p.store, "lunch")) + '.</div>';
   }
+  /* size picker (standalone size-variant items: coffee, fries, drinks) */
+  if(p.sizeIds){
+    h += '<div class="detail-sec-title">Size</div><div class="opt-row">' + ["small","medium","large"].map(function(s){
+      var sp = sizePrice(p, s);
+      return '<button type="button" class="opt-btn' + (dv.st.size === s ? " on" : "") + '" data-dsize="' + s + '">' + SIZE_LABELS[s] + (sp == null ? " · price check" : " · " + money(sp)) + '</button>';
+    }).join("") + '</div>';
+  }
   if(dv.view === "customize"){
     h += renderCustomizeSheet(p);
   } else {
@@ -1877,7 +1893,7 @@ function renderDetail(){
     var hasComps = (p.components && p.components.length) || (p.levels && p.levels.length);
     if(hasComps){
       var compCal = 0; (p.components||[]).forEach(function(c){ compCal += c.cal; });
-      h += '<button type="button" class="comp-row" data-dcust-open><span><span class="comp-name">' + escapeHtml(p.name) + '</span> <span class="comp-cal">' + (typeof p.cal === "number" ? p.cal : (compCal || "")) + ' Cal</span></span><span class="comp-cust">Customize ›</span></button>';
+      h += '<button type="button" class="comp-row" data-dcust-open><span><span class="comp-name">' + escapeHtml(p.name) + '</span> <span class="comp-cal">' + (function(){ var v = (typeof p.cal === "number" ? p.cal : (compCal || "")); return v === "" ? "" : v + " Cal"; })() + '</span></span><span class="comp-cust">Customize ›</span></button>';
       if(p.meal && p.meal.side === "hashbrown") h += '<div class="comp-row"><span><span class="comp-name">Hash Browns</span> <span class="comp-cal">140 Cal</span></span></div>';
     }
     if(p.addons && p.addons.length){
@@ -2007,6 +2023,7 @@ function wireDetail(el){
   el.querySelectorAll("[data-dfry]").forEach(function(b){ b.addEventListener("click", function(){ var v = b.getAttribute("data-dfry"); if(v === "none") dv.st.noFry = true; else if(v === "include") dv.st.noFry = false; else { dv.st.noFry = false; dv.st.frySize = v; } renderDetail(); }); });
   el.querySelectorAll("[data-ddrink]").forEach(function(b){ b.addEventListener("click", function(){ var v = b.getAttribute("data-ddrink"); if(v === "none") dv.st.noDrink = true; else { dv.st.noDrink = false; dv.st.drinkId = v; } renderDetail(); }); });
   el.querySelectorAll("[data-ddrinksize]").forEach(function(b){ b.addEventListener("click", function(){ dv.st.drinkSize = b.getAttribute("data-ddrinksize"); renderDetail(); }); });
+  el.querySelectorAll("[data-dsize]").forEach(function(b){ b.addEventListener("click", function(){ dv.st.size = b.getAttribute("data-dsize"); renderDetail(); }); });
   el.querySelectorAll("[data-dtoggle]").forEach(function(b){ b.addEventListener("click", function(){ var t = b.getAttribute("data-dtoggle"); var ix = dv.st.custom.indexOf(t); if(ix > -1) dv.st.custom.splice(ix, 1); else dv.st.custom.push(t); renderDetail(); }); });
   el.querySelectorAll("[data-dchoice]").forEach(function(b){ b.addEventListener("click", function(){ var parts = b.getAttribute("data-dchoice").split("|"); dv.choices[parts[0]] = parts.slice(1).join("|"); renderDetail(); }); });
   el.querySelectorAll("[data-daddon]").forEach(function(b){ b.addEventListener("click", function(){ var parts = b.getAttribute("data-daddon").split("|"); var a = (p.addons||[]).filter(function(x){ return x.id === parts[0]; })[0]; if(!a) return; dv.addons[a.id] = Math.max(0, Math.min(a.max, (dv.addons[a.id]||0) + parseInt(parts[1], 10))); renderDetail(); }); });
@@ -2145,7 +2162,7 @@ function calc(){
     var unit = lineUnitPrice(ln); if(unit == null) return;
     sub += unit*ln.qty; count += ln.qty; lines.push({p:p, qty:ln.qty, unit:unit, label:lineLabel(ln), detail:lineDetail(ln), opts:ln.opts});
   });
-  // Auto delivery fee: measured Walmart -> delivery pin (see the fee engine
+  // Auto delivery fee: measured from the pickup store -> delivery pin (see the fee engine
   // below) — set before the customer pays, saved on the order as feeType
   // "auto". The formula is never shown; only miles + fee amount.
   var fee = (feeState.status === "ready") ? feeState.fee : 0;
@@ -3122,9 +3139,9 @@ function fetchRoute(from, to){
 
 /* ---- Automatic delivery fee (Mapbox) ----
    At the start of an order request, right before the customer pays, the
-   page routes Walmart #2580 (the starting point) to the delivery pin,
+   page routes the pickup store (the starting point) to the delivery pin,
    gathers the driving miles, and sets the fee from them. The PIN is the
-   delivery point: the fee is measured Walmart -> wherever the pin sits.
+   delivery point: the fee is measured from the pickup store -> wherever the pin sits.
    If Nick has already moved the pin for this address, the Driver Portal
    re-measures against his placed pin when he accepts (this page cannot
    read the stored pin overrides — they are driver-only under the rules).
