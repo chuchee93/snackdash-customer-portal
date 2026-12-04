@@ -3104,6 +3104,18 @@ function stripeHandleReturn(){
   });
 }
 function stripeConfirmPayment(v){
+  // Test orders NEVER auto-confirm (nick, Dec 4 2026): a name matching
+  // /\btest\b/i — the same matcher as the test-order history rule —
+  // pays on Stripe but stays unpaid here, so Nick taps Confirm Payment
+  // by hand in the Driver Portal and the manual flow gets tested. Takes
+  // the same pending-flag path as a denied PATCH: the "Card payment
+  // received" note shows and Pay Now stays until he confirms it.
+  if(/\btest\b/i.test(String((myOrder && myOrder.custName) || ""))){
+    try{ sessionStorage.setItem("snackdash-stripe-pending", myOrderId); }catch(e){}
+    renderMyStatus();
+    showToast("Card payment received — Nick will confirm it in the Driver Portal.");
+    return;
+  }
   // EXACTLY these six fields — no card data of any kind. paymentMethod
   // becomes "stripe" so the Driver Portal history reads "Paid via stripe".
   var patch = {
