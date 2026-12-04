@@ -214,6 +214,7 @@ section{padding:28px 0}
 .cust-row .cust-cal{color:var(--muted);font-weight:700;font-size:13px}
 .qty-pick{display:flex;gap:6px;align-items:center}
 .qty-pick .opt-btn{min-width:44px;text-align:center}
+.qty-pick .qty-num{min-width:28px;text-align:center;font-weight:800;font-size:15px}
 .detail-sec-title{font-family:"Archivo";font-weight:900;font-size:18px;margin:6px 0 2px}
 .detail-sec-sub{font-size:13px;color:var(--muted);font-weight:700}
 
@@ -936,7 +937,7 @@ var PRODUCTS = [
   {id:"mcd-apple-pie",cat:"mcdonalds",name:"Apple Pie",size:"standard",price:1.59,store:"mcdonalds",img:"https://s7d1.scene7.com/is/image/mcdonalds/t-mcdonalds-Baked-Hot-Apple-Pie:1-3-product-tile-desktop",look:"Baked apple pie.",mcdCat:"Sweets & Treats",mcdSub:null,daypart:"allday"},
   {id:"mcd-hot-fudge-sundae",cat:"mcdonalds",name:"Hot Fudge Sundae",size:"standard",price:2.99,store:"mcdonalds",img:"https://s7d1.scene7.com/is/image/mcdonalds/t-mcdonalds-Hot-Fudge-Sundae:1-3-product-tile-desktop",look:"Vanilla soft serve with hot fudge.",cal:330,mcdCat:"Sweets & Treats",mcdSub:null,daypart:"allday"},
   {id:"mcd-vanilla-cone",cat:"mcdonalds",name:"Vanilla Cone",size:"standard",price:1.99,store:"mcdonalds",img:"https://s7d1.scene7.com/is/image/mcdonalds/t-mcdonalds-Vanilla-Reduced-Fat-Ice-Cream-Cone:1-3-product-tile-desktop",look:"Vanilla soft serve cone.",cal:200,mcdCat:"Sweets & Treats",mcdSub:null,daypart:"allday"},
-  {id:"mcd-coffee-medium",cat:"mcdonalds",name:"Premium Roast Coffee",size:"Medium",price:1.79,store:"mcdonalds",kind:"drink",sizeIds:{small:"mcd-coffee-small",medium:"mcd-coffee-medium",large:"mcd-coffee-large"},img:"https://s7d1.scene7.com/is/image/mcdonalds/t-mcdonalds-Coffee-Medium:1-3-product-tile-desktop",look:"Medium hot premium roast coffee.",mcdCat:"McCafé",mcdSub:null,daypart:"allday",levels:[{id:"sugar",name:"Sugar",cal:0,opts:["0","1","2"],def:"0",extraOpt:"",extra:0},{id:"creamer",name:"Creamer",cal:0,opts:["0","1","2"],def:"0",extraOpt:"",extra:0}]},
+  {id:"mcd-coffee-medium",cat:"mcdonalds",name:"Premium Roast Coffee",size:"Medium",price:1.79,store:"mcdonalds",kind:"drink",sizeIds:{small:"mcd-coffee-small",medium:"mcd-coffee-medium",large:"mcd-coffee-large"},img:"https://s7d1.scene7.com/is/image/mcdonalds/t-mcdonalds-Coffee-Medium:1-3-product-tile-desktop",look:"Medium hot premium roast coffee.",mcdCat:"McCafé",mcdSub:null,daypart:"allday",levels:[{id:"sugar",name:"Sugar",cal:0,opts:["0","1","2"],def:"0",extraOpt:"",extra:0,stepper:true,stepMax:5},{id:"creamer",name:"Creamer",cal:0,opts:["0","1","2"],def:"0",extraOpt:"",extra:0,stepper:true,stepMax:5}]},
   {id:"mcd-hash-browns",cat:"mcdonalds",name:"Hash Browns",size:"standard",price:2.49,store:"mcdonalds",breakfast:true,img:"https://s7d1.scene7.com/is/image/mcdonalds/t-mcdonalds-HASH-BROWNS:1-3-product-tile-desktop",look:"Crispy golden hash brown patty.",cal:140,mcdCat:"Hash Browns and Sides",mcdSub:null,daypart:"breakfast"},
   {id:"wen-daves-single",cat:"wendys",name:"Dave's Single®",size:"Single ¼-lb patty",price:5.49,store:"wendys",meal:{num:null,mealId:"wen-daves-single-meal",side:"fries",drink:"wen-coke"},customize:["ketchup","mustard","mayonnaise","pickles","onions","tomatoes","lettuce","cheese"],img:"https://app.wendys.com/unified/assets/menu/pg-cropped/2387_small_US_en.png",look:"Quarter-pound beef patty, fresh never frozen, with toppings.",wenCat:"Hamburgers",daypart:"lunch"},
   {id:"wen-daves-double",cat:"wendys",name:"Dave's Double®",size:"Double ¼-lb patties",price:6.99,store:"wendys",meal:{num:null,mealId:"wen-daves-double-meal",side:"fries",drink:"wen-coke"},customize:["ketchup","mustard","mayonnaise","pickles","onions","tomatoes","lettuce","cheese"],img:"https://dynl.mktgcdn.com/p/kYB2IQMleyTf5FA8Qq_-rqDmxDqON4KvS8LPuzmaWVY/619x619.png",look:"Two quarter-pound beef patties with toppings.",wenCat:"Hamburgers",daypart:"lunch"},
@@ -2005,11 +2006,26 @@ function renderCustomizeSheet(p){
   });
   (p.levels||[]).forEach(function(l){
     var v = d.levels[l.id] != null ? d.levels[l.id] : l.def;
-    h += '<div class="cust-row"><span><span class="cust-name">' + escapeHtml(l.name) + '</span> <span class="cust-cal">' + l.cal + ' Cal</span></span><span class="qty-pick">'
-      + l.opts.map(function(o){
+    var pick = "";
+    if(l.stepper){
+      /* −/+ stepper (nick, Dec 4 2026): coffee sugar + creamer only — the
+         customer taps plus/minus to set the amount instead of picking
+         from fixed 0/1/2 buttons. Range 0..stepMax (5 — builder pick,
+         he can correct it on sight), free. The value stays a string in
+         dv.draft.levels, so the order line still reads "Sugar: N ·
+         Creamer: N" and the Driver Portal card shows it unchanged. */
+      var n = parseInt(v, 10); if(isNaN(n)) n = parseInt(l.def, 10) || 0;
+      var mx = l.stepMax || 5;
+      pick = '<button type="button" class="opt-btn" data-dlvl-step="' + l.id + '|-1" aria-label="Less ' + escapeHtml(l.name) + '"' + (n <= 0 ? " disabled" : "") + '>−</button>'
+        + '<span class="qty-num">' + n + '</span>'
+        + '<button type="button" class="opt-btn" data-dlvl-step="' + l.id + '|1" aria-label="More ' + escapeHtml(l.name) + '"' + (n >= mx ? " disabled" : "") + '>+</button>';
+    } else {
+      pick = l.opts.map(function(o){
         var lab = o + (o === l.extraOpt ? " +$" + (l.extra||0).toFixed(2) : "");
         return '<button type="button" class="opt-btn' + (v === o ? " on" : "") + '" data-dlvl="' + l.id + '|' + escapeHtml(o) + '">' + lab + '</button>';
-      }).join("") + '</span></div>';
+      }).join("");
+    }
+    h += '<div class="cust-row"><span><span class="cust-name">' + escapeHtml(l.name) + '</span> <span class="cust-cal">' + l.cal + ' Cal</span></span><span class="qty-pick">' + pick + '</span></div>';
   });
   if(p.addons && p.addons.length){
     h += '<div class="detail-sec-title">Add it on</div>';
@@ -2055,6 +2071,7 @@ function wireDetail(el){
   }); });
   el.querySelectorAll("[data-dcomp]").forEach(function(b){ b.addEventListener("click", function(){ var parts = b.getAttribute("data-dcomp").split("|"); dv.draft.components[parts[0]] = parseInt(parts[1], 10); renderDetail(); }); });
   el.querySelectorAll("[data-dlvl]").forEach(function(b){ b.addEventListener("click", function(){ var parts = b.getAttribute("data-dlvl").split("|"); dv.draft.levels[parts[0]] = parts.slice(1).join("|"); renderDetail(); }); });
+  el.querySelectorAll("[data-dlvl-step]").forEach(function(b){ b.addEventListener("click", function(){ var parts = b.getAttribute("data-dlvl-step").split("|"); var l = (p.levels||[]).filter(function(x){ return x.id===parts[0]; })[0]; if(!l) return; var cur = parseInt(dv.draft.levels[parts[0]], 10); if(isNaN(cur)) cur = parseInt(l.def, 10) || 0; var next = Math.max(0, Math.min(l.stepMax || 5, cur + parseInt(parts[1], 10))); dv.draft.levels[parts[0]] = String(next); renderDetail(); }); });
   el.querySelectorAll("[data-daddon-draft]").forEach(function(b){ b.addEventListener("click", function(){ var parts = b.getAttribute("data-daddon-draft").split("|"); dv.draft.addons[parts[0]] = parseInt(parts[1], 10); renderDetail(); }); });
   el.querySelectorAll("[data-dcust-reset]").forEach(function(b){ b.addEventListener("click", function(){
     dv.draft = {components:{}, levels:{}, addons:{}};
