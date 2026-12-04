@@ -388,7 +388,7 @@ body .pg.pg-hidden{display:none !important}
       <div class="step"><div class="step-num">2</div><h3>Open the cart to check out</h3><p>Tap the cart icon at the top right — on your phone, tap the cart bar at the bottom of the screen. Review your order, add your name, phone number, and delivery address, and add an optional tip.</p></div>
       <div class="step"><div class="step-num">3</div><h3>Tap Request Order</h3><p>On the checkout page, tap <strong>Request Order</strong>. Your order is saved with its own order ID — you don't pay anything yet.</p></div>
       <div class="step"><div class="step-num">4</div><h3>Nick accepts or declines</h3><p>Your checkout page shows your order's live status while you wait. If Nick declines, a notice shows here and no payment is ever taken — there's nothing you need to do.</p></div>
-      <div class="step"><div class="step-num">5</div><h3>If accepted, Pay Now unlocks</h3><p>Once Nick accepts, <strong>Pay Now</strong> unlocks on your checkout page: three ways to pay — <strong>Check out with Venmo</strong>, <strong>Check out with Apple Pay</strong>, or <strong>Pay with Card</strong> (secure Stripe checkout) — with your exact total, tip included, already filled in. You'll need a Venmo account, Apple Pay on an Apple device, or any card for the card option. Once you've paid, Nick shops your items and delivers them.</p></div>
+      <div class="step"><div class="step-num">5</div><h3>If accepted, Pay Now unlocks</h3><p>Once Nick accepts, <strong>Pay Now</strong> unlocks on your checkout page: three ways to pay — <strong>Check out with Venmo</strong>, <strong>Check out with Apple Pay</strong>, or <strong>Pay with Stripe</strong> — cards, Apple Pay, Google Pay, Cash App Pay, or Samsung Pay — with your exact total, tip included, already filled in. You'll need a Venmo account, or any of those payment methods for the Stripe option. Once you've paid, Nick shops your items and delivers them.</p></div>
     </div>
     <div class="fees" style="margin-top:16px">
       <div class="fee-card">
@@ -595,7 +595,7 @@ body .pg.pg-hidden{display:none !important}
           <button class="btn btn-outline" id="clearBtn">Clear Order</button>
         </div>
         <div class="submit-error" id="submitError" role="alert"></div>
-        <p class="disclaimer" style="margin-top:12px">Tap <strong>Request Order</strong> and your order is saved. <strong>You don't pay yet.</strong> Once Nick accepts your order, Pay Now appears in your order status below with three buttons — Venmo, Apple Pay (which opens Messages to Nick), or Pay with Card (secure Stripe checkout) — with your exact total (items + service fee / delivery + tip) already filled in. If Nick declines, you'll see a notice here and no payment is taken.</p>
+        <p class="disclaimer" style="margin-top:12px">Tap <strong>Request Order</strong> and your order is saved. <strong>You don't pay yet.</strong> Once Nick accepts your order, Pay Now appears in your order status below with three buttons — Venmo, Apple Pay (which opens Messages to Nick), or Pay with Stripe (cards, Apple Pay, Google Pay, Cash App Pay, Samsung Pay) — with your exact total (items + service fee / delivery + tip) already filled in. If Nick declines, you'll see a notice here and no payment is taken.</p>
 
         <div class="status-panel" id="statusPanel" style="display:none">
           <h4 style="margin:0 0 6px;font-family:Archivo">Your order status</h4>
@@ -634,7 +634,7 @@ body .pg.pg-hidden{display:none !important}
             <div class="cta-row" style="margin-top:0">
               <a class="btn btn-venmo" id="venmoBtn" href="https://venmo.com/u/chuchee93" target="_blank" rel="noopener">Check out with Venmo</a>
               <a class="btn btn-applepay" id="applePayBtn">Check out with Apple Pay</a>
-              <button class="btn btn-card" id="stripeBtn">Pay with Card</button>
+              <button class="btn btn-card" id="stripeBtn">Pay with Stripe</button>
             </div>
             <p class="disclaimer" id="stripeNote" style="display:none;margin:10px 0 0"></p>
             </div>
@@ -3006,14 +3006,14 @@ function showDeclinedWiped(reason){
   update();
 }
 
-/* ================= Pay with Card — Stripe Checkout (TEST MODE ONLY) ====
+/* ================= Pay with Stripe — Stripe Checkout (TEST MODE ONLY) ====
    The customer pays on Stripe's hosted Checkout page — NOT in this
    portal. No card number, expiry, or CVV ever touches this page, the
    worker, GitHub Pages, or Firebase. The portal holds NO Stripe key:
    hosted Checkout needs none (the publishable key is only needed for
    an embedded Payment Element, which SnackDash does not use).
    How it works:
-     1. Customer taps "Pay with Card" (visible only once Nick accepts,
+     1. Customer taps "Pay with Stripe" (visible only once Nick accepts,
         exactly like Venmo / Apple Pay — see renderMyStatus).
      2. The portal asks the snackdash-payments worker to create a
         Checkout Session for this order's exact total. The worker holds
@@ -3060,8 +3060,8 @@ function stripeStartCheckout(){
     try{ sessionStorage.setItem("snackdash-stripe-session", j.sessionId); }catch(e){}
     window.location.href = j.url;
   }).catch(function(){
-    if(btn){ btn.style.opacity = "1"; btn.style.pointerEvents = "auto"; btn.textContent = "Pay with Card — " + money(Number(myOrder.total) || 0); }
-    showToast("Card checkout isn't set up yet — please use Venmo or Apple Pay.");
+    if(btn){ btn.style.opacity = "1"; btn.style.pointerEvents = "auto"; btn.textContent = "Pay with Stripe — " + money(Number(myOrder.total) || 0); }
+    showToast("Stripe checkout isn't set up yet — please use Venmo or Apple Pay.");
   });
 }
 function stripeHandleReturn(){
@@ -3104,6 +3104,8 @@ function stripeHandleReturn(){
   });
 }
 function stripeConfirmPayment(v){
+  // Cash App Pay has no card last4/brand — omit nulls from the PATCH so
+  // it still auto-confirms (the v12 rules only fire on fields written).
   // Test orders NEVER auto-confirm (nick, Dec 4 2026): a name matching
   // /\btest\b/i — the same matcher as the test-order history rule —
   // pays on Stripe but stays unpaid here, so Nick taps Confirm Payment
@@ -3116,16 +3118,18 @@ function stripeConfirmPayment(v){
     showToast("Card payment received — Nick will confirm it in the Driver Portal.");
     return;
   }
-  // EXACTLY these six fields — no card data of any kind. paymentMethod
-  // becomes "stripe" so the Driver Portal history reads "Paid via stripe".
+  // These fields, plus stripeLast4/stripeBrand when Stripe returns them
+  // (Cash App Pay has neither — omitting them keeps the PATCH valid).
+  // No card data of any kind. paymentMethod becomes "stripe" so the
+  // Driver Portal history reads "Paid via stripe".
   var patch = {
     paymentConfirmed: true,
     paymentConfirmedAt: Date.now(),
     paymentMethod: "stripe",
-    stripeSessionId: v.sessionId,
-    stripeLast4: (v.last4 || null),
-    stripeBrand: (v.brand || null)
+    stripeSessionId: v.sessionId
   };
+  if(v.last4) patch.stripeLast4 = v.last4;
+  if(v.brand) patch.stripeBrand = v.brand;
   fetchAuthed(orderUrl(myOrderId), {
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
@@ -3196,7 +3200,7 @@ function renderMyStatus(){
     var sb = byId("stripeBtn");
     if(sb){
       sb.style.opacity = "1"; sb.style.pointerEvents = "auto";
-      sb.textContent = "Pay with Card — " + money(Number(myOrder.total) || 0);
+      sb.textContent = "Pay with Stripe — " + money(Number(myOrder.total) || 0);
       sb.onclick = stripeStartCheckout;
     }
   } else {
