@@ -304,6 +304,8 @@ footer{padding:26px 0 90px;color:var(--muted);font-weight:600}
 .submit-error{display:none;background:#fdecec;border:2px solid #d92d20;border-radius:12px;padding:12px 14px;font-weight:800;color:#7a1a12;margin-top:12px}
 .btn-applepay{background:#000;color:#fff;box-shadow:0 8px 20px rgba(0,0,0,.30)}
 .btn-applepay:hover{background:#222}
+.btn-card{background:#006037;color:#fff;box-shadow:0 8px 20px rgba(0,96,55,.30)}
+.btn-card:hover{background:#004d2c}
 @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
 /* ===== multi-page layout ===== */
 body .pg.pg-hidden{display:none !important}
@@ -386,7 +388,7 @@ body .pg.pg-hidden{display:none !important}
       <div class="step"><div class="step-num">2</div><h3>Open the cart to check out</h3><p>Tap the cart icon at the top right — on your phone, tap the cart bar at the bottom of the screen. Review your order, add your name, phone number, and delivery address, and add an optional tip.</p></div>
       <div class="step"><div class="step-num">3</div><h3>Tap Request Order</h3><p>On the checkout page, tap <strong>Request Order</strong>. Your order is saved with its own order ID — you don't pay anything yet.</p></div>
       <div class="step"><div class="step-num">4</div><h3>Nick accepts or declines</h3><p>Your checkout page shows your order's live status while you wait. If Nick declines, a notice shows here and no payment is ever taken — there's nothing you need to do.</p></div>
-      <div class="step"><div class="step-num">5</div><h3>If accepted, Pay Now unlocks</h3><p>Once Nick accepts, <strong>Pay Now</strong> unlocks on your checkout page: two buttons — <strong>Check out with Venmo</strong> or <strong>Check out with Apple Pay</strong> — with your exact total, tip included, already filled in. You'll need a Venmo account, or Apple Pay on an Apple device. Once you've paid, Nick shops your items and delivers them.</p></div>
+      <div class="step"><div class="step-num">5</div><h3>If accepted, Pay Now unlocks</h3><p>Once Nick accepts, <strong>Pay Now</strong> unlocks on your checkout page: three ways to pay — <strong>Check out with Venmo</strong>, <strong>Check out with Apple Pay</strong>, or <strong>Pay with Card</strong> (secure Stripe checkout) — with your exact total, tip included, already filled in. You'll need a Venmo account, Apple Pay on an Apple device, or any card for the card option. Once you've paid, Nick shops your items and delivers them.</p></div>
     </div>
     <div class="fees" style="margin-top:16px">
       <div class="fee-card">
@@ -584,7 +586,7 @@ body .pg.pg-hidden{display:none !important}
         </div>
 
         <div class="field"><label>How you'll pay</label>
-          <p class="disclaimer" id="payHint" style="margin:0">Payment is by <strong>Venmo or Apple Pay</strong>, and only after Nick accepts your order — the Pay Now buttons appear in your order status below with your exact total already filled in.</p>
+          <p class="disclaimer" id="payHint" style="margin:0">Payment is by <strong>Venmo, Apple Pay, or card (Stripe)</strong>, and only after Nick accepts your order — the Pay Now buttons appear in your order status below with your exact total already filled in.</p>
         </div>
 
         <div class="cta-row">
@@ -593,7 +595,7 @@ body .pg.pg-hidden{display:none !important}
           <button class="btn btn-outline" id="clearBtn">Clear Order</button>
         </div>
         <div class="submit-error" id="submitError" role="alert"></div>
-        <p class="disclaimer" style="margin-top:12px">Tap <strong>Request Order</strong> and your order is saved. <strong>You don't pay yet.</strong> Once Nick accepts your order, Pay Now appears in your order status below with two buttons — Venmo, or Apple Pay (which opens Messages to Nick) — with your exact total (items + service fee / delivery + tip) already filled in. If Nick declines, you'll see a notice here and no payment is taken.</p>
+        <p class="disclaimer" style="margin-top:12px">Tap <strong>Request Order</strong> and your order is saved. <strong>You don't pay yet.</strong> Once Nick accepts your order, Pay Now appears in your order status below with three buttons — Venmo, Apple Pay (which opens Messages to Nick), or Pay with Card (secure Stripe checkout) — with your exact total (items + service fee / delivery + tip) already filled in. If Nick declines, you'll see a notice here and no payment is taken.</p>
 
         <div class="status-panel" id="statusPanel" style="display:none">
           <h4 style="margin:0 0 6px;font-family:Archivo">Your order status</h4>
@@ -628,10 +630,13 @@ body .pg.pg-hidden{display:none !important}
           <div id="statusItems" style="margin-top:10px"></div>
           <div class="paynow-box" id="statusPayRow" style="display:none">
             <h4>✅ Pay Now — unlocked</h4>
-            <p class="disclaimer" style="margin:0 0 10px">Nick accepted your order. Pay your total with Venmo, or tap Apple Pay — it opens Messages to Nick with your order ID and total filled in, and you send the payment with Apple Pay in that conversation. Once you've paid, he'll shop your items and deliver them.</p>
+            <p class="disclaimer" style="margin:0 0 10px">Nick accepted your order. Pay your total with Venmo, Apple Pay, or card — card takes you to a secure Stripe checkout page, and your card details never touch SnackDash. Once you've paid, he'll shop your items and deliver them.</p>
             <div class="cta-row" style="margin-top:0">
               <a class="btn btn-venmo" id="venmoBtn" href="https://venmo.com/u/chuchee93" target="_blank" rel="noopener">Check out with Venmo</a>
               <a class="btn btn-applepay" id="applePayBtn">Check out with Apple Pay</a>
+              <button class="btn btn-card" id="stripeBtn">Pay with Card</button>
+            </div>
+            <p class="disclaimer" id="stripeNote" style="display:none;margin:10px 0 0"></p>
             </div>
           </div>
           <div class="paynow-box" id="statusPaidRow" style="display:none">
@@ -2304,7 +2309,7 @@ function buildSummary(orderIdForSummary){
   out.push("Items subtotal: " + money(c.sub));
   out.push("Service fee / Delivery: " + money(c.fee) + (c.miles ? " (" + c.miles.toFixed(1) + " miles from " + sumStore.short + ")" : ""));
   out.push("Tip: " + money(c.tip));
-  out.push("Payment method: Venmo or Apple Pay (paid after Nick accepts)");
+  out.push("Payment method: Venmo, Apple Pay, or card via Stripe (paid after Nick accepts)");
   out.push("TOTAL TO PAY: " + money(c.total));
   return out.join("\n");
 }
@@ -2772,11 +2777,11 @@ function statusInfo(order){
       if(order.shoppingStatus === "checking_out") return {badge:"Accepted", cls:"status-accepted", text:"Payment confirmed", note:"All items are scanned — Nick is checking out."};
       return {badge:"Accepted", cls:"status-accepted", text:"Payment confirmed", note:"Payment confirmed — Nick is shopping your order. He'll deliver it to you once he's done at " + orderStoreShort(order) + "."};
     }
-    return {badge:"Accepted", cls:"status-accepted", text:"Order accepted", note:"Nick accepted your order. Pay Now is unlocked below — pay your total with Venmo or Apple Pay, and Nick will then pick up your items at " + orderStoreShort(order) + " and deliver them to you."};
+    return {badge:"Accepted", cls:"status-accepted", text:"Order accepted", note:"Nick accepted your order. Pay Now is unlocked below — pay your total with Venmo, Apple Pay, or card, and Nick will then pick up your items at " + orderStoreShort(order) + " and deliver them to you."};
   }
   if(order.status === "declined") return {badge:"Declined", cls:"status-declined", text:"Order declined", note:"We're sorry — Nick isn't able to take this order right now, so it has been declined. No payment was taken and no money has moved, so there's nothing you need to do. You're welcome to try again later." + (order.declineReason ? " " + declineReasonText(order.declineReason) : "")};
   if(order.status === "completed") return {badge:"Completed", cls:"status-completed", text:"Order completed", note:"Your order has been delivered. Thanks for ordering with SnackDash!"};
-  return {badge:"Pending", cls:"status-pending", text:"Waiting for Nick to confirm…", note:"Your order was sent to Nick. This page checks for his reply automatically — as soon as he accepts, Pay Now unlocks here with the Venmo and Apple Pay buttons so you can pay."};
+  return {badge:"Pending", cls:"status-pending", text:"Waiting for Nick to confirm…", note:"Your order was sent to Nick. This page checks for his reply automatically — as soon as he accepts, Pay Now unlocks here with the Venmo, Apple Pay, and card buttons so you can pay."};
 }
 function orderItemsHtml(order){
   if(!order || !order.items) return "";
@@ -2852,6 +2857,141 @@ function showDeclinedWiped(reason){
   // The Request Order button switches to red "Declined" (see update()).
   update();
 }
+
+/* ================= Pay with Card — Stripe Checkout (TEST MODE ONLY) ====
+   The customer pays on Stripe's hosted Checkout page — NOT in this
+   portal. No card number, expiry, or CVV ever touches this page, the
+   worker, GitHub Pages, or Firebase. The portal holds NO Stripe key:
+   hosted Checkout needs none (the publishable key is only needed for
+   an embedded Payment Element, which SnackDash does not use).
+   How it works:
+     1. Customer taps "Pay with Card" (visible only once Nick accepts,
+        exactly like Venmo / Apple Pay — see renderMyStatus).
+     2. The portal asks the snackdash-payments worker to create a
+        Checkout Session for this order's exact total. The worker holds
+        the TEST secret key as a Cloudflare secret and
+        creates the session server-side.
+     3. The browser goes to Stripe's Checkout page. The customer pays
+        there (test card 4242 4242 4242 4242).
+     4. Stripe sends the browser back here with ?stripe=success&
+        session_id=cs_test_... — stripeHandleReturn() asks the worker
+        to verify that session (paid? right order? right amount?).
+     5. If verified, the portal writes ONLY these fields to its own
+        order: paymentConfirmed, paymentConfirmedAt, paymentMethod
+        ("stripe"), stripeSessionId, stripeLast4, stripeBrand.
+        That write needs Firebase rules v12 (narrow carve-out — see
+        ~/workspace/split-work/snackdash-auth/firebase-rules-v12.json);
+        until v12 is published the write is denied and the customer
+        sees "Card payment received — Nick will confirm it", and Nick
+        taps Confirm Payment in the Driver Portal exactly like a
+        Venmo / Apple Pay payment. Nothing is lost either way.
+   TEST MODE ONLY: session ids must start cs_test_. A cs_live_ id is
+   refused by the worker and by this page. No live keys, no real money.
+   =================================================================== */
+var STRIPE_PAYMENTS_URL = "https://snackdash-payments.92jbfp5pff.workers.dev";
+var stripeReturnHandled = false;
+function stripeSessionIdOk(id){ return /^cs_test_[A-Za-z0-9]+$/.test(String(id || "")); }
+function stripeStartCheckout(){
+  if(!myOrder || myOrder.status !== "accepted" || myOrder.paymentConfirmed){ return; }
+  var cents = Math.round((Number(myOrder.total) || 0) * 100);
+  if(!(cents >= 50 && cents <= 100000)){
+    showToast("Card payments aren't available for this total right now — please use Venmo or Apple Pay.");
+    return;
+  }
+  var btn = byId("stripeBtn");
+  if(btn){ btn.style.opacity = ".6"; btn.style.pointerEvents = "none"; btn.textContent = "Starting secure checkout…"; }
+  fetch(STRIPE_PAYMENTS_URL + "/create-checkout-session", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ orderId: myOrderId, amountCents: cents })
+  }).then(function(r){
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    return r.json();
+  }).then(function(j){
+    if(!j || typeof j.url !== "string" || !stripeSessionIdOk(j.sessionId)) throw new Error("bad session");
+    try{ sessionStorage.setItem("snackdash-stripe-session", j.sessionId); }catch(e){}
+    window.location.href = j.url;
+  }).catch(function(){
+    if(btn){ btn.style.opacity = "1"; btn.style.pointerEvents = "auto"; btn.textContent = "Pay with Card — " + money(Number(myOrder.total) || 0); }
+    showToast("Card checkout isn't set up yet — please use Venmo or Apple Pay.");
+  });
+}
+function stripeHandleReturn(){
+  if(stripeReturnHandled) return;
+  var q = null;
+  try{ q = new URLSearchParams(window.location.search); }catch(e){ return; }
+  var flag = q.get("stripe");
+  var sid = q.get("session_id");
+  if(flag === "cancelled"){
+    stripeReturnHandled = true;
+    try{ history.replaceState(null, "", window.location.pathname + window.location.hash); }catch(e){}
+    showToast("Card payment cancelled — you can still pay with Venmo or Apple Pay.");
+    return;
+  }
+  if(flag !== "success" || !sid) return;
+  if(!myOrder || myOrder.status !== "accepted" || myOrder.paymentConfirmed) return;
+  if(!stripeSessionIdOk(sid)){
+    stripeReturnHandled = true;
+    showToast("That card payment link isn't a SnackDash test payment — please use Venmo or Apple Pay.");
+    return;
+  }
+  stripeReturnHandled = true;
+  try{ history.replaceState(null, "", window.location.pathname + window.location.hash); }catch(e){}
+  fetch(STRIPE_PAYMENTS_URL + "/verify-checkout-session?session_id=" + encodeURIComponent(sid) + "&orderId=" + encodeURIComponent(myOrderId))
+  .then(function(r){
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    return r.json();
+  }).then(function(v){
+    if(!v || !v.paid){
+      showToast("We couldn't confirm that card payment yet — Nick will confirm it in the Driver Portal, or pay with Venmo or Apple Pay.");
+      return;
+    }
+    if(Math.round((Number(myOrder.total) || 0) * 100) !== v.amountCents){
+      showToast("That card payment doesn't match your order total — Nick will sort it out in the Driver Portal.");
+      return;
+    }
+    stripeConfirmPayment(v);
+  }).catch(function(){
+    showToast("We couldn't confirm that card payment yet — Nick will confirm it in the Driver Portal, or pay with Venmo or Apple Pay.");
+  });
+}
+function stripeConfirmPayment(v){
+  // EXACTLY these six fields — no card data of any kind. paymentMethod
+  // becomes "stripe" so the Driver Portal history reads "Paid via stripe".
+  var patch = {
+    paymentConfirmed: true,
+    paymentConfirmedAt: Date.now(),
+    paymentMethod: "stripe",
+    stripeSessionId: v.sessionId,
+    stripeLast4: (v.last4 || null),
+    stripeBrand: (v.brand || null)
+  };
+  fetchAuthed(orderUrl(myOrderId), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(patch)
+  }).then(function(r){
+    if(!r.ok) throw new Error("HTTP " + r.status);
+    return r.json();
+  }).then(function(){
+    myOrder.paymentConfirmed = true;
+    myOrder.paymentMethod = "stripe";
+    try{ sessionStorage.removeItem("snackdash-stripe-pending"); }catch(e){}
+    try{ sessionStorage.removeItem("snackdash-stripe-session"); }catch(e){}
+    renderMyStatus();
+    pollMyOrder();
+    showToast("Card payment confirmed — Nick is shopping your order.");
+  }).catch(function(){
+    // The card payment itself went through on Stripe's side; only the
+    // auto-confirm write was refused (rules v12 not published yet, or
+    // offline). Nick confirms it in the Driver Portal exactly like a
+    // Venmo / Apple Pay payment — nothing is lost.
+    try{ sessionStorage.setItem("snackdash-stripe-pending", myOrderId); }catch(e){}
+    renderMyStatus();
+    showToast("Card payment received — Nick will confirm it in the Driver Portal.");
+  });
+}
+
 function renderMyStatus(){
   if(declinedWiped){ renderDeclinedNotice(); return; }
   if(!myOrderId) return;
@@ -2893,6 +3033,12 @@ function renderMyStatus(){
       ab.removeAttribute("href"); ab.style.opacity = ".6"; ab.style.pointerEvents = "none";
       ab.textContent = "Apple Pay unavailable right now — please reload the page.";
     }
+    var sb = byId("stripeBtn");
+    if(sb){
+      sb.style.opacity = "1"; sb.style.pointerEvents = "auto";
+      sb.textContent = "Pay with Card — " + money(Number(myOrder.total) || 0);
+      sb.onclick = stripeStartCheckout;
+    }
   } else {
     payRow.style.display = "none";
   }
@@ -2908,6 +3054,19 @@ function renderMyStatus(){
   // Live chat engages ONLY once the order is accepted — never before.
   chatShow(chatActive());
   if(chatActive()) startChatPolling(); else stopChatPolling();
+  // Stripe card-payment return: runs once per load, only when the order
+  // is already accepted (stripeHandleReturn no-ops otherwise).
+  stripeHandleReturn();
+  // "Card payment received" note — shown only while Nick still has to
+  // confirm it (rules v12 not published yet, or offline).
+  var stripeNoteEl = byId("stripeNote");
+  if(stripeNoteEl){
+    var stripePend = null; try{ stripePend = sessionStorage.getItem("snackdash-stripe-pending"); }catch(e){}
+    if(myOrder && myOrder.status === "accepted" && !paid && stripePend === myOrderId){
+      stripeNoteEl.style.display = "block";
+      stripeNoteEl.textContent = "Card payment received — Nick will confirm it in the Driver Portal, then he'll shop your order.";
+    } else stripeNoteEl.style.display = "none";
+  }
   // Keep the Request Order button in step with the order: it grays out
   // while pending and disappears once accepted (Pay Now takes over).
   update();
