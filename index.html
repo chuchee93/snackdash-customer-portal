@@ -303,6 +303,7 @@ footer{padding:26px 0 90px;color:var(--muted);font-weight:600}
 .lookup-row input{flex:1 1 200px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:11px 12px;font-weight:700;text-transform:uppercase}
 .submit-error{display:none;background:#fdecec;border:2px solid #d92d20;border-radius:12px;padding:12px 14px;font-weight:800;color:#7a1a12;margin-top:12px}
 .btn-card{background:#006037;color:#fff;box-shadow:0 8px 20px rgba(0,96,55,.30)}
+.pay-disclaimer{background:#ffd23e;color:#10243e;border:2px solid #10243e;border-radius:14px;padding:12px 14px;font-weight:600}
 .btn-card:hover{background:#004d2c}
 @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
 /* ===== multi-page layout ===== */
@@ -634,7 +635,7 @@ body .pg.pg-hidden{display:none !important}
               <button class="btn btn-card" id="stripeBtn">Pay with Stripe</button>
             </div>
             <p class="disclaimer" id="stripeNote" style="display:none;margin:10px 0 0"></p>
-            <p class="disclaimer" style="margin:10px 0 0"><strong>How paying works:</strong> SnackDash is only the door that takes you to the place where you pay. If you pay with a debit card, Cash App, Apple Pay, Samsung Pay, or Google Pay, you pay on Stripe's page — not on SnackDash. If you pay with Venmo, you pay on Venmo's page. SnackDash never sees your card number, and it never keeps it. Your name, address, and phone number are only used to bring your order to you. When your order is done, SnackDash erases them for good. The only things SnackDash keeps are the ones needed for taxes: the date you ordered, what you bought, how much it cost, the delivery fee, the tip, how far the driver drove, how you paid, and the last 4 numbers of your card, if you paid by card. Want to keep your receipt? Take a screenshot of it before you start a new order — once you start a new order, this receipt goes away.</p>
+            <p class="pay-disclaimer" style="margin:10px 0 0"><strong>How paying works:</strong> SnackDash is only the door that takes you to the place where you pay. If you pay with a debit card, Cash App, Apple Pay, Samsung Pay, or Google Pay, you pay on Stripe's page — not on SnackDash. If you pay with Venmo, you pay on Venmo's page. SnackDash never sees your card number, and it never keeps it. Your name, address, and phone number are only used to bring your order to you. When your order is done, SnackDash erases them for good. The only things SnackDash keeps are the ones needed for taxes: the date you ordered, what you bought, how much it cost, the delivery fee, the tip, how far the driver drove, how you paid, and the last 4 numbers of your card, if you paid by card. Want to keep your receipt? Take a screenshot of it before you start a new order — once you start a new order, this receipt goes away.</p>
             </div>
           </div>
           <div class="paynow-box" id="statusPaidRow" style="display:none">
