@@ -2349,6 +2349,7 @@ function fetchMenuOverrides(){
     var ovs = (j && typeof j === "object") ? j : {};
     var changed = false;
     PRODUCTS.forEach(function(p){
+      if(FF_CHAINS.indexOf(p.store) >= 0) return; // fast food price/stock is owned by /snackdash-fastfood-overrides (fetchFastFoodOverrides) — this Walmart tick must not reset it to built-in
       var base = MENU_BASE[p.id];
       var ov = ovs[p.id];
       var price = base.price, aisle = base.aisle, oos = base.oos;
@@ -2402,15 +2403,21 @@ function fetchAddedItems(){
       PRODUCTS.push({
         id: id,
         cat: rec.cat,
-        store: storeForCat(rec.cat),
+        store: (typeof rec.store === "string" && ["mcdonalds","wendys","tacobell","wafflehouse","gas","walmart"].indexOf(rec.store) >= 0) ? rec.store : storeForCat(rec.cat),
         name: String(rec.name),
         size: String(rec.size),
         price: Math.round(price*100)/100,
         aisle: aisle,
         aisleLabel: "",
         img: photo || PHOTO_PLACEHOLDER,
-        look: "",
-        oos: false,
+        look: (typeof rec.look === "string") ? rec.look : "",
+        oos: (rec.oos === true),
+        hidden: (rec.hidden === true),
+        breakfast: (rec.breakfast === true),
+        customize: (Array.isArray(rec.customize) ? rec.customize.filter(function(k){ return CUSTOM_TOGGLES.indexOf(k) >= 0; }) : undefined),
+        meal: (rec.meal && typeof rec.meal === "object" && typeof rec.meal.mealId === "string" && rec.meal.mealId) ? {mealId: rec.meal.mealId, side: (typeof rec.meal.side === "string" ? rec.meal.side : ""), drink: (typeof rec.meal.drink === "string" ? rec.meal.drink : "")} : null,
+        kind: (typeof rec.kind === "string" && rec.kind && rec.sizeIds && typeof rec.sizeIds === "object" && rec.sizeIds.small && rec.sizeIds.medium && rec.sizeIds.large) ? rec.kind : undefined,
+        sizeIds: (rec.sizeIds && typeof rec.sizeIds === "object" && rec.sizeIds.small && rec.sizeIds.medium && rec.sizeIds.large) ? {small: rec.sizeIds.small, medium: rec.sizeIds.medium, large: rec.sizeIds.large} : undefined,
         needsPhoto: !photo
       });
       MENU_BASE[id] = {price: Math.round(price*100)/100, aisle: aisle, oos: false};
@@ -2420,6 +2427,125 @@ function fetchAddedItems(){
     if(changed){
       CATS.forEach(function(cat){
         var n = PRODUCTS.filter(function(p){ return p.cat===cat.key && !p.hidden; }).length;
+        var el = byId("count-"+cat.key); if(el) el.textContent = n + " items";
+      });
+      update();
+      fetchFastFoodOverrides(); // new items may already carry a fast food override
+    }
+    return changed;
+  }).catch(function(){ return false; });
+}
+/* ================= Fast food overrides =================
+   Nick edits fast food items in the Driver Portal Menu editor (price, photo,
+   name, breakfast/lunch, stock, hidden, customize toggles, meal link, size
+   variants, subcategory); his saves land in Firebase at
+   /snackdash-fastfood-overrides as per-item records keyed by product id.
+   Fetched on load + every 60 s, merged field-by-field over the built-in
+   fast food items. A field absent from the record means "use the built-in
+   value"; deleting a record (or a field) reverts that item to built-in —
+   the built-in values are snapshotted in FASTFOOD_BASE the first time an
+   item is seen (built-ins at load, scan-added items when they arrive).
+   Rebased Dec 4 2026 on the layout build (commit 098e7db): the item model
+   now carries per-chain subcategory fields (mcdCat / wenCat / tacCat /
+   wafSec) and an explicit `daypart` on every fast food product. The
+   override record's subcategory arrives as `subcat` (the Driver Portal
+   server's field name; `cat` accepted as an alias) and maps onto the
+   chain's subcategory field — the chain itself never changes. A `breakfast`
+   override also flips `daypart` on the gated chains (McDonald's, Taco
+   Bell) so tab gating follows it; on Wendy's / Waffle House (no gating)
+   it only records the flag. `customize` is validated against the extended
+   CUSTOM_TOGGLES (now includes lettuce, cheese). Walmart items are never
+   touched here — their overrides live in /snackdash-menu, and
+   fetchMenuOverrides skips fast food chains so its 60 s tick cannot
+   clobber these prices. A failed read leaves the menu alone and retries
+   on the next poll — the page never breaks on it. */
+var FF_OVERRIDES_URL = STORE_URL.replace("/snackdash-state.json", "/snackdash-fastfood-overrides.json");
+var FASTFOOD_BASE = {};
+function ffSubcatField(store){
+  if(store === "mcdonalds") return "mcdCat";
+  if(store === "wendys") return "wenCat";
+  if(store === "tacobell") return "tacCat";
+  if(store === "wafflehouse") return "wafSec";
+  return null;
+}
+function snapFastFoodBase(p){
+  var b = {price: p.price, name: p.name, size: p.size, img: (p.img || null), look: (p.look || ""),
+    breakfast: (p.breakfast === true), daypart: (p.daypart || null),
+    oos: !!p.oos, hidden: !!p.hidden,
+    customize: (p.customize || []).slice(),
+    meal: (p.meal ? JSON.parse(JSON.stringify(p.meal)) : null),
+    kind: (p.kind || null),
+    sizeIds: (p.sizeIds ? JSON.parse(JSON.stringify(p.sizeIds)) : null)};
+  var sf = ffSubcatField(p.store);
+  if(sf) b[sf] = (p[sf] || null);
+  return b;
+}
+function fetchFastFoodOverrides(){
+  return fetchAuthed(FF_OVERRIDES_URL, {headers:{"Accept":"application/json"}}, 9000).then(function(r){
+    if(!r.ok) throw new Error("fast food overrides read failed");
+    return r.json();
+  }).then(function(j){
+    var ovs = (j && typeof j === "object") ? j : {};
+    var changed = false;
+    PRODUCTS.forEach(function(p){
+      if(FF_CHAINS.indexOf(p.store) < 0) return; // fast food chains only
+      if(!FASTFOOD_BASE[p.id]) FASTFOOD_BASE[p.id] = snapFastFoodBase(p);
+      var base = FASTFOOD_BASE[p.id];
+      var ov = (ovs[p.id] && typeof ovs[p.id] === "object") ? ovs[p.id] : null;
+      var next = {
+        price: base.price, name: base.name, size: base.size, img: base.img, look: base.look,
+        breakfast: base.breakfast, daypart: base.daypart,
+        oos: base.oos, hidden: base.hidden,
+        customize: base.customize.slice(),
+        meal: base.meal ? JSON.parse(JSON.stringify(base.meal)) : null,
+        kind: base.kind,
+        sizeIds: base.sizeIds ? JSON.parse(JSON.stringify(base.sizeIds)) : null
+      };
+      var sf = ffSubcatField(p.store);
+      if(sf) next[sf] = base[sf];
+      if(ov){
+        var pr = Number(ov.price);
+        if(pr > 0) next.price = Math.round(pr*100)/100;
+        if(typeof ov.name === "string" && ov.name) next.name = ov.name;
+        if(typeof ov.size === "string" && ov.size) next.size = ov.size;
+        if(typeof ov.look === "string" && ov.look) next.look = ov.look;
+        if(typeof ov.img === "string" && ov.img) next.img = ov.img;
+        if(typeof ov.breakfast === "boolean"){
+          next.breakfast = ov.breakfast;
+          if(p.store === "mcdonalds" || p.store === "tacobell") next.daypart = ov.breakfast ? "breakfast" : "lunch";
+        }
+        if(typeof ov.oos === "boolean") next.oos = ov.oos;
+        if(typeof ov.hidden === "boolean") next.hidden = ov.hidden;
+        if(Array.isArray(ov.customize)) next.customize = ov.customize.filter(function(k){ return CUSTOM_TOGGLES.indexOf(k) >= 0; });
+        if(ov.meal && typeof ov.meal === "object" && typeof ov.meal.mealId === "string" && ov.meal.mealId){
+          next.meal = {mealId: ov.meal.mealId, side: (typeof ov.meal.side === "string" ? ov.meal.side : ""), drink: (typeof ov.meal.drink === "string" ? ov.meal.drink : "")};
+        }
+        if(typeof ov.kind === "string" && ov.kind && ov.sizeIds && typeof ov.sizeIds === "object" && typeof ov.sizeIds.small === "string" && ov.sizeIds.small && typeof ov.sizeIds.medium === "string" && ov.sizeIds.medium && typeof ov.sizeIds.large === "string" && ov.sizeIds.large){
+          next.kind = ov.kind;
+          next.sizeIds = {small: ov.sizeIds.small, medium: ov.sizeIds.medium, large: ov.sizeIds.large};
+        }
+        var sub = (typeof ov.subcat === "string" && ov.subcat) ? ov.subcat : ((typeof ov.cat === "string" && ov.cat) ? ov.cat : null);
+        if(sub && sf) next[sf] = sub;
+      }
+      var diff = (p.price !== next.price) || (p.name !== next.name) || (p.size !== next.size) || ((p.img || null) !== next.img) || ((p.look || "") !== next.look) ||
+        ((p.breakfast === true) !== next.breakfast) || ((p.daypart || null) !== next.daypart) ||
+        (!!p.oos !== next.oos) || (!!p.hidden !== next.hidden) ||
+        (JSON.stringify(p.customize || []) !== JSON.stringify(next.customize)) ||
+        (JSON.stringify(p.meal || null) !== JSON.stringify(next.meal)) ||
+        ((p.kind || null) !== next.kind) ||
+        (JSON.stringify(p.sizeIds || null) !== JSON.stringify(next.sizeIds));
+      if(sf && (p[sf] || null) !== next[sf]) diff = true;
+      if(!diff) return;
+      p.price = next.price; p.name = next.name; p.size = next.size; p.img = next.img; p.look = next.look;
+      p.breakfast = next.breakfast; p.daypart = next.daypart;
+      p.oos = next.oos; p.hidden = next.hidden;
+      p.customize = next.customize; p.meal = next.meal; p.kind = next.kind; p.sizeIds = next.sizeIds;
+      if(sf) p[sf] = next[sf];
+      changed = true;
+    });
+    if(changed){
+      CATS.forEach(function(cat){
+        var n = PRODUCTS.filter(function(q){ return q.cat===cat.key && !q.hidden; }).length;
         var el = byId("count-"+cat.key); if(el) el.textContent = n + " items";
       });
       update();
@@ -4036,6 +4162,7 @@ CATS.forEach(function(cat){
 });
 fetchMenuOverrides(); // Driver Portal menu edits (price / aisle / stock) override the built-in menu
 fetchAddedItems(); // Scan-to-add items from the Driver Portal
+fetchFastFoodOverrides(); // Driver Portal fast food edits (price / photo / breakfast / etc.) override the built-in fast food items
 update();
 initAuth().then(function(){ restoreMyOrder(); }); // wait for auth state: a restored anonymous session must exist before we try reading the saved order
 fetchContactNumber(); // driver contact number, fetched once from Firebase — never hardcoded
@@ -4043,6 +4170,7 @@ checkAvailability();
 setInterval(checkAvailability, 5000);
 setInterval(fetchMenuOverrides, 60000);
 setInterval(fetchAddedItems, 60000);
+setInterval(fetchFastFoodOverrides, 60000);
 lastGateSig = gateSignature();
 setInterval(applyGating, 30000); // time gating flips with the clock while the page is open
 showPage((location.hash || "").replace("#/","") || "walmart", true);
