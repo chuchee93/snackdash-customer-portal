@@ -1632,9 +1632,11 @@ byId("chatInput").addEventListener("blur", function(){ setTimeout(function(){ ch
      as {lat, lng, updatedAt} while Nick is out delivering. This page reads
      ONLY its own order (same rule as the status poll) — it never fetches
      the whole order list, so one customer can never see another customer.
-   - The Mapbox token is hardcoded in MAPBOX_TOKEN (injected at deploy time).
-     Until a token is set the map area shows a friendly placeholder
-     instead of a broken map, and the normal order status keeps working.
+   - Map tiles, routes and address lookups go through the SnackDash map
+     proxy (MAPBOX_PROXY_URL). No Mapbox key lives in this page — the
+     proxy holds it as a server secret. If the proxy cannot be reached
+     the map area shows a friendly placeholder instead of a broken map,
+     and the normal order status keeps working.
    - The map only shows while the order is "accepted" AND payment is
      confirmed — the live view starts only once Nick has accepted and the
      payment is confirmed, not on accept alone. (Orders have no separate
@@ -1680,9 +1682,10 @@ function liveEtaNote(mins, hasLoc){
   if(!hasLoc) return "Nick is getting your order ready at Walmart — about " + mins + " min drive once he leaves.";
   return mins <= 1 ? "Nick is almost at Walmart." : "Nick is on the way to Walmart — about " + mins + " min away.";
 }
-// DELETED — token is now hardcoded (see MAPBOX_TOKEN below). No Firebase read.
-var TILE_BASE_URL = "https://api.mapbox.com/styles/v1/mapbox/dark-v11/tiles/";
-var MAPBOX_TOKEN = "pk.eyJ1IjoiY2h1Y2hlZTkzIiwiYSI6ImNteDhpbjV4bTA4eDYyeHB1ZzYydTFnN2UifQ.KSGUpqLOzIfD2zGhrG_M3w"; // injected at deploy time from /snackdash-config/mapboxToken — see inject-mapbox-token.sh. NEVER commit a real token.
+// Map proxy (Dec 4 2026): no Mapbox key lives in this page. The proxy
+// (MAPBOX_PROXY_URL) holds the key as a server secret. No Firebase read.
+var MAPBOX_PROXY_URL = "https://snackdash-maps.92jbfp5pff.workers.dev"; // set at deploy: https://snackdash-maps.<account>.workers.dev
+var TILE_BASE_URL = MAPBOX_PROXY_URL + "/tiles/";
 var TILE_SIZE = 256; // 256px world tiles (driver parity); @2x images are drawn at 256 CSS px
 var LIVE_TICK_MS = 5000; // 5-second dot updates; the dot glides smoothly between them
 var LIVE_ROUTE_MS = 30000; // route + ETA re-fetched at most every 30 seconds
@@ -1704,12 +1707,13 @@ var liveTimer = null, liveToken = null, liveTokenPromise = null,
 function liveBox(){ return byId("liveTrackBox"); }
 function liveShow(show){ var b = liveBox(); if(b) b.style.display = show ? "block" : "none"; }
 function liveSetNote(t){ var el = byId("liveEta"); if(el) el.textContent = t; }
-/* Token is hardcoded now (MAPBOX_TOKEN, injected at deploy). Kept as a
-   function so startLiveTracking()'s call site is unchanged. */
+/* Map proxy (Dec 4 2026): no token lives in this page any more, so
+   there is nothing to fetch. liveToken is now just a truthy "map
+   service ready" flag — the proxy holds the key. Kept as a function
+   so startLiveTracking()'s call site is unchanged. */
 function fetchMapboxToken(){
-  if(!MAPBOX_TOKEN || MAPBOX_TOKEN.indexOf("pk.") !== 0) return Promise.resolve(null);
-  liveToken = MAPBOX_TOKEN;
-  return Promise.resolve(MAPBOX_TOKEN);
+  liveToken = "proxy";
+  return Promise.resolve("proxy");
 }
 // Read just this customer's own driver location (null if Nick hasn't
 // started sharing it for this order yet, or the read fails).
@@ -1730,7 +1734,7 @@ function geocodeCustAddr(addr){
   if(!liveToken || !addr) return Promise.resolve(null);
   var q = String(addr).trim();
   if(!/clinton/i.test(q)) q += ", Clinton, NC";
-  var url = "https://api.mapbox.com/geocoding/v5/mapbox.places/" + encodeURIComponent(q) + ".json?access_token=" + encodeURIComponent(liveToken) + "&limit=1&country=US&proximity=" + WALMART_POS.lng + "," + WALMART_POS.lat;
+  var url = MAPBOX_PROXY_URL + "/geocoding/" + encodeURIComponent(q) + ".json?limit=1&country=US&proximity=" + WALMART_POS.lng + "," + WALMART_POS.lat;
   return fetchWithTimeout(url, {headers:{"Accept":"application/json"}}, 9000).then(function(r){
     if(!r.ok) throw new Error("geocode failed");
     return r.json();
@@ -1743,7 +1747,7 @@ function geocodeCustAddr(addr){
 }
 // Driving route + ETA between two points, via the Mapbox Directions API.
 function fetchRoute(from, to){
-  var url = "https://api.mapbox.com/directions/v5/mapbox/driving/" + from.lng + "," + from.lat + ";" + to.lng + "," + to.lat + "?geometries=geojson&overview=full&access_token=" + encodeURIComponent(liveToken);
+  var url = MAPBOX_PROXY_URL + "/directions/driving/" + from.lng + "," + from.lat + ";" + to.lng + "," + to.lat + "?geometries=geojson&overview=full";
   return fetchWithTimeout(url, {headers:{"Accept":"application/json"}}, 9000).then(function(r){
     if(!r.ok) throw new Error("directions failed");
     return r.json();
@@ -1795,7 +1799,7 @@ function geocodeForFee(addr){
   // townFromAddress returns "Town, NC" by design (its fallback-query use);
   // the fee guard needs the bare town name.
   var wantTown = (townFromAddress(String(addr).trim()) || "").replace(/,\s*(NC|North Carolina)\s*$/i, "").trim() || "Clinton";
-  var url = "https://api.mapbox.com/geocoding/v5/mapbox.places/" + encodeURIComponent(q) + ".json?access_token=" + encodeURIComponent(liveToken) + "&limit=5&country=US&proximity=" + WALMART_POS.lng + "," + WALMART_POS.lat;
+  var url = MAPBOX_PROXY_URL + "/geocoding/" + encodeURIComponent(q) + ".json?limit=5&country=US&proximity=" + WALMART_POS.lng + "," + WALMART_POS.lat;
   return fetchWithTimeout(url, {headers:{"Accept":"application/json"}}, 9000).then(function(r){
     if(!r.ok) throw new Error("geocode failed");
     return r.json();
@@ -1977,7 +1981,7 @@ function livePanBy(dsx, dsy){
 
 /* ---- Tile map: tile layer ---- */
 function liveTileUrl(z, x, y){
-  return TILE_BASE_URL + z + "/" + x + "/" + y + "@2x?access_token=" + encodeURIComponent(liveToken);
+  return TILE_BASE_URL + z + "/" + x + "/" + y + "@2x";
 }
 function liveRenderTiles(){
   if(!liveMapEl || !liveTileLayer || !liveCam) return;
