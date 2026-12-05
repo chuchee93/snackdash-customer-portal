@@ -3034,7 +3034,30 @@ function showDeclinedWiped(reason){
    Live mode: session ids may be cs_live_ (or cs_test_). Both are
    accepted by the worker and by this page.
    =================================================================== */
-var STRIPE_PAYMENTS_URL = "https://snackdash-payments.92jbfp5pff.workers.dev";
+/* Test mode (development only, nick Dec 5 2026): add ?test=1 to the
+   portal URL and the page talks to the TEST payments worker
+   (snackdash-testpayment) instead of the live one, so the full
+   pay -> accept -> refund flow can be exercised with Stripe test
+   cards (4242...) and no real money moves. There is no visible
+   toggle — only the URL parameter switches it. When ?test=1 is
+   absent, everything below is exactly the live path. The portal
+   uses hosted Checkout only, so it needs no publishable key at
+   all — the worker holds the (test) secret key server-side. */
+var STRIPE_TEST_MODE = false;
+try{ STRIPE_TEST_MODE = new URLSearchParams(window.location.search).get("test") === "1"; }catch(e){}
+var STRIPE_PAYMENTS_URL = STRIPE_TEST_MODE
+  ? "https://snackdash-testpayment.92jbfp5pff.workers.dev"
+  : "https://snackdash-payments.92jbfp5pff.workers.dev";
+if(STRIPE_TEST_MODE){
+  // Unmistakable banner, stuck to the top of every view, so a test
+  // page can never be confused with the live portal.
+  try{
+    var __tb = document.createElement("div");
+    __tb.textContent = "TEST MODE — no real money moves. Development test only.";
+    __tb.style.cssText = "position:sticky;top:0;z-index:9999;background:#ffd400;color:#111;font-weight:800;text-align:center;padding:10px 12px;font-size:15px;border-bottom:3px solid #111;";
+    document.body.insertBefore(__tb, document.body.firstChild);
+  }catch(e){}
+}
 var stripeReturnHandled = false;
 function stripeSessionIdOk(id){ return /^cs_(test|live)_[A-Za-z0-9]+$/.test(String(id || "")); }
 function stripeStartCheckout(){
@@ -3046,10 +3069,18 @@ function stripeStartCheckout(){
   }
   var btn = byId("stripeBtn");
   if(btn){ btn.style.opacity = ".6"; btn.style.pointerEvents = "none"; btn.textContent = "Starting secure checkout…"; }
+  var __body = { orderId: myOrderId, amountCents: cents };
+  if(STRIPE_TEST_MODE){
+    // Keep ?test=1 on the return trip so the verify call after
+    // Stripe redirects back also goes to the test worker (the
+    // worker's default success URL would drop the parameter).
+    __body.successUrl = "https://chuchee93.github.io/snackdash-customer-portal/?test=1&stripe=success&session_id={CHECKOUT_SESSION_ID}";
+    __body.cancelUrl = "https://chuchee93.github.io/snackdash-customer-portal/?test=1&stripe=cancelled";
+  }
   fetch(STRIPE_PAYMENTS_URL + "/create-checkout-session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ orderId: myOrderId, amountCents: cents })
+    body: JSON.stringify(__body)
   }).then(function(r){
     if(!r.ok) throw new Error("HTTP " + r.status);
     return r.json();
