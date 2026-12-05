@@ -3156,6 +3156,26 @@ if(STRIPE_TEST_MODE){ showTestBanner(); }
 var stripeReturnHandled = false;
 var stripeVerifyInFlight = false;
 function stripeSessionIdOk(id){ return /^cs_(test|live)_[A-Za-z0-9]+$/.test(String(id || "")); }
+// Test mode is stored WITH the session id in localStorage (nick, Dec 5
+// 2026): the return URL cannot be trusted to keep ?test=1, and the
+// Firebase testMode flag loads async, so neither can be relied on after
+// the Stripe redirect. The session id itself (cs_test_ vs cs_live_)
+// and this stored flag are the only reliable test-mode signals.
+var STRIPE_TEST_KEY = "snackdash-stripe-is-test";
+function stripeWorkerUrlForSession(sid){
+  var isTest = false;
+  try{
+    var stored = localStorage.getItem(STRIPE_TEST_KEY);
+    if(stored === "1") isTest = true;
+    else if(stored === "0") isTest = false;
+    else if(/^cs_test_/.test(String(sid || ""))) isTest = true;
+    else if(/^cs_live_/.test(String(sid || ""))) isTest = false;
+    else isTest = stripeUseTest();
+  }catch(e){ isTest = stripeUseTest(); }
+  return isTest
+    ? "https://snackdash-testpayment.92jbfp5pff.workers.dev"
+    : "https://snackdash-payments.92jbfp5pff.workers.dev";
+}
 // The card draft (pay-first): the order the customer is authorizing,
 // kept in localStorage until Stripe confirms the hold. It is NOT in
 // Firebase yet — nothing is saved until the authorization succeeds.
@@ -3170,6 +3190,7 @@ function stripeDraftLoad(){
 function stripeDraftClear(){
   try{ localStorage.removeItem(STRIPE_DRAFT_KEY); }catch(e){}
   try{ localStorage.removeItem(STRIPE_SESSION_KEY); }catch(e){}
+  try{ localStorage.removeItem(STRIPE_TEST_KEY); }catch(e){}
 }
 function stripeStartAuthorization(orderId, order){
   // Pay-first (nick, Dec 5 2026): authorize the card BEFORE the order
@@ -3205,8 +3226,12 @@ function stripeStartAuthorization(orderId, order){
     // Store the session id in localStorage BEFORE leaving for Stripe.
     // The return URL cannot be trusted to carry it (Dec 5 E2E: the
     // return came back with no session_id at all) — verify uses this
-    // stored id, never a URL parameter.
+    // stored id, never a URL parameter. Also store whether this is a
+    // TEST session, so the verify call goes to the right worker even
+    // if ?test=1 is lost from the URL and the Firebase flag hasn't
+    // loaded yet (nick, Dec 5 2026 — test mode recognition fix).
     try{ localStorage.setItem(STRIPE_SESSION_KEY, j.sessionId); }catch(e){}
+    try{ localStorage.setItem(STRIPE_TEST_KEY, stripeUseTest() ? "1" : "0"); }catch(e){}
     window.location.href = j.url;
   }).catch(function(){
     stripeDraftClear();
@@ -3248,7 +3273,11 @@ function stripeHandleReturn(){
   try{ history.replaceState(null, "", window.location.pathname + window.location.hash); }catch(e){}
   if(stripeVerifyInFlight) return;
   stripeVerifyInFlight = true;
-  fetch(stripeWorkerUrl() + "/verify-checkout-session?session_id=" + encodeURIComponent(sid) + "&orderId=" + encodeURIComponent(draft.orderId))
+  // Verify against the worker that matches THIS session (test worker
+  // for cs_test_, live worker for cs_live_) — never the URL or the
+  // Firebase flag, which may not have loaded yet after the redirect
+  // (nick, Dec 5 2026 — test mode recognition fix).
+  fetch(stripeWorkerUrlForSession(sid) + "/verify-checkout-session?session_id=" + encodeURIComponent(sid) + "&orderId=" + encodeURIComponent(draft.orderId))
   .then(function(r){
     if(!r.ok) throw new Error("HTTP " + r.status);
     return r.json();
