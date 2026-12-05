@@ -2321,10 +2321,6 @@ function calc(){
 }
 
 function update(){
-  // Test mode by customer name (nick, Dec 5 2026): typing "test",
-  // "test mode" or "test order" as the name shows the TEST MODE
-  // banner right away, so the customer sees it before paying.
-  try{ if(stripeUseTest()) showTestBanner(); }catch(e){}
   renderMenu();
   renderFastFoodHome();
   var c = calc();
@@ -2382,6 +2378,11 @@ function update(){
     else if(myOrderId && myOrder && myOrder.status === "accepted"){ reqBtn.disabled = true; reqBtn.style.display = "none"; }
     else if(myOrderId && myOrder && myOrder.status === "pending"){ reqBtn.disabled = true; reqBtn.style.opacity = ".45"; reqBtn.textContent = "Request Order"; }
     else if(sendingOrder){ reqBtn.disabled = true; reqBtn.style.opacity = ".6"; reqBtn.textContent = "Sending your order…"; }
+    // Test mode (driver-portal toggle): orders are blocked for
+    // everyone while the toggle is on — except a name containing
+    // the secret code "test=1", which goes through as a test
+    // order. A normal name sees the offline button.
+    else if(flagTestMode && !nameHasTestCode()){ reqBtn.disabled = true; reqBtn.style.opacity = ".45"; reqBtn.textContent = "Unavailable — Nick Is Offline"; }
     else if(driverStatus === "on_delivery"){ reqBtn.disabled = true; reqBtn.style.opacity = ".45"; reqBtn.textContent = "Unavailable — Nick Is On a Delivery"; }
     else if(driverStatus === "offline"){ reqBtn.disabled = true; reqBtn.style.opacity = ".45"; reqBtn.textContent = "Unavailable — Nick Is Offline"; }
     else if(isBlocked){ reqBtn.disabled = true; reqBtn.style.opacity = ".45"; reqBtn.textContent = "This service is unavailable to you right now."; }
@@ -2869,8 +2870,21 @@ function setDriverStatus(s){
   driverStatus = s;
   nickBusy = (s !== "available");
   var banner = byId("busyBanner");
-  if(nickBusy){ byId("busyBannerText").textContent = driverStatusText(s); banner.style.display = "block"; }
-  else { banner.style.display = "none"; }
+  // Test mode (driver-portal toggle): display Nick as offline even
+  // though his real status may be "available" — a customer-facing
+  // display trick only. His real availability is untouched, so test
+  // orders with the "test=1" code still reach him. The Request
+  // Order gate in update() and the placement guard enforce the
+  // test-mode block (only a "test=1" name gets through).
+  if(flagTestMode){
+    byId("busyBannerText").textContent = driverStatusText("offline");
+    banner.style.display = "block";
+  } else if(nickBusy){
+    byId("busyBannerText").textContent = driverStatusText(s);
+    banner.style.display = "block";
+  } else {
+    banner.style.display = "none";
+  }
   if(changed) update();
 }
 function checkAvailability(){
@@ -3042,29 +3056,60 @@ function showDeclinedWiped(reason){
    portal URL and the page talks to the TEST payments worker
    (snackdash-testpayment) instead of the live one, so the full
    pay -> accept -> refund flow can be exercised with Stripe test
-   cards (4242...) and no real money moves. There is no visible
-   toggle — only the URL parameter switches it. When ?test=1 is
-   absent, everything below is exactly the live path. The portal
-   uses hosted Checkout only, so it needs no publishable key at
-   all — the worker holds the (test) secret key server-side. */
+   cards (4242...) and no real money moves. The driver can also
+   flip test mode on from the Driver Portal ("Test Mode" button),
+   which sets a flag this page polls — see the toggle block below.
+   When neither is on, everything below is exactly the live path.
+   The portal uses hosted Checkout only, so it needs no publishable
+   key at all — the worker holds the (test) secret key server-side. */
 var STRIPE_TEST_MODE = false;
 try{ STRIPE_TEST_MODE = new URLSearchParams(window.location.search).get("test") === "1"; }catch(e){}
-/* Test mode can also be triggered by the customer name (nick, Dec 5
-   2026): a name that is exactly "test", "test mode" or "test order"
-   (trimmed, case-insensitive) puts the order in test mode, so a test
-   order can be placed from the plain portal URL with no ?test=1.
-   The name is known at checkout, so the mode is decided when the
-   checkout session is created and when the payment is verified —
-   not only at page load. WARNING: any customer who types "test" as
-   their name gets test mode and could pay with a Stripe test card,
-   so no real money would arrive. That is what nick asked for. */
-function custNameIsTest(){
+/* Test mode via the driver-portal toggle (nick, Dec 5 2026): the
+   driver flips a "Test Mode" button in the Driver Portal, which
+   sets a testMode flag in Firebase at /snackdash-menu/testMode
+   (that node is publicly readable and driver-writable under the
+   live rules, so no rules change is needed). This page polls that
+   flag every 5s with the driver status. When the flag is ON:
+   - This page DISPLAYS Nick as offline (busy banner, offline
+     text) — a customer-facing display trick only. His real driver
+     availability/status is untouched, so he stays online on his
+     end and test orders still reach him.
+   - Orders are BLOCKED — except when the customer name CONTAINS
+     the secret code "test=1" (case-insensitive, anywhere in the
+     name). That order goes through as a test order (Sandbox / play
+     money): test worker, TEST MODE banner, auto-confirm the same
+     as live. A normal name is blocked; only the code gets through.
+   - ?test=1 in the URL still forces test mode (test worker +
+     banner) independently of the button, as before.
+   The name does NOT trigger test mode by itself — the code only
+   opens the gate while the toggle is ON. */
+var flagTestMode = false;
+var TESTMODE_URL = STORE_URL.replace("/snackdash-state.json", "/snackdash-menu/testMode.json");
+function testModeFlagGet(){
+  return fetchAuthed(TESTMODE_URL, {headers:{"Accept":"application/json"}}).then(function(r){
+    if(!r.ok) throw new Error("testmode read failed");
+    return r.json();
+  }).then(function(j){ return j === true; }).catch(function(){ return flagTestMode; });
+}
+function checkTestModeFlag(){
+  testModeFlagGet().then(function(v){
+    if(v !== flagTestMode){
+      flagTestMode = v;
+      if(flagTestMode) showTestBanner();
+      setDriverStatus(driverStatus); // re-render the offline display + Request Order gate
+      update();
+    }
+  }).catch(function(){});
+}
+// Secret code in the customer name: while test mode is ON, only a
+// name containing "test=1" (case-insensitive) can place an order.
+function nameHasTestCode(){
   var n = "";
   if(myOrder && myOrder.custName) n = myOrder.custName;
   else { var el = byId("custName"); if(el) n = el.value; }
-  return /^(test|test mode|test order)$/i.test(String(n || "").trim());
+  return /test=1/i.test(String(n || ""));
 }
-function stripeUseTest(){ return STRIPE_TEST_MODE || custNameIsTest(); }
+function stripeUseTest(){ return STRIPE_TEST_MODE || flagTestMode; }
 function stripeWorkerUrl(){
   return stripeUseTest()
     ? "https://snackdash-testpayment.92jbfp5pff.workers.dev"
@@ -3097,11 +3142,11 @@ function stripeStartCheckout(){
   if(btn){ btn.style.opacity = ".6"; btn.style.pointerEvents = "none"; btn.textContent = "Starting secure checkout…"; }
   var __body = { orderId: myOrderId, amountCents: cents };
   if(stripeUseTest()){
-    // Test mode (by ?test=1 or by customer name): keep ?test=1 on
-    // the return trip so the verify call after Stripe redirects
-    // back also goes to the test worker (the worker's default
-    // success URL would drop the parameter). Show the banner too,
-    // in case the name only just triggered test mode.
+    // Test mode (by ?test=1 or by the driver-portal test-mode
+    // flag): keep ?test=1 on the return trip so the verify call
+    // after Stripe redirects back also goes to the test worker
+    // (the worker's default success URL would drop the parameter).
+    // Show the banner too, in case test mode only just turned on.
     showTestBanner();
     __body.successUrl = "https://chuchee93.github.io/snackdash-customer-portal/?test=1&stripe=success&session_id={CHECKOUT_SESSION_ID}";
     __body.cancelUrl = "https://chuchee93.github.io/snackdash-customer-portal/?test=1&stripe=cancelled";
@@ -4480,6 +4525,9 @@ byId("reqBtn").addEventListener("click", async function(e){
   if(sendingOrder) return;
   // A live order is already in — the grayed-out button is not a way to order twice.
   if(myOrderId && myOrder && (myOrder.status === "pending" || myOrder.status === "accepted")) return;
+  // Test mode (driver-portal toggle): blocked unless the name
+  // contains the secret code "test=1".
+  if(flagTestMode && !nameHasTestCode()){ showToast("Nick is offline right now — not available to take orders. Please try again later."); return; }
   if(driverStatus === "on_delivery"){ showToast("Nick is on a delivery right now — not available to take requests right now. Please try again later."); return; }
   if(driverStatus === "offline"){ showToast("Nick is offline right now — not available to take orders. Please try again later."); return; }
   if(isBlocked){ showToast("We're sorry — delivery isn't available for this address right now."); return; }
@@ -4637,7 +4685,9 @@ fetchFastFoodOverrides(); // Driver Portal fast food edits (price / photo / brea
 update();
 initAuth().then(function(){ restoreMyOrder(); }); // wait for auth state: a restored anonymous session must exist before we try reading the saved order
 checkAvailability();
+checkTestModeFlag();
 setInterval(checkAvailability, 5000);
+setInterval(checkTestModeFlag, 5000);
 setInterval(fetchMenuOverrides, 60000);
 setInterval(fetchAddedItems, 60000);
 setInterval(fetchFastFoodOverrides, 60000);
