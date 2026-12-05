@@ -2963,7 +2963,7 @@ function showDeclinedWiped(reason){
   update();
 }
 
-/* ================= Pay with Stripe — Stripe Checkout (TEST MODE ONLY) ====
+/* ================= Pay with Stripe — Stripe Checkout (LIVE) ====
    The customer pays on Stripe's hosted Checkout page — NOT in this
    portal. No card number, expiry, or CVV ever touches this page, the
    worker, GitHub Pages, or Firebase. The portal holds NO Stripe key:
@@ -2974,12 +2974,12 @@ function showDeclinedWiped(reason){
         exactly like Venmo / Stripe — see renderMyStatus).
      2. The portal asks the snackdash-payments worker to create a
         Checkout Session for this order's exact total. The worker holds
-        the TEST secret key as a Cloudflare secret and
+        the LIVE secret key as a Cloudflare secret and
         creates the session server-side.
      3. The browser goes to Stripe's Checkout page. The customer pays
-        there (test card 4242 4242 4242 4242).
+        there with a real card.
      4. Stripe sends the browser back here with ?stripe=success&
-        session_id=cs_test_... — stripeHandleReturn() asks the worker
+        session_id=cs_live_... — stripeHandleReturn() asks the worker
         to verify that session (paid? right order? right amount?).
      5. If verified, the portal writes ONLY these fields to its own
         order: paymentConfirmed, paymentConfirmedAt, paymentMethod
@@ -2990,12 +2990,12 @@ function showDeclinedWiped(reason){
         sees "Card payment received — Nick will confirm it", and Nick
         taps Confirm Payment in the Driver Portal exactly like a
         Venmo / Stripe payment. Nothing is lost either way.
-   TEST MODE ONLY: session ids must start cs_test_. A cs_live_ id is
-   refused by the worker and by this page. No live keys, no real money.
+   Live mode: session ids may be cs_live_ (or cs_test_). Both are
+   accepted by the worker and by this page.
    =================================================================== */
 var STRIPE_PAYMENTS_URL = "https://snackdash-payments.92jbfp5pff.workers.dev";
 var stripeReturnHandled = false;
-function stripeSessionIdOk(id){ return /^cs_test_[A-Za-z0-9]+$/.test(String(id || "")); }
+function stripeSessionIdOk(id){ return /^cs_(test|live)_[A-Za-z0-9]+$/.test(String(id || "")); }
 function stripeStartCheckout(){
   if(!myOrder || myOrder.status !== "accepted" || myOrder.paymentConfirmed){ return; }
   var cents = Math.round((Number(myOrder.total) || 0) * 100);
