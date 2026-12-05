@@ -680,7 +680,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer><div class="wrap">SnackDash Customer Portal · Independent delivery service run by Nick in Clinton, NC. SnackDash is not affiliated with Walmart and is not Walmart Spark. Walmart items are shopped at Walmart Supercenter #2580 · 1415 Sunset Ave, Clinton, NC 28328 · Open daily 6 AM–11 PM. Fast food is picked up at each restaurant; gas station items at Han-Dee Hugo's, 926 Sunset Ave. Card payments are authorized when you order and charged only if Nick accepts; Venmo is paid after he accepts (total, tip included, filled in for you).</div></footer>
+<footer><div class="wrap">SnackDash Customer Portal · Independent delivery service run by Nick in Clinton, NC. SnackDash is not affiliated with Walmart and is not Walmart Spark. Walmart items are shopped at Walmart Supercenter #2580 · 1415 Sunset Ave, Clinton, NC 28328 · Open daily 6 AM–11 PM. Fast food is picked up at each restaurant; gas station items at Han-Dee Hugo's, 926 Sunset Ave. Card payments are authorized when you order and charged only if Nick accepts; Venmo is paid after he accepts (total, tip included, filled in for you). <span style="opacity:.65">· Customer build Dec 5, 2026 — two-channel (live/test) + hold verify fix</span></div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#10243e;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -1308,6 +1308,7 @@ function cartStoreKey(){
 function feeOriginStore(){ var s = STORES[cartStoreKey()] || STORES.walmart; return s; }
 function feeOriginPos(){ var s = feeOriginStore(); if(s.lat == null || s.lng == null) return WALMART_POS; return {lng:s.lng, lat:s.lat}; }
 var tipAmount = 0;
+var customTip = null; // TIP FIX (nick, Dec 5 2026): the custom tip is kept in this JS variable, updated on every keystroke, instead of re-reading the tipCustom input in calc(). The input can be recreated by a re-render between the display update and the Request Order tap, which silently lost a typed $2.00 tip and sent $0.50 to Stripe (SD-R2BG8Q). The variable is the single source of truth.
 var paymentMethod = "stripe"; // default: pay by card first (authorized as a hold, charged only if Nick accepts)
 
 /* --- SnackDash shared order store (Firebase Realtime Database) --- */
@@ -2319,8 +2320,10 @@ function calc(){
   // below) — set before the customer pays, saved on the order as feeType
   // "auto". The formula is never shown; only miles + fee amount.
   var fee = (feeState.status === "ready") ? feeState.fee : 0;
-  var custom = parseFloat(byId("tipCustom").value);
-  var tip = (sub===0) ? 0 : ((!isNaN(custom) && byId("tipCustom").value!=="") ? custom : tipAmount);
+  // TIP FIX (nick, Dec 5 2026): read the tip from the stored customTip
+  // variable (set on every keystroke), not from the DOM input — the
+  // input can be recreated by a re-render and lose a typed value.
+  var tip = (sub===0) ? 0 : ((customTip != null && !isNaN(customTip)) ? customTip : tipAmount);
   return {sub:sub, count:count, lines:lines, fee:fee, miles:(feeState.status === "ready" ? feeState.miles : null), tip:tip, total:sub+fee+tip, over:(feeState.status === "toofar")};
 }
 
@@ -2492,12 +2495,12 @@ function drivingMiles(fromLat, fromLon){
     return j.routes[0].distance / 1609.344;
   });
 }
-byId("tipSeg").querySelectorAll("button").forEach(function(b){ b.addEventListener("click", function(){ byId("tipSeg").querySelectorAll("button").forEach(function(x){x.classList.remove("active");}); b.classList.add("active"); tipAmount=parseFloat(b.getAttribute("data-tip")); byId("tipCustom").value=""; update(); }); });
+byId("tipSeg").querySelectorAll("button").forEach(function(b){ b.addEventListener("click", function(){ byId("tipSeg").querySelectorAll("button").forEach(function(x){x.classList.remove("active");}); b.classList.add("active"); tipAmount=parseFloat(b.getAttribute("data-tip")); customTip=null; byId("tipCustom").value=""; update(); }); });
 /* Pay-first picker (nick, Dec 5 2026): card = authorize now (hold,
    charged only if Nick accepts); Venmo = pay after he accepts. The
    picker sets paymentMethod; update() rewrites the hint + button. */
 byId("paySeg").querySelectorAll("button").forEach(function(b){ b.addEventListener("click", function(){ byId("paySeg").querySelectorAll("button").forEach(function(x){x.classList.remove("active");}); b.classList.add("active"); paymentMethod = b.getAttribute("data-pay") === "venmo" ? "venmo" : "stripe"; update(); }); });
-byId("tipCustom").addEventListener("input", update);
+byId("tipCustom").addEventListener("input", function(){ var v = parseFloat(byId("tipCustom").value); customTip = (!isNaN(v) && byId("tipCustom").value!=="") ? Math.max(0, v) : null; update(); });
 ["custName","custPhone","custAddr","custNotes"].forEach(function(id){ var el=byId(id); if(el) el.addEventListener("input", update); });
 var blTimer = null;
 function scheduleBlockedCheck(){ if(blTimer) clearTimeout(blTimer); blTimer = setTimeout(function(){ checkBlocked().then(function(){ update(); }); }, 500); }
@@ -3204,7 +3207,13 @@ function stripeStartAuthorization(orderId, order){
   }
   stripeDraftSave(orderId, order);
   var __body = { orderId: orderId, amountCents: cents };
-  if(stripeUseTest()){
+  // TWO-CHANNEL (nick, Dec 5 2026): use the ORDER's isTest flag — set
+  // once at order creation — not the live global test state, so the
+  // channel cannot change between the order being built and the session
+  // being created. The session id prefix (cs_test_/cs_live_) is the
+  // backstop for verify/capture/void/refund.
+  var __isTest = !!order.isTest;
+  if(__isTest){
     // Test mode (by ?test=1 or by the driver-portal test-mode
     // flag): keep ?test=1 on the return trip so the verify call
     // after Stripe redirects back also goes to the test worker
@@ -3214,7 +3223,7 @@ function stripeStartAuthorization(orderId, order){
     __body.successUrl = "https://chuchee93.github.io/snackdash-customer-portal/?test=1&stripe=success&session_id={CHECKOUT_SESSION_ID}";
     __body.cancelUrl = "https://chuchee93.github.io/snackdash-customer-portal/?test=1&stripe=cancelled";
   }
-  fetch(stripeWorkerUrl() + "/create-checkout-session", {
+  fetch((__isTest ? "https://snackdash-testpayment.92jbfp5pff.workers.dev" : "https://snackdash-payments.92jbfp5pff.workers.dev") + "/create-checkout-session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(__body)
@@ -3231,7 +3240,7 @@ function stripeStartAuthorization(orderId, order){
     // if ?test=1 is lost from the URL and the Firebase flag hasn't
     // loaded yet (nick, Dec 5 2026 — test mode recognition fix).
     try{ localStorage.setItem(STRIPE_SESSION_KEY, j.sessionId); }catch(e){}
-    try{ localStorage.setItem(STRIPE_TEST_KEY, stripeUseTest() ? "1" : "0"); }catch(e){}
+    try{ localStorage.setItem(STRIPE_TEST_KEY, (/^cs_test_/.test(j.sessionId) ? "1" : "0")); }catch(e){}
     window.location.href = j.url;
   }).catch(function(){
     stripeDraftClear();
@@ -3389,8 +3398,45 @@ function renderMyStatus(){
   if(myOrder && myOrder.status === "accepted" && !paid && myOrder.paymentMethod !== "stripe"){
     payRow.style.display = "block";
     var pb = byId("venmoBtn");
-    pb.setAttribute("href", "https://venmo.com/chuchee93?txn=pay&amount=" + (Number(myOrder.total)||0).toFixed(2) + "&note=" + encodeURIComponent("SnackDash Order " + myOrderId));
-    pb.textContent = "Check out with Venmo — " + money(Number(myOrder.total)||0);
+    // TWO-CHANNEL / TEST VENMO (nick, Dec 5 2026): a TEST order never
+    // opens the real Venmo link. Instead it shows a clearly-marked
+    // TEST button that simulates the Venmo payment in-portal — no real
+    // money moves, no Venmo app opens. Tapping it marks the test
+    // payment as sent (locally) and tells Nick to confirm it from his
+    // driver portal, exactly like the live flow (accept -> confirm ->
+    // navigator). The driver portal shows the order as a TEST Venmo
+    // order so he knows it is fake.
+    if(myOrder.isTest){
+      var testSent = false;
+      try{ testSent = localStorage.getItem("snackdash-test-venmo-sent-" + myOrderId) === "1"; }catch(err){}
+      pb.removeAttribute("href");
+      pb.removeAttribute("target");
+      if(testSent){
+        pb.textContent = "TEST Venmo payment sent (simulated) — waiting for Nick to confirm";
+        pb.style.background = "#16a34a";
+        pb.style.borderColor = "#16a34a";
+        pb.onclick = function(e){ if(e) e.preventDefault(); showToast("TEST Venmo payment already simulated — Nick will confirm it from his driver portal."); };
+      } else {
+        pb.textContent = "TEST — Simulate Venmo Payment — " + money(Number(myOrder.total)||0);
+        pb.style.background = "#7c3aed";
+        pb.style.borderColor = "#7c3aed";
+        pb.onclick = function(e){
+          if(e) e.preventDefault();
+          try{ localStorage.setItem("snackdash-test-venmo-sent-" + myOrderId, "1"); }catch(err){}
+          showToast("TEST Venmo payment simulated — no real money moved. Nick will confirm it from his driver portal.");
+          renderMyStatus();
+        };
+      }
+      var payNote = byId("statusPayNote");
+      if(payNote) payNote.textContent = "TEST MODE — This is a test Venmo order. Tap the purple button to simulate the Venmo payment (no real money, no Venmo app). Nick confirms it from his driver portal.";
+    } else {
+      pb.setAttribute("href", "https://venmo.com/chuchee93?txn=pay&amount=" + (Number(myOrder.total)||0).toFixed(2) + "&note=" + encodeURIComponent("SnackDash Order " + myOrderId));
+      pb.setAttribute("target", "_blank");
+      pb.textContent = "Check out with Venmo — " + money(Number(myOrder.total)||0);
+      pb.style.background = "";
+      pb.style.borderColor = "";
+      pb.onclick = null;
+    }
   } else {
     payRow.style.display = "none";
   }
@@ -4674,6 +4720,15 @@ byId("reqBtn").addEventListener("click", async function(e){
     tip: Math.round(c.tip*100)/100,
     total: Math.round(c.total*100)/100,
     paymentMethod: paymentMethod,
+    // TWO-CHANNEL (nick, Dec 5 2026): single source of truth for
+    // "is this a test transaction?" — set ONCE here at order creation
+    // from the test=1 tag (?test=1 URL, or the driver-portal Test Mode
+    // toggle, which also requires the name to contain "test=1") and
+    // carried through the whole flow: the Stripe draft, the session,
+    // verify, capture/void, refund, and the driver portal. The session
+    // id prefix (cs_test_ vs cs_live_) is the backstop. A test order
+    // never touches real money on either channel.
+    isTest: stripeUseTest(),
     // QUEUE (nick, Dec 5 2026): every order starts "queued" — the
     // Driver Portal promotes the oldest queued order to "pending"
     // when no order is active, so Nick only ever sees one at a time.
