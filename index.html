@@ -2888,6 +2888,27 @@ function statusInfo(order){
   if(order.status === "completed") return {badge:"Completed", cls:"status-completed", text:"Order completed", note:"Your order has been delivered. Thanks for ordering with SnackDash!"};
   return {badge:"Pending", cls:"status-pending", text:"Waiting for Nick to confirm…", note:"Your order was sent to Nick. This page checks for his reply automatically — as soon as he accepts, Pay Now unlocks here with the Venmo and Stripe buttons so you can pay."};
 }
+function refundTimingNote(order){
+  // Customer-facing refund timing (nick, Dec 5 2026): shown under the
+  // Refunded line so the customer knows how long the money takes to
+  // reach them. Stripe refunds go back automatically (card 5–10
+  // business days, Cash App a few days); Venmo / Apple Pay show up
+  // right away.
+  if(!order || (Number(order.refundedTotal)||0) <= 0) return "";
+  var txt = null;
+  if(order.paymentMethod === "stripe"){
+    txt = (order.stripeBrand === "cashapp")
+      ? "Refund sent — back to your Cash App within a few days."
+      : "Refund sent — back to your card in 5–10 business days.";
+  } else if(order.paymentMethod === "venmo"){
+    txt = "Refund sent to your Venmo — it shows up right away.";
+  } else if(order.paymentMethod === "applepay"){
+    txt = "Refund sent to your Apple Pay — it shows up right away.";
+  } else {
+    txt = "Refund sent.";
+  }
+  return '<div style="color:#888;font-size:12px;padding:2px 0">' + txt + '</div>';
+}
 function orderItemsHtml(order){
   if(!order || !order.items) return "";
   var rows = order.items.map(function(it){
@@ -2896,11 +2917,20 @@ function orderItemsHtml(order){
     }
     return '<div class="cart-line"><div><b>'+escapeHtml(it.name)+'</b>'+(it.detail?'<span class="line-detail">'+escapeHtml(it.detail)+'</span>':'')+'<span>'+it.qty+' × '+money(Number(it.price)||0)+'</span></div><div><b>'+money((Number(it.price)||0)*it.qty)+'</b></div></div>';
   }).join("");
+  // nick, Dec 5 2026: when every item is refunded the fee and tip zero
+  // out too (same rule as the driver portal's itemTotals), so the fee
+  // line never shows a stale amount beside a $0 total. The live order
+  // carries refundedItems as a map, not per-item flags, so "all
+  // refunded" is read from refundedTotal vs subtotal (same as
+  // isFullyRefunded).
+  var allRef = (Number(order.subtotal)||0) > 0 && (Number(order.refundedTotal)||0) >= (Number(order.subtotal)||0) - 0.01;
+  var fee = allRef ? 0 : (Number(order.fee)||0);
+  var tip = allRef ? 0 : (Number(order.tip)||0);
   rows += '<div class="totals" style="margin-top:8px">'
     + '<div><span>Items subtotal</span><span>'+money(Number(order.subtotal)||0)+'</span></div>'
-    + '<div><span>Service fee / Delivery</span><span>'+money(Number(order.fee)||0)+'</span></div>'
-    + '<div><span>Tip</span><span>'+money(Number(order.tip)||0)+'</span></div>'
-    + (((Number(order.refundedTotal)||0) > 0) ? '<div class="refunded-line"><span>Refunded</span><span>−'+money(Number(order.refundedTotal)||0)+'</span></div>' : '')
+    + '<div><span>Service fee / Delivery</span><span>'+money(fee)+'</span></div>'
+    + '<div><span>Tip</span><span>'+money(tip)+'</span></div>'
+    + (((Number(order.refundedTotal)||0) > 0) ? '<div class="refunded-line"><span>Refunded</span><span>−'+money(Number(order.refundedTotal)||0)+'</span></div>' + refundTimingNote(order) : '')
     + '<div class="grand"><span>Total</span><span>'+money(Number(order.total)||0)+'</span></div></div>';
   return rows;
 }
