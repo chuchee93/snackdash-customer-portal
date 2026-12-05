@@ -1376,6 +1376,7 @@ var myOrder = null;
 // browser is closed entirely (a fresh browser sees no trace at all).
 var declinedWiped = false;
 var declinedWasStripe = false; // set in showDeclinedWiped before the order is wiped — a declined card order had its hold released
+var declinedWasCaptured = false; // set in showDeclinedWiped — a declined Cash App order had its payment already taken, so it was refunded, not voided
 var DECLINED_FLAG = "snackdash-declined";
 var DECLINED_REASON_FLAG = "snackdash-declined-reason";
 var declinedReason = null; // "driving" | "busy" | null — set only by an auto-decline timeout
@@ -2915,6 +2916,10 @@ function statusInfo(order){
   if(order.status === "queued"){
     // QUEUE (nick, Dec 5 2026): another order is active, so this one
     // waits its turn. The card payment (if any) is already authorized.
+    // CASH APP (nick, Dec 5 2026): Cash App Pay captures at once, so
+    // there is no hold — the money is already taken, and a decline
+    // refunds it instead of releasing a hold.
+    if(order.paymentMethod === "stripe" && order.paymentCaptured) return {badge:"In line", cls:"status-pending", text:"You're in line", note:"Nick is finishing another order — yours will come up next. Your payment was already taken when you authorized it, so if Nick declines, it's refunded right away."};
     if(order.paymentMethod === "stripe") return {badge:"In line", cls:"status-pending", text:"You're in line", note:"Nick is finishing another order — yours will come up next. Your card payment is authorized (on hold) and will only be charged if Nick accepts your order. If he declines, the hold is released right away."};
     return {badge:"In line", cls:"status-pending", text:"You're in line", note:"Nick is finishing another order — yours will come up next. You'll pay with Venmo once he accepts it."};
   }
@@ -2930,8 +2935,9 @@ function statusInfo(order){
     }
     return {badge:"Accepted", cls:"status-accepted", text:"Order accepted", note:"Nick accepted your order. Pay Now is unlocked below — pay your total with Venmo, and Nick will then pick up your items at " + orderStoreShort(order) + " and deliver them to you."};
   }
-  if(order.status === "declined") return {badge:"Declined", cls:"status-declined", text:"Order declined", note:"We're sorry — Nick isn't able to take this order right now, so it has been declined. " + (order.paymentMethod === "stripe" || declinedWasStripe ? "The hold on your card has been released, so no money has moved." : "No payment was taken and no money has moved, so there's nothing you need to do.") + " You're welcome to try again later." + (order.declineReason ? " " + declineReasonText(order.declineReason) : "")};
+  if(order.status === "declined") return {badge:"Declined", cls:"status-declined", text:"Order declined", note:"We're sorry — Nick isn't able to take this order right now, so it has been declined. " + (order.paymentCaptured ? "Your payment has been refunded, so the money is on its way back to you." : (order.paymentMethod === "stripe" || declinedWasStripe) ? "The hold on your card has been released, so no money has moved." : "No payment was taken and no money has moved, so there's nothing you need to do.") + " You're welcome to try again later." + (order.declineReason ? " " + declineReasonText(order.declineReason) : "")};
   if(order.status === "completed") return {badge:"Completed", cls:"status-completed", text:"Order completed", note:"Your order has been delivered. Thanks for ordering with SnackDash!"};
+  if(order.paymentMethod === "stripe" && order.paymentCaptured) return {badge:"Pending", cls:"status-pending", text:"Waiting for Nick to confirm…", note:"Your payment was already taken when you authorized it — if Nick declines, it's refunded right away. This page checks for his reply automatically."};
   if(order.paymentMethod === "stripe") return {badge:"Pending", cls:"status-pending", text:"Waiting for Nick to confirm…", note:"Your payment is authorized (on hold) — the money is only taken if Nick accepts. This page checks for his reply automatically."};
   return {badge:"Pending", cls:"status-pending", text:"Waiting for Nick to confirm…", note:"Your order was sent to Nick. This page checks for his reply automatically — as soon as he accepts, Pay Now unlocks here with the Venmo button so you can pay."};
 }
@@ -3004,7 +3010,7 @@ function renderDeclinedNotice(){
   if(badge){ badge.textContent = "Declined"; badge.className = "status-badge status-declined"; }
   var st = byId("statusText"); if(st) st.textContent = "Order declined";
   var note = byId("statusNote");
-  if(note) note.textContent = "We're sorry — Nick isn't able to take this order right now, so it has been declined. " + (declinedWasStripe ? "The hold on your card has been released, so no money has moved." : "No payment was taken and no money has moved, so there's nothing you need to do.") + " You're welcome to try again later." + (declinedReason ? " " + declineReasonText(declinedReason) : "");
+  if(note) note.textContent = "We're sorry — Nick isn't able to take this order right now, so it has been declined. " + (declinedWasCaptured ? "Your payment has been refunded, so the money is on its way back to you." : declinedWasStripe ? "The hold on your card has been released, so no money has moved." : "No payment was taken and no money has moved, so there's nothing you need to do.") + " You're welcome to try again later." + (declinedReason ? " " + declineReasonText(declinedReason) : "");
   var items = byId("statusItems");
   if(items) items.innerHTML = '<div class="totals"><div><span>Service fee / Delivery</span><span>$0.00</span></div><div class="grand"><span>Total</span><span>$0.00</span></div></div>';
   var cb = byId("chatBox"); if(cb) cb.style.display = "none";
@@ -3026,6 +3032,7 @@ function showDeclinedWiped(reason){
   declinedWiped = true;
   declinedReason = reason || null;
   declinedWasStripe = !!(myOrder && myOrder.paymentMethod === "stripe");
+  declinedWasCaptured = !!(myOrder && myOrder.paymentCaptured);
   stopStatusPolling(); stopChatPolling(); teardownLiveTracking();
   chatMsgs = []; chatLastKey = ""; chatTypingDriverAt = 0;
   var cm = byId("chatMsgs"); if(cm) cm.innerHTML = "";
@@ -3068,14 +3075,21 @@ function showDeclinedWiped(reason){
      4. Stripe sends the browser back here with ?stripe=success.
         stripeHandleReturn() verifies with the STORED session id (never
         the URL — the Dec 5 E2E came back with no session_id at all)
-        and requires paymentIntentStatus "requires_capture" — the hold.
+        and requires a valid payment: a card hold (paymentIntentStatus
+        "requires_capture") OR an already-captured payment (Cash App
+        Pay captures at once, so its status is "succeeded" — nick,
+        Dec 5 2026). Either state creates the order; the record marks
+        which one it was (paymentCaptured) so the driver declines the
+        right way — void a hold, refund a capture.
      5. Only then is the order created in Firebase, in ONE create-write
         (the only write rules v13 allows a customer), with status
         "queued" plus stripeSessionId, stripePaymentIntentId,
-        paymentAuthorized. It never existed before this moment, so Nick
-        never sees an unpaid order. The Driver Portal promotes it to
-        "pending" when no order is active, and on accept captures the
-        hold (/capture) or on decline voids it (/void).
+        paymentAuthorized, paymentCaptured. It never existed before this
+        moment, so Nick never sees an unpaid order. The Driver Portal
+        promotes it to "pending" when no order is active, and on accept
+        captures the hold (/capture) or on decline voids it (/void) —
+        or refunds it in full (/refund-order) when the payment was
+        already captured.
    Live mode: session ids may be cs_live_ (or cs_test_). Both are
    accepted by the worker and by this page.
    =================================================================== */
@@ -3291,12 +3305,14 @@ function stripeHandleReturn(){
     if(!r.ok) throw new Error("HTTP " + r.status);
     return r.json();
   }).then(function(v){
-    // The hold, and only the hold: paid + PaymentIntent in
-    // requires_capture. Anything else (not paid, already captured,
-    // wrong amount) means no order is placed and nothing is charged.
-    if(!v || !v.paid || v.paymentIntentStatus !== "requires_capture" || !v.paymentIntentId){
+    // A valid payment is EITHER a card hold (PaymentIntent
+    // "requires_capture") OR an already-captured payment (Cash App Pay
+    // captures at once, so its PaymentIntent is "succeeded" by the
+    // time verify runs — nick, Dec 5 2026). Anything else (not paid,
+    // wrong amount, no PaymentIntent) means no order is placed.
+    if(!v || !v.paid || (v.paymentIntentStatus !== "requires_capture" && v.paymentIntentStatus !== "succeeded") || !v.paymentIntentId){
       stripeDraftClear(); stripeVerifyInFlight = false;
-      showToast("That card payment wasn't authorized — your order wasn't placed. Nothing was charged.");
+      showToast("That payment wasn't authorized — your order wasn't placed. Nothing was charged.");
       return;
     }
     if(Math.round((Number(draft.order.total) || 0) * 100) !== v.amountCents){
@@ -3328,10 +3344,27 @@ function stripePlaceAuthorizedOrder(draft, v, authRetried){
   order.stripePaymentIntentId = v.paymentIntentId;
   order.paymentAuthorized = true;
   order.paymentAuthorizedAt = Date.now();
+  // CASH APP (nick, Dec 5 2026): Cash App Pay captures at once, so
+  // there is no hold — the money is already taken. Record which kind
+  // this payment is, always (true/false), so the driver declines the
+  // right way: a hold gets voided, an already-captured payment gets
+  // refunded. The verify result (v.alreadyCaptured) is the source.
+  order.paymentCaptured = v.paymentIntentStatus === "succeeded";
+  if(v.alreadyCaptured != null) order.paymentCaptured = !!v.alreadyCaptured;
   if(v.last4) order.stripeLast4 = v.last4;
   if(v.brand) order.stripeBrand = v.brand;
   if(v.expMonth) order.stripeExpMonth = v.expMonth;
   if(v.expYear) order.stripeExpYear = v.expYear;
+  // A stale declined state from an earlier order must never hide this
+  // new one: the return is a fresh placement, so clear it here (the
+  // Request Order tap clears it too, but the return runs on a fresh
+  // page load where that tap never ran).
+  declinedWiped = false;
+  declinedWasStripe = false;
+  declinedWasCaptured = false;
+  declinedReason = null;
+  try{ sessionStorage.removeItem(DECLINED_FLAG); }catch(e){}
+  try{ sessionStorage.removeItem(DECLINED_REASON_FLAG); }catch(e){}
   // The order's uid must be this browser's anonymous uid (rules v13):
   // a create whose uid doesn't match the signed-in uid is denied, and
   // a denied create would leave the hold with no order behind it.
@@ -3352,7 +3385,12 @@ function stripePlaceAuthorizedOrder(draft, v, authRetried){
     stripeDraftClear(); stripeVerifyInFlight = false;
     sendingOrder = false;
     renderMyStatus(); startStatusPolling();
-    showToast("Card authorized — you're in line. Nick will see your order next.");
+    // Bring the placed order into view: after a Stripe redirect the
+    // page lands at the top, and the status panel is what proves the
+    // order went in (the Cash App test landed on a bare $0.00 page
+    // and looked like nothing happened — nick, Dec 5 2026).
+    try{ byId("statusPanel").scrollIntoView({behavior:"smooth"}); }catch(e){}
+    showToast(order.paymentCaptured ? "Payment received — you're in line. Nick will see your order next." : "Card authorized — you're in line. Nick will see your order next.");
   }).catch(function(){
     stripeVerifyInFlight = false; sendingOrder = false;
     // The hold sits on the card but no order exists: it releases on
@@ -4741,6 +4779,7 @@ byId("reqBtn").addEventListener("click", async function(e){
   declinedReason = null;
   declinedWiped = false;
   declinedWasStripe = false;
+  declinedWasCaptured = false;
   if(paymentMethod === "stripe"){
     // PAY FIRST: authorize the card now. The order is NOT saved yet —
     // stripeStartAuthorization redirects to Stripe, and the order is
@@ -4792,6 +4831,8 @@ byId("newOrderBtn").addEventListener("click", function(){
   try{ localStorage.removeItem("snackdash-my-order"); }catch(e){}
   try{ sessionStorage.removeItem(DECLINED_FLAG); }catch(e){}
   declinedWiped = false;
+  declinedWasStripe = false;
+  declinedWasCaptured = false;
   byId("statusPanel").style.display = "none";
   cart = {};
   update();
@@ -4817,6 +4858,8 @@ byId("clearBtn").addEventListener("click", function(){
     try{ sessionStorage.removeItem(DECLINED_REASON_FLAG); }catch(e){}
     declinedReason = null;
     declinedWiped = false;
+    declinedWasStripe = false;
+    declinedWasCaptured = false;
     var sp = byId("statusPanel"); if(sp) sp.style.display = "none";
     cart = {};
     feeState = {status:"idle", miles:null, fee:null, forAddr:""};
