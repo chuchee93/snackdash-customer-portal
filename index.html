@@ -385,9 +385,9 @@ body .pg.pg-hidden{display:none !important}
     <div class="steps" style="grid-template-columns:repeat(2,1fr)">
       <div class="step"><div class="step-num">1</div><h3>Browse and add to cart</h3><p>Pick a tab at the top — <strong>Walmart</strong>, <strong>Fast Food</strong>, or <strong>Gas Station</strong>. Under Walmart you'll find Snacks, Candy, and Drinks; under Fast Food, McDonald's, Wendy's, Taco Bell, and Waffle House; under Gas Station, Han-Dee Hugo's scanned-in items. On each item, use the quantity selector and tap <strong>Add</strong> to put it in your cart.</p></div>
       <div class="step"><div class="step-num">2</div><h3>Open the cart to check out</h3><p>Tap the cart icon at the top right — on your phone, tap the cart bar at the bottom of the screen. Review your order, add your name, phone number, and delivery address, and add an optional tip.</p></div>
-      <div class="step"><div class="step-num">3</div><h3>Tap Request Order</h3><p>On the checkout page, tap <strong>Request Order</strong>. Your order is saved with its own order ID — you don't pay anything yet.</p></div>
-      <div class="step"><div class="step-num">4</div><h3>Nick accepts or declines</h3><p>Your checkout page shows your order's live status while you wait. If Nick declines, a notice shows here and no payment is ever taken — there's nothing you need to do.</p></div>
-      <div class="step"><div class="step-num">5</div><h3>If accepted, Pay Now unlocks</h3><p>Once Nick accepts, <strong>Pay Now</strong> unlocks on your checkout page: two ways to pay — <strong>Check out with Venmo</strong>, or <strong>Pay with Stripe</strong> — cards, Apple Pay, Google Pay, Cash App Pay, or Samsung Pay — with your exact total, tip included, already filled in. You'll need a Venmo account, or any of those payment methods for the Stripe option. Once you've paid, Nick shops your items and delivers them. <strong>How paying works:</strong> SnackDash is only the door that takes you to the place where you pay. If you pay with a debit card, Cash App, Apple Pay, Samsung Pay, or Google Pay, you pay on Stripe's page — not on SnackDash. If you pay with Venmo, you pay on Venmo's page. SnackDash never sees your card number, and it never keeps it. Your name, address, and phone number are only used to bring your order to you. When your order is done, SnackDash erases them for good. The only things SnackDash keeps are the ones needed for taxes: the date you ordered, what you bought, how much it cost, the delivery fee, the tip, how far the driver drove, how you paid, and the last 4 numbers of your card, if you paid by card. Want to keep your receipt? Take a screenshot of it before you start a new order — once you start a new order, this receipt goes away.</p></div>
+      <div class="step"><div class="step-num">3</div><h3>Tap Request Order</h3><p>On the checkout page, pick how you'll pay, then tap <strong>Request Order</strong>. Paying by card: your card is authorized first (a hold, not a charge) — your order is saved once the hold is confirmed. Paying with Venmo: your order is saved right away and you pay after Nick accepts.</p></div>
+      <div class="step"><div class="step-num">4</div><h3>Nick accepts or declines</h3><p>Your checkout page shows your order's live status while you wait. If another order is ahead of yours, you'll see you're in line — your order comes up next. If Nick declines, a notice shows here — a card hold is released right away, and a Venmo payment is never taken. There's nothing you need to do.</p></div>
+      <div class="step"><div class="step-num">5</div><h3>If accepted, Nick shops and delivers</h3><p>Once Nick accepts, he shops your items and delivers them. <strong>Card:</strong> the hold becomes the payment — you already authorized it when you ordered, so there's nothing more to pay. <strong>Venmo:</strong> <strong>Pay Now</strong> unlocks on your checkout page with <strong>Check out with Venmo</strong> and your exact total, tip included, already filled in. You'll need a Venmo account, or any card or phone wallet (cards, Apple Pay, Google Pay, Cash App Pay, Samsung Pay) for the card option. <strong>How paying works:</strong> SnackDash is only the door that takes you to the place where you pay. If you pay with a debit card, Cash App, Apple Pay, Samsung Pay, or Google Pay, you pay on Stripe's page — not on SnackDash. If you pay with Venmo, you pay on Venmo's page. SnackDash never sees your card number, and it never keeps it. Your name, address, and phone number are only used to bring your order to you. When your order is done, SnackDash erases them for good. The only things SnackDash keeps are the ones needed for taxes: the date you ordered, what you bought, how much it cost, the delivery fee, the tip, how far the driver drove, how you paid, and the last 4 numbers of your card, if you paid by card. Want to keep your receipt? Take a screenshot of it before you start a new order — once you start a new order, this receipt goes away.</p></div>
     </div>
     <div class="fees" style="margin-top:16px">
       <div class="fee-card">
@@ -405,7 +405,7 @@ body .pg.pg-hidden{display:none !important}
           <li>Your delivery fee is worked out from how far you are from the store your order is picked up at — up to 30 miles.</li>
           <li><strong>Maximum delivery range: 30 miles</strong> from the pickup store. Beyond that, delivery isn't available.</li>
           <li>Tips are optional: $5, $10, $15, $20, or any custom amount — 100% to Nick.</li>
-          <li><strong>You only pay after Nick accepts your order</strong> — and payment is by <strong>Venmo or Stripe</strong>. Nothing is charged before he accepts.</li>
+          <li><strong>Card payments are authorized when you order</strong> (a hold, not a charge) and <strong>charged only if Nick accepts</strong>. <strong>Venmo is paid after he accepts.</strong> Nothing is ever charged before he accepts.</li>
         </ul>
       </div>
     </div>
@@ -564,7 +564,7 @@ body .pg.pg-hidden{display:none !important}
     <div class="page-top-row">
       <button class="back-btn" data-nav="walmart">← Continue Shopping</button>
     </div>
-    <div class="sec-head"><div><h2>Cart &amp; checkout</h2><p>Review your items, add your details and an optional tip, then tap <strong>Request Order</strong>. You only pay after Nick accepts your order, and payment is by Venmo or Stripe.</p></div></div>
+    <div class="sec-head"><div><h2>Cart &amp; checkout</h2><p>Review your items, add your details and an optional tip, then tap <strong>Request Order</strong>. Pay by card now (authorized as a hold, charged only if Nick accepts) or with Venmo after he accepts.</p></div></div>
     <div class="checkout">
       <div class="panel">
         <h3>Delivery details</h3>
@@ -585,7 +585,11 @@ body .pg.pg-hidden{display:none !important}
         </div>
 
         <div class="field"><label>How you'll pay</label>
-          <p class="disclaimer" id="payHint" style="margin:0">Payment is by <strong>Venmo or Stripe</strong>, and only after Nick accepts your order — the Pay Now buttons appear in your order status below with your exact total already filled in.</p>
+          <div class="seg" id="paySeg">
+            <button class="active" data-pay="stripe">Pay by card — now</button>
+            <button data-pay="venmo">Pay with Venmo — after Nick accepts</button>
+          </div>
+          <p class="disclaimer" id="payHint" style="margin:8px 0 0">Paying by card: your card is <strong>authorized now (a hold, not a charge)</strong> and the money is only taken if Nick accepts your order. If he declines, the hold is released right away.</p>
         </div>
 
         <div class="cta-row">
@@ -594,7 +598,7 @@ body .pg.pg-hidden{display:none !important}
           <button class="btn btn-outline" id="clearBtn">Clear Order</button>
         </div>
         <div class="submit-error" id="submitError" role="alert"></div>
-        <p class="disclaimer" style="margin-top:12px">Tap <strong>Request Order</strong> and your order is saved. <strong>You don't pay yet.</strong> Once Nick accepts your order, Pay Now appears in your order status below with two buttons — Venmo, or Pay with Stripe (cards, Apple Pay, Google Pay, Cash App Pay, Samsung Pay) — with your exact total (items + service fee / delivery + tip) already filled in. If Nick declines, you'll see a notice here and no payment is taken.</p>
+        <p class="disclaimer" style="margin-top:12px">Tap <strong>Request Order</strong> and your order goes in. <strong>Paying by card:</strong> your card is authorized first (a hold, not a charge) — your order is saved once the hold is confirmed, and the money is only taken if Nick accepts. If he declines, the hold is released right away. <strong>Paying with Venmo:</strong> your order is saved right away and you pay after Nick accepts, from the Pay Now button in your order status below. If Nick declines, you'll see a notice here and no payment is taken.</p>
 
         <div class="status-panel" id="statusPanel" style="display:none">
           <h4 style="margin:0 0 6px;font-family:Archivo">Your order status</h4>
@@ -629,12 +633,10 @@ body .pg.pg-hidden{display:none !important}
           <div id="statusItems" style="margin-top:10px"></div>
           <div class="paynow-box" id="statusPayRow" style="display:none">
             <h4>✅ Pay Now — unlocked</h4>
-            <p class="disclaimer" style="margin:0 0 10px">Nick accepted your order. Pay your total with Venmo or Stripe — Stripe takes you to a secure checkout page where you can pay by card, Apple Pay, Google Pay, Cash App Pay, or Samsung Pay, and your payment details never touch SnackDash. Once you've paid, he'll shop your items and deliver them.</p>
+            <p class="disclaimer" style="margin:0 0 10px">Nick accepted your order. Pay your total with Venmo — the button opens Venmo with your exact total already filled in. Once you've paid, he'll shop your items and deliver them.</p>
             <div class="cta-row" style="margin-top:0">
               <a class="btn btn-venmo" id="venmoBtn" href="https://venmo.com/u/chuchee93" target="_blank" rel="noopener">Check out with Venmo</a>
-              <button class="btn btn-card" id="stripeBtn">Pay with Stripe</button>
             </div>
-            <p class="disclaimer" id="stripeNote" style="display:none;margin:10px 0 0"></p>
             <p class="pay-disclaimer" style="margin:10px 0 0"><strong>How paying works:</strong> SnackDash is only the door that takes you to the place where you pay. If you pay with a debit card, Cash App, Apple Pay, Samsung Pay, or Google Pay, you pay on Stripe's page — not on SnackDash. If you pay with Venmo, you pay on Venmo's page. SnackDash never sees your card number, and it never keeps it. Your name, address, and phone number are only used to bring your order to you. When your order is done, SnackDash erases them for good. The only things SnackDash keeps are the ones needed for taxes: the date you ordered, what you bought, how much it cost, the delivery fee, the tip, how far the driver drove, how you paid, and the last 4 numbers of your card, if you paid by card. Want to keep your receipt? Take a screenshot of it before you start a new order — once you start a new order, this receipt goes away.</p>
             </div>
           </div>
@@ -678,7 +680,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer><div class="wrap">SnackDash Customer Portal · Independent delivery service run by Nick in Clinton, NC. SnackDash is not affiliated with Walmart and is not Walmart Spark. Walmart items are shopped at Walmart Supercenter #2580 · 1415 Sunset Ave, Clinton, NC 28328 · Open daily 6 AM–11 PM. Fast food is picked up at each restaurant; gas station items at Han-Dee Hugo's, 926 Sunset Ave. You pay only after Nick accepts your order — by Venmo or Stripe (total, tip included, filled in for you).</div></footer>
+<footer><div class="wrap">SnackDash Customer Portal · Independent delivery service run by Nick in Clinton, NC. SnackDash is not affiliated with Walmart and is not Walmart Spark. Walmart items are shopped at Walmart Supercenter #2580 · 1415 Sunset Ave, Clinton, NC 28328 · Open daily 6 AM–11 PM. Fast food is picked up at each restaurant; gas station items at Han-Dee Hugo's, 926 Sunset Ave. Card payments are authorized when you order and charged only if Nick accepts; Venmo is paid after he accepts (total, tip included, filled in for you).</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#10243e;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -1305,7 +1307,7 @@ function cartStoreKey(){
 function feeOriginStore(){ var s = STORES[cartStoreKey()] || STORES.walmart; return s; }
 function feeOriginPos(){ var s = feeOriginStore(); if(s.lat == null || s.lng == null) return WALMART_POS; return {lng:s.lng, lat:s.lat}; }
 var tipAmount = 0;
-var paymentMethod = "venmo";
+var paymentMethod = "stripe"; // default: pay by card first (authorized as a hold, charged only if Nick accepts)
 
 /* --- SnackDash shared order store (Firebase Realtime Database) --- */
 var STORE_URL = "https://snackdash-1d4da-default-rtdb.firebaseio.com/snackdash-state.json";
@@ -1371,6 +1373,7 @@ var myOrder = null;
 // so it survives a refresh in the same session but is gone when the
 // browser is closed entirely (a fresh browser sees no trace at all).
 var declinedWiped = false;
+var declinedWasStripe = false; // set in showDeclinedWiped before the order is wiped — a declined card order had its hold released
 var DECLINED_FLAG = "snackdash-declined";
 var DECLINED_REASON_FLAG = "snackdash-declined-reason";
 var declinedReason = null; // "driving" | "busy" | null — set only by an auto-decline timeout
@@ -2362,7 +2365,9 @@ function update(){
   }
   byId("tTip").textContent = money(c.tip);
   byId("tTotal").textContent = money(c.total);
-  byId("payHint").textContent = "Payment is by Venmo or Stripe, and only after Nick accepts your order. Your delivery fee is calculated automatically from your address. The Pay Now buttons appear in your order status below with your exact total already filled in.";
+  byId("payHint").textContent = (paymentMethod === "stripe")
+    ? "Paying by card: your card is authorized now (a hold, not a charge) and the money is only taken if Nick accepts your order. If he declines, the hold is released right away. Your delivery fee is calculated automatically from your address."
+    : "Paying with Venmo: your order is saved now and you pay after Nick accepts — the Pay Now button appears in your order status below with your exact total already filled in. Your delivery fee is calculated automatically from your address.";
   var reqBtn = byId("reqBtn");
   if(reqBtn){
     var phoneOk = normPhone(byId("custPhone").value).length >= 10;
@@ -2371,19 +2376,22 @@ function update(){
     reqBtn.style.display = "";
     reqBtn.style.background = "";
     reqBtn.style.color = "";
-    // Button states: pressed -> grayed out while pending; accepted -> the
-    // button disappears and the Pay Now buttons pop up (renderMyStatus);
-    // declined -> red "Declined" for the life of the browser session.
+    // Button states: pressed -> grayed out while queued/pending; accepted
+    // -> the button disappears (Venmo Pay Now takes over in renderMyStatus,
+    // card orders are already authorized); declined -> red "Declined" for
+    // the life of the browser session.
     if(declinedWiped){ reqBtn.disabled = true; reqBtn.style.opacity = "1"; reqBtn.textContent = "Declined"; reqBtn.style.background = "#dc2626"; reqBtn.style.color = "#fff"; }
     else if(myOrderId && myOrder && myOrder.status === "accepted"){ reqBtn.disabled = true; reqBtn.style.display = "none"; }
-    else if(myOrderId && myOrder && myOrder.status === "pending"){ reqBtn.disabled = true; reqBtn.style.opacity = ".45"; reqBtn.textContent = "Request Order"; }
+    else if(myOrderId && myOrder && (myOrder.status === "pending" || myOrder.status === "queued")){ reqBtn.disabled = true; reqBtn.style.opacity = ".45"; reqBtn.textContent = "Request Order"; }
     else if(sendingOrder){ reqBtn.disabled = true; reqBtn.style.opacity = ".6"; reqBtn.textContent = "Sending your order…"; }
     // Test mode (driver-portal toggle): orders are blocked for
     // everyone while the toggle is on — except a name containing
     // the secret code "test=1", which goes through as a test
     // order. A normal name sees the offline button.
     else if(flagTestMode && !nameHasTestCode()){ reqBtn.disabled = true; reqBtn.style.opacity = ".45"; reqBtn.textContent = "Unavailable — Nick Is Offline"; }
-    else if(driverStatus === "on_delivery"){ reqBtn.disabled = true; reqBtn.style.opacity = ".45"; reqBtn.textContent = "Unavailable — Nick Is On a Delivery"; }
+    // QUEUE (nick, Dec 5 2026): ordering stays open while Nick is on a
+    // delivery — the order goes into the queue and comes up next. Only
+    // offline blocks new orders (a hold with nobody to serve it).
     else if(driverStatus === "offline"){ reqBtn.disabled = true; reqBtn.style.opacity = ".45"; reqBtn.textContent = "Unavailable — Nick Is Offline"; }
     else if(isBlocked){ reqBtn.disabled = true; reqBtn.style.opacity = ".45"; reqBtn.textContent = "This service is unavailable to you right now."; }
     else if(!c.lines.length){ reqBtn.disabled = true; reqBtn.style.opacity = ".6"; reqBtn.textContent = "Request Order"; }
@@ -2393,7 +2401,7 @@ function update(){
     else if(feeState.status === "error"){ reqBtn.disabled = true; reqBtn.style.opacity = ".6"; reqBtn.textContent = "Delivery fee unavailable — try again"; }
     else if(feeState.status !== "ready"){ reqBtn.disabled = true; reqBtn.style.opacity = ".6"; reqBtn.textContent = "Request Order"; }
     else if(!phoneOk){ reqBtn.disabled = true; reqBtn.style.opacity = ".6"; reqBtn.textContent = "Add your phone number"; }
-    else { reqBtn.disabled = false; reqBtn.style.opacity = "1"; reqBtn.textContent = "Request Order"; }
+    else { reqBtn.disabled = false; reqBtn.style.opacity = "1"; reqBtn.textContent = (paymentMethod === "stripe") ? "Request Order — Pay by Card" : "Request Order"; }
   }
   /* Venmo stays hidden until Nick accepts this customer's order — see renderMyStatus(). */
   var cl = byId("cartLines");
@@ -2425,7 +2433,7 @@ function buildSummary(orderIdForSummary){
   out.push("Items subtotal: " + money(c.sub));
   out.push("Service fee / Delivery: " + money(c.fee) + (c.miles ? " (" + c.miles.toFixed(1) + " miles from " + sumStore.short + ")" : ""));
   out.push("Tip: " + money(c.tip));
-  out.push("Payment method: Venmo or Stripe (paid after Nick accepts)");
+  out.push("Payment method: " + (paymentMethod === "stripe" ? "Card via Stripe (authorized now as a hold, charged only if Nick accepts)" : "Venmo (paid after Nick accepts)"));
   out.push("TOTAL TO PAY: " + money(c.total));
   return out.join("\n");
 }
@@ -2484,6 +2492,10 @@ function drivingMiles(fromLat, fromLon){
   });
 }
 byId("tipSeg").querySelectorAll("button").forEach(function(b){ b.addEventListener("click", function(){ byId("tipSeg").querySelectorAll("button").forEach(function(x){x.classList.remove("active");}); b.classList.add("active"); tipAmount=parseFloat(b.getAttribute("data-tip")); byId("tipCustom").value=""; update(); }); });
+/* Pay-first picker (nick, Dec 5 2026): card = authorize now (hold,
+   charged only if Nick accepts); Venmo = pay after he accepts. The
+   picker sets paymentMethod; update() rewrites the hint + button. */
+byId("paySeg").querySelectorAll("button").forEach(function(b){ b.addEventListener("click", function(){ byId("paySeg").querySelectorAll("button").forEach(function(x){x.classList.remove("active");}); b.classList.add("active"); paymentMethod = b.getAttribute("data-pay") === "venmo" ? "venmo" : "stripe"; update(); }); });
 byId("tipCustom").addEventListener("input", update);
 ["custName","custPhone","custAddr","custNotes"].forEach(function(id){ var el=byId(id); if(el) el.addEventListener("input", update); });
 var blTimer = null;
@@ -2896,6 +2908,12 @@ function orderStoreShort(order){
 }
 function statusInfo(order){
   if(!order) return null;
+  if(order.status === "queued"){
+    // QUEUE (nick, Dec 5 2026): another order is active, so this one
+    // waits its turn. The card payment (if any) is already authorized.
+    if(order.paymentMethod === "stripe") return {badge:"In line", cls:"status-pending", text:"You're in line", note:"Nick is finishing another order — yours will come up next. Your card payment is authorized (on hold) and will only be charged if Nick accepts your order. If he declines, the hold is released right away."};
+    return {badge:"In line", cls:"status-pending", text:"You're in line", note:"Nick is finishing another order — yours will come up next. You'll pay with Venmo once he accepts it."};
+  }
   if(order.status === "accepted"){
     if(order.paymentConfirmed){
       // Shopping progress (Driver Portal v30): "checking_out" once every
@@ -2906,11 +2924,12 @@ function statusInfo(order){
       if(order.shoppingStatus === "checking_out") return {badge:"Accepted", cls:"status-accepted", text:"Payment confirmed", note:"All items are scanned — Nick is checking out."};
       return {badge:"Accepted", cls:"status-accepted", text:"Payment confirmed", note:"Payment confirmed — Nick is shopping your order. He'll deliver it to you once he's done at " + orderStoreShort(order) + "."};
     }
-    return {badge:"Accepted", cls:"status-accepted", text:"Order accepted", note:"Nick accepted your order. Pay Now is unlocked below — pay your total with Venmo or Stripe, and Nick will then pick up your items at " + orderStoreShort(order) + " and deliver them to you."};
+    return {badge:"Accepted", cls:"status-accepted", text:"Order accepted", note:"Nick accepted your order. Pay Now is unlocked below — pay your total with Venmo, and Nick will then pick up your items at " + orderStoreShort(order) + " and deliver them to you."};
   }
-  if(order.status === "declined") return {badge:"Declined", cls:"status-declined", text:"Order declined", note:"We're sorry — Nick isn't able to take this order right now, so it has been declined. No payment was taken and no money has moved, so there's nothing you need to do. You're welcome to try again later." + (order.declineReason ? " " + declineReasonText(order.declineReason) : "")};
+  if(order.status === "declined") return {badge:"Declined", cls:"status-declined", text:"Order declined", note:"We're sorry — Nick isn't able to take this order right now, so it has been declined. " + (order.paymentMethod === "stripe" || declinedWasStripe ? "The hold on your card has been released, so no money has moved." : "No payment was taken and no money has moved, so there's nothing you need to do.") + " You're welcome to try again later." + (order.declineReason ? " " + declineReasonText(order.declineReason) : "")};
   if(order.status === "completed") return {badge:"Completed", cls:"status-completed", text:"Order completed", note:"Your order has been delivered. Thanks for ordering with SnackDash!"};
-  return {badge:"Pending", cls:"status-pending", text:"Waiting for Nick to confirm…", note:"Your order was sent to Nick. This page checks for his reply automatically — as soon as he accepts, Pay Now unlocks here with the Venmo and Stripe buttons so you can pay."};
+  if(order.paymentMethod === "stripe") return {badge:"Pending", cls:"status-pending", text:"Waiting for Nick to confirm…", note:"Your payment is authorized (on hold) — the money is only taken if Nick accepts. This page checks for his reply automatically."};
+  return {badge:"Pending", cls:"status-pending", text:"Waiting for Nick to confirm…", note:"Your order was sent to Nick. This page checks for his reply automatically — as soon as he accepts, Pay Now unlocks here with the Venmo button so you can pay."};
 }
 function refundTimingNote(order){
   // Customer-facing refund timing (nick, Dec 5 2026): shown under the
@@ -2981,7 +3000,7 @@ function renderDeclinedNotice(){
   if(badge){ badge.textContent = "Declined"; badge.className = "status-badge status-declined"; }
   var st = byId("statusText"); if(st) st.textContent = "Order declined";
   var note = byId("statusNote");
-  if(note) note.textContent = "We're sorry — Nick isn't able to take this order right now, so it has been declined. No payment was taken and no money has moved, so there's nothing you need to do. You're welcome to try again later." + (declinedReason ? " " + declineReasonText(declinedReason) : "");
+  if(note) note.textContent = "We're sorry — Nick isn't able to take this order right now, so it has been declined. " + (declinedWasStripe ? "The hold on your card has been released, so no money has moved." : "No payment was taken and no money has moved, so there's nothing you need to do.") + " You're welcome to try again later." + (declinedReason ? " " + declineReasonText(declinedReason) : "");
   var items = byId("statusItems");
   if(items) items.innerHTML = '<div class="totals"><div><span>Service fee / Delivery</span><span>$0.00</span></div><div class="grand"><span>Total</span><span>$0.00</span></div></div>';
   var cb = byId("chatBox"); if(cb) cb.style.display = "none";
@@ -3002,6 +3021,7 @@ function showDeclinedWiped(reason){
   // decline (no reason) shows the standard notice with no pop-up.
   declinedWiped = true;
   declinedReason = reason || null;
+  declinedWasStripe = !!(myOrder && myOrder.paymentMethod === "stripe");
   stopStatusPolling(); stopChatPolling(); teardownLiveTracking();
   chatMsgs = []; chatLastKey = ""; chatTypingDriverAt = 0;
   var cm = byId("chatMsgs"); if(cm) cm.innerHTML = "";
@@ -3022,33 +3042,36 @@ function showDeclinedWiped(reason){
   update();
 }
 
-/* ================= Pay with Stripe — Stripe Checkout (LIVE) ====
+/* ================= Pay with Stripe — PAY FIRST / HOLD (nick, Dec 5 2026) ====
    The customer pays on Stripe's hosted Checkout page — NOT in this
    portal. No card number, expiry, or CVV ever touches this page, the
    worker, GitHub Pages, or Firebase. The portal holds NO Stripe key:
    hosted Checkout needs none (the publishable key is only needed for
    an embedded Payment Element, which SnackDash does not use).
-   How it works:
-     1. Customer taps "Pay with Stripe" (visible only once Nick accepts,
-        exactly like Venmo / Stripe — see renderMyStatus).
-     2. The portal asks the snackdash-payments worker to create a
-        Checkout Session for this order's exact total. The worker holds
-        the LIVE secret key as a Cloudflare secret and
-        creates the session server-side.
-     3. The browser goes to Stripe's Checkout page. The customer pays
+   How it works (this REPLACES the old accept -> pay -> auto-confirm
+   flow, which is dead — the Dec 5 E2E proved the return URL cannot be
+   trusted to carry the session_id, and live rules v13 deny a customer
+   PATCH to an existing order, so no post-creation write is possible):
+     1. Customer taps "Request Order" with "Pay by card" picked. The
+        order is built but NOT saved to Firebase yet — it lives only as
+        a draft in localStorage.
+     2. The portal asks the payments worker to create a Checkout
+        Session for the order's exact total. The worker creates it with
+        manual capture, so Stripe only AUTHORIZES (holds) the money.
+     3. The portal stores the session id in localStorage BEFORE the
+        browser leaves for Stripe's Checkout page. The customer pays
         there with a real card.
-     4. Stripe sends the browser back here with ?stripe=success&
-        session_id=cs_live_... — stripeHandleReturn() asks the worker
-        to verify that session (paid? right order? right amount?).
-     5. If verified, the portal writes ONLY these fields to its own
-        order: paymentConfirmed, paymentConfirmedAt, paymentMethod
-        ("stripe"), stripeSessionId, stripeLast4, stripeBrand.
-        That write needs Firebase rules v12 (narrow carve-out — see
-        ~/workspace/split-work/snackdash-auth/firebase-rules-v12.json);
-        until v12 is published the write is denied and the customer
-        sees "Card payment received — Nick will confirm it", and Nick
-        taps Confirm Payment in the Driver Portal exactly like a
-        Venmo / Stripe payment. Nothing is lost either way.
+     4. Stripe sends the browser back here with ?stripe=success.
+        stripeHandleReturn() verifies with the STORED session id (never
+        the URL — the Dec 5 E2E came back with no session_id at all)
+        and requires paymentIntentStatus "requires_capture" — the hold.
+     5. Only then is the order created in Firebase, in ONE create-write
+        (the only write rules v13 allows a customer), with status
+        "queued" plus stripeSessionId, stripePaymentIntentId,
+        paymentAuthorized. It never existed before this moment, so Nick
+        never sees an unpaid order. The Driver Portal promotes it to
+        "pending" when no order is active, and on accept captures the
+        hold (/capture) or on decline voids it (/void).
    Live mode: session ids may be cs_live_ (or cs_test_). Both are
    accepted by the worker and by this page.
    =================================================================== */
@@ -3130,17 +3153,35 @@ function showTestBanner(){
 }
 if(STRIPE_TEST_MODE){ showTestBanner(); }
 var stripeReturnHandled = false;
+var stripeVerifyInFlight = false;
 function stripeSessionIdOk(id){ return /^cs_(test|live)_[A-Za-z0-9]+$/.test(String(id || "")); }
-function stripeStartCheckout(){
-  if(!myOrder || myOrder.status !== "accepted" || myOrder.paymentConfirmed){ return; }
-  var cents = Math.round((Number(myOrder.total) || 0) * 100);
+// The card draft (pay-first): the order the customer is authorizing,
+// kept in localStorage until Stripe confirms the hold. It is NOT in
+// Firebase yet — nothing is saved until the authorization succeeds.
+var STRIPE_DRAFT_KEY = "snackdash-stripe-draft";
+var STRIPE_SESSION_KEY = "snackdash-stripe-session";
+function stripeDraftSave(orderId, order){
+  try{ localStorage.setItem(STRIPE_DRAFT_KEY, JSON.stringify({ orderId: orderId, order: order })); }catch(e){}
+}
+function stripeDraftLoad(){
+  try{ var d = JSON.parse(localStorage.getItem(STRIPE_DRAFT_KEY) || "null"); return (d && d.orderId && d.order) ? d : null; }catch(e){ return null; }
+}
+function stripeDraftClear(){
+  try{ localStorage.removeItem(STRIPE_DRAFT_KEY); }catch(e){}
+  try{ localStorage.removeItem(STRIPE_SESSION_KEY); }catch(e){}
+}
+function stripeStartAuthorization(orderId, order){
+  // Pay-first (nick, Dec 5 2026): authorize the card BEFORE the order
+  // exists. The worker creates the session with manual capture, so
+  // Stripe only HOLDS the money — nothing is taken until Nick accepts.
+  var cents = Math.round((Number(order.total) || 0) * 100);
   if(!(cents >= 50 && cents <= 100000)){
     showToast("Stripe payments aren't available for this total right now — please use Venmo.");
+    sendingOrder = false; update();
     return;
   }
-  var btn = byId("stripeBtn");
-  if(btn){ btn.style.opacity = ".6"; btn.style.pointerEvents = "none"; btn.textContent = "Starting secure checkout…"; }
-  var __body = { orderId: myOrderId, amountCents: cents };
+  stripeDraftSave(orderId, order);
+  var __body = { orderId: orderId, amountCents: cents };
   if(stripeUseTest()){
     // Test mode (by ?test=1 or by the driver-portal test-mode
     // flag): keep ?test=1 on the return trip so the verify call
@@ -3160,10 +3201,15 @@ function stripeStartCheckout(){
     return r.json();
   }).then(function(j){
     if(!j || typeof j.url !== "string" || !stripeSessionIdOk(j.sessionId)) throw new Error("bad session");
-    try{ sessionStorage.setItem("snackdash-stripe-session", j.sessionId); }catch(e){}
+    // Store the session id in localStorage BEFORE leaving for Stripe.
+    // The return URL cannot be trusted to carry it (Dec 5 E2E: the
+    // return came back with no session_id at all) — verify uses this
+    // stored id, never a URL parameter.
+    try{ localStorage.setItem(STRIPE_SESSION_KEY, j.sessionId); }catch(e){}
     window.location.href = j.url;
   }).catch(function(){
-    if(btn){ btn.style.opacity = "1"; btn.style.pointerEvents = "auto"; btn.textContent = "Pay with Stripe — " + money(Number(myOrder.total) || 0); }
+    stripeDraftClear();
+    sendingOrder = false; update();
     showToast("Stripe checkout isn't set up yet — please use Venmo.");
   });
 }
@@ -3172,87 +3218,111 @@ function stripeHandleReturn(){
   var q = null;
   try{ q = new URLSearchParams(window.location.search); }catch(e){ return; }
   var flag = q.get("stripe");
-  var sid = q.get("session_id");
   if(flag === "cancelled"){
     stripeReturnHandled = true;
     try{ history.replaceState(null, "", window.location.pathname + window.location.hash); }catch(e){}
-    showToast("Stripe payment cancelled — you can still pay with Venmo.");
+    stripeDraftClear();
+    showToast("Card payment cancelled — your order wasn't placed.");
     return;
   }
-  if(flag !== "success" || !sid) return;
-  if(!myOrder || myOrder.status !== "accepted" || myOrder.paymentConfirmed) return;
+  if(flag !== "success") return;
+  // Pay-first return: there is no order in Firebase yet — only the
+  // localStorage draft from before the redirect. Without a draft there
+  // is nothing to verify (e.g. a stray ?stripe=success link).
+  var draft = stripeDraftLoad();
+  if(!draft) return;
+  // The session id comes from localStorage, stored BEFORE the redirect
+  // — never from the URL. The Dec 5 E2E came back with no session_id
+  // in the URL at all, which orphaned a paid session.
+  var sid = null;
+  try{ sid = localStorage.getItem(STRIPE_SESSION_KEY); }catch(e){}
   if(!stripeSessionIdOk(sid)){
     stripeReturnHandled = true;
-    showToast("That Stripe payment link isn't a SnackDash test payment — please use Venmo.");
+    try{ history.replaceState(null, "", window.location.pathname + window.location.hash); }catch(e){}
+    stripeDraftClear();
+    showToast("We couldn't find your card payment — please tap Request Order to try again. Nothing was charged.");
     return;
   }
   stripeReturnHandled = true;
   try{ history.replaceState(null, "", window.location.pathname + window.location.hash); }catch(e){}
-  fetch(stripeWorkerUrl() + "/verify-checkout-session?session_id=" + encodeURIComponent(sid) + "&orderId=" + encodeURIComponent(myOrderId))
+  if(stripeVerifyInFlight) return;
+  stripeVerifyInFlight = true;
+  fetch(stripeWorkerUrl() + "/verify-checkout-session?session_id=" + encodeURIComponent(sid) + "&orderId=" + encodeURIComponent(draft.orderId))
   .then(function(r){
     if(!r.ok) throw new Error("HTTP " + r.status);
     return r.json();
   }).then(function(v){
-    if(!v || !v.paid){
-      showToast("We couldn't confirm that Stripe payment yet — Nick will confirm it in the Driver Portal, or pay with Venmo.");
+    // The hold, and only the hold: paid + PaymentIntent in
+    // requires_capture. Anything else (not paid, already captured,
+    // wrong amount) means no order is placed and nothing is charged.
+    if(!v || !v.paid || v.paymentIntentStatus !== "requires_capture" || !v.paymentIntentId){
+      stripeDraftClear(); stripeVerifyInFlight = false;
+      showToast("That card payment wasn't authorized — your order wasn't placed. Nothing was charged.");
       return;
     }
-    if(Math.round((Number(myOrder.total) || 0) * 100) !== v.amountCents){
-      showToast("That card payment doesn't match your order total — Nick will sort it out in the Driver Portal.");
+    if(Math.round((Number(draft.order.total) || 0) * 100) !== v.amountCents){
+      stripeDraftClear(); stripeVerifyInFlight = false;
+      showToast("That card payment doesn't match your order total — your order wasn't placed. Nothing was charged.");
       return;
     }
-    stripeConfirmPayment(v);
+    stripePlaceAuthorizedOrder(draft, v, false);
   }).catch(function(){
-    showToast("We couldn't confirm that Stripe payment yet — Nick will confirm it in the Driver Portal, or pay with Venmo.");
+    stripeVerifyInFlight = false;
+    // Keep the draft: tapping Request Order again retries the
+    // authorization without re-entering anything.
+    showToast("We couldn't confirm that card payment yet — tap Request Order to try again. Nothing was charged.");
   });
 }
-function stripeConfirmPayment(v){
-  // Cash App Pay has no card last4/brand — omit nulls from the PATCH so
-  // it still auto-confirms (the v12 rules only fire on fields written).
-  // Auto-confirm is identical in live and test mode (nick, Dec 5 2026):
-  // once Stripe says the payment went through, the portal verifies it
-  // and marks the order paid here too — no manual tap in the Driver
-  // Portal. The old test-name exception (which skipped auto-confirm
-  // for names matching /test/i) is removed; test orders confirm
-  // exactly like live ones.
-  // These fields, plus stripeLast4/stripeBrand/stripeExpMonth/
-  // stripeExpYear when Stripe returns them (Cash App Pay has none
-  // of them — omitting them keeps the PATCH valid).
-  // No card data of any kind. paymentMethod becomes "stripe" so the
-  // Driver Portal history reads "Paid via stripe".
-  var patch = {
-    paymentConfirmed: true,
-    paymentConfirmedAt: Date.now(),
-    paymentMethod: "stripe",
-    stripeSessionId: v.sessionId
-  };
-  if(v.last4) patch.stripeLast4 = v.last4;
-  if(v.brand) patch.stripeBrand = v.brand;
-  if(v.expMonth) patch.stripeExpMonth = v.expMonth;
-  if(v.expYear) patch.stripeExpYear = v.expYear;
-  fetchAuthed(orderUrl(myOrderId), {
-    method: "PATCH",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(patch)
-  }).then(function(r){
-    if(!r.ok) throw new Error("HTTP " + r.status);
-    return r.json();
-  }).then(function(){
-    myOrder.paymentConfirmed = true;
-    myOrder.paymentMethod = "stripe";
-    try{ sessionStorage.removeItem("snackdash-stripe-pending"); }catch(e){}
-    try{ sessionStorage.removeItem("snackdash-stripe-session"); }catch(e){}
-    renderMyStatus();
-    pollMyOrder();
-    showToast("Card payment confirmed — Nick is shopping your order.");
+function stripePlaceAuthorizedOrder(draft, v, authRetried){
+  // Authorization confirmed: the order goes into Firebase NOW, in ONE
+  // create-write, with status "queued" (the Driver Portal promotes it
+  // to pending when no order is active). It never existed before this
+  // moment, so Nick never sees an unpaid order. Rules v13 lets a
+  // customer create their own order — but never update one — which is
+  // why the order is created here, complete, instead of flipped later.
+  // Cash App Pay has no card last4/brand — omit nulls so the create
+  // stays valid. No card data of any kind.
+  var order = draft.order;
+  order.paymentMethod = "stripe";
+  order.status = "queued";
+  order.stripeSessionId = v.sessionId;
+  order.stripePaymentIntentId = v.paymentIntentId;
+  order.paymentAuthorized = true;
+  order.paymentAuthorizedAt = Date.now();
+  if(v.last4) order.stripeLast4 = v.last4;
+  if(v.brand) order.stripeBrand = v.brand;
+  if(v.expMonth) order.stripeExpMonth = v.expMonth;
+  if(v.expYear) order.stripeExpYear = v.expYear;
+  // The order's uid must be this browser's anonymous uid (rules v13):
+  // a create whose uid doesn't match the signed-in uid is denied, and
+  // a denied create would leave the hold with no order behind it.
+  if(!authUser){
+    if(authRetried){
+      stripeVerifyInFlight = false; sendingOrder = false;
+      showToast("Couldn't start a secure session — please reload the page and try again. Nothing was charged.");
+      return;
+    }
+    initAuth().then(function(){ stripePlaceAuthorizedOrder(draft, v, true); });
+    return;
+  }
+  order.uid = authUser.uid;
+  myOrderId = draft.orderId;
+  myOrder = order;
+  try{ localStorage.setItem("snackdash-my-order", draft.orderId); }catch(err){}
+  orderPut(draft.orderId, order).then(function(){
+    stripeDraftClear(); stripeVerifyInFlight = false;
+    sendingOrder = false;
+    renderMyStatus(); startStatusPolling();
+    showToast("Card authorized — you're in line. Nick will see your order next.");
   }).catch(function(){
-    // The card payment itself went through on Stripe's side; only the
-    // auto-confirm write was refused (rules v12 not published yet, or
-    // offline). Nick confirms it in the Driver Portal exactly like a
-    // Venmo / Stripe payment — nothing is lost.
-    try{ sessionStorage.setItem("snackdash-stripe-pending", myOrderId); }catch(e){}
-    renderMyStatus();
-    showToast("Card payment received — Nick will confirm it in the Driver Portal.");
+    stripeVerifyInFlight = false; sendingOrder = false;
+    // The hold sits on the card but no order exists: it releases on
+    // its own (Stripe authorizations expire uncaptured) and nothing
+    // was charged. Keep the draft so a retry reuses the same order.
+    myOrderId = null; myOrder = null;
+    try{ localStorage.removeItem("snackdash-my-order"); }catch(e){}
+    update();
+    showToast("Payment authorized, but your order couldn't be saved — the hold will release on its own. Please try again.");
   });
 }
 
@@ -3283,17 +3353,14 @@ function renderMyStatus(){
   var payRow = byId("statusPayRow");
   var paidRow = byId("statusPaidRow");
   var paid = !!(myOrder && myOrder.paymentConfirmed);
-  if(myOrder && myOrder.status === "accepted" && !paid){
+  // Pay Now is Venmo-only now (pay-first, Dec 5 2026): a card order was
+  // already authorized when it was placed, so there is no card button
+  // here anymore — on accept the driver captures the hold instead.
+  if(myOrder && myOrder.status === "accepted" && !paid && myOrder.paymentMethod !== "stripe"){
     payRow.style.display = "block";
     var pb = byId("venmoBtn");
     pb.setAttribute("href", "https://venmo.com/chuchee93?txn=pay&amount=" + (Number(myOrder.total)||0).toFixed(2) + "&note=" + encodeURIComponent("SnackDash Order " + myOrderId));
     pb.textContent = "Check out with Venmo — " + money(Number(myOrder.total)||0);
-    var sb = byId("stripeBtn");
-    if(sb){
-      sb.style.opacity = "1"; sb.style.pointerEvents = "auto";
-      sb.textContent = "Pay with Stripe — " + money(Number(myOrder.total) || 0);
-      sb.onclick = stripeStartCheckout;
-    }
   } else {
     payRow.style.display = "none";
   }
@@ -3309,21 +3376,13 @@ function renderMyStatus(){
   // Live chat engages ONLY once the order is accepted — never before.
   chatShow(chatActive());
   if(chatActive()) startChatPolling(); else stopChatPolling();
-  // Stripe card-payment return: runs once per load, only when the order
-  // is already accepted (stripeHandleReturn no-ops otherwise).
+  // Stripe card-payment return: runs once per load. With a draft in
+  // localStorage it verifies the hold and places the order; otherwise
+  // it no-ops (stripeHandleReturn returns early with no draft).
   stripeHandleReturn();
-  // "Card payment received" note — shown only while Nick still has to
-  // confirm it (rules v12 not published yet, or offline).
-  var stripeNoteEl = byId("stripeNote");
-  if(stripeNoteEl){
-    var stripePend = null; try{ stripePend = sessionStorage.getItem("snackdash-stripe-pending"); }catch(e){}
-    if(myOrder && myOrder.status === "accepted" && !paid && stripePend === myOrderId){
-      stripeNoteEl.style.display = "block";
-      stripeNoteEl.textContent = "Card payment received — Nick will confirm it in the Driver Portal, then he'll shop your order.";
-    } else stripeNoteEl.style.display = "none";
-  }
   // Keep the Request Order button in step with the order: it grays out
-  // while pending and disappears once accepted (Pay Now takes over).
+  // while queued/pending and disappears once accepted (Venmo Pay Now
+  // takes over; card orders are already authorized).
   update();
 }
 /* ================= Live chat with Nick =================
@@ -4524,11 +4583,10 @@ byId("reqBtn").addEventListener("click", async function(e){
   e.preventDefault();
   if(sendingOrder) return;
   // A live order is already in — the grayed-out button is not a way to order twice.
-  if(myOrderId && myOrder && (myOrder.status === "pending" || myOrder.status === "accepted")) return;
+  if(myOrderId && myOrder && (myOrder.status === "pending" || myOrder.status === "queued" || myOrder.status === "accepted")) return;
   // Test mode (driver-portal toggle): blocked unless the name
   // contains the secret code "test=1".
   if(flagTestMode && !nameHasTestCode()){ showToast("Nick is offline right now — not available to take orders. Please try again later."); return; }
-  if(driverStatus === "on_delivery"){ showToast("Nick is on a delivery right now — not available to take requests right now. Please try again later."); return; }
   if(driverStatus === "offline"){ showToast("Nick is offline right now — not available to take orders. Please try again later."); return; }
   if(isBlocked){ showToast("We're sorry — delivery isn't available for this address right now."); return; }
   var c = calc();
@@ -4586,32 +4644,47 @@ byId("reqBtn").addEventListener("click", async function(e){
     tip: Math.round(c.tip*100)/100,
     total: Math.round(c.total*100)/100,
     paymentMethod: paymentMethod,
-    status: "pending",
+    // QUEUE (nick, Dec 5 2026): every order starts "queued" — the
+    // Driver Portal promotes the oldest queued order to "pending"
+    // when no order is active, so Nick only ever sees one at a time.
+    status: "queued",
     createdAt: new Date().toISOString(),
     uid: (authUser ? authUser.uid : null)
   };
-  myOrderId = orderId;
-  myOrder = order;
-  try{ localStorage.setItem("snackdash-my-order", orderId); }catch(err){}
   try{ sessionStorage.removeItem(DECLINED_FLAG); }catch(e){}
   try{ sessionStorage.removeItem(DECLINED_REASON_FLAG); }catch(e){}
   declinedReason = null;
   declinedWiped = false;
+  declinedWasStripe = false;
+  if(paymentMethod === "stripe"){
+    // PAY FIRST: authorize the card now. The order is NOT saved yet —
+    // stripeStartAuthorization redirects to Stripe, and the order is
+    // created in Firebase only after the hold is verified on return
+    // (stripeHandleReturn -> stripePlaceAuthorizedOrder).
+    sendingOrder = true;
+    byId("reqBtn").disabled = true;
+    byId("reqBtn").style.opacity = ".6";
+    byId("reqBtn").textContent = "Starting secure checkout…";
+    update();
+    stripeStartAuthorization(orderId, order);
+    return;
+  }
+  // Venmo: no authorization exists to hold — the order goes straight
+  // into the queue now, and Nick's accept unlocks the Venmo button.
+  // Ordering stays open while Nick is on a delivery (the order queues);
+  // only offline blocks it, checked above.
+  myOrderId = orderId;
+  myOrder = order;
+  try{ localStorage.setItem("snackdash-my-order", orderId); }catch(err){}
   sendingOrder = true;
   byId("reqBtn").disabled = true;
   byId("reqBtn").style.opacity = ".6";
   byId("reqBtn").textContent = "Order sent";
   renderMyStatus();
   startStatusPolling();
-  showToast("Order " + orderId + " sent — waiting for Nick to confirm");
-  statusGet().then(function(s){
-    if(s !== "available"){
-      setDriverStatus(s);
-      return;
-    }
-    return orderPut(orderId, order);
-  }).catch(function(){ showToast("Your order was sent, but we couldn't confirm it was saved — please reload the page to check your order status."); }).then(function(){
-    // The save has settled: the button's grayed-out pending state takes
+  showToast("Order " + orderId + " sent — you're in line, waiting for Nick");
+  orderPut(orderId, order).catch(function(){ showToast("Your order was sent, but we couldn't confirm it was saved — please reload the page to check your order status."); }).then(function(){
+    // The save has settled: the button's grayed-out queued state takes
     // over from "Sending your order…" (see update()).
     sendingOrder = false;
     update();
@@ -4683,7 +4756,7 @@ fetchMenuOverrides(); // Driver Portal menu edits (price / aisle / stock) overri
 fetchAddedItems(); // Scan-to-add items from the Driver Portal
 fetchFastFoodOverrides(); // Driver Portal fast food edits (price / photo / breakfast / etc.) override the built-in fast food items
 update();
-initAuth().then(function(){ restoreMyOrder(); }); // wait for auth state: a restored anonymous session must exist before we try reading the saved order
+initAuth().then(function(){ restoreMyOrder(); stripeHandleReturn(); }); // wait for auth state: a restored anonymous session must exist before we try reading the saved order; the Stripe return (if any) also needs auth before it can place the authorized order
 checkAvailability();
 checkTestModeFlag();
 setInterval(checkAvailability, 5000);
