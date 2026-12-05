@@ -2321,6 +2321,10 @@ function calc(){
 }
 
 function update(){
+  // Test mode by customer name (nick, Dec 5 2026): typing "test",
+  // "test mode" or "test order" as the name shows the TEST MODE
+  // banner right away, so the customer sees it before paying.
+  try{ if(stripeUseTest()) showTestBanner(); }catch(e){}
   renderMenu();
   renderFastFoodHome();
   var c = calc();
@@ -3045,19 +3049,41 @@ function showDeclinedWiped(reason){
    all — the worker holds the (test) secret key server-side. */
 var STRIPE_TEST_MODE = false;
 try{ STRIPE_TEST_MODE = new URLSearchParams(window.location.search).get("test") === "1"; }catch(e){}
-var STRIPE_PAYMENTS_URL = STRIPE_TEST_MODE
-  ? "https://snackdash-testpayment.92jbfp5pff.workers.dev"
-  : "https://snackdash-payments.92jbfp5pff.workers.dev";
-if(STRIPE_TEST_MODE){
+/* Test mode can also be triggered by the customer name (nick, Dec 5
+   2026): a name that is exactly "test", "test mode" or "test order"
+   (trimmed, case-insensitive) puts the order in test mode, so a test
+   order can be placed from the plain portal URL with no ?test=1.
+   The name is known at checkout, so the mode is decided when the
+   checkout session is created and when the payment is verified —
+   not only at page load. WARNING: any customer who types "test" as
+   their name gets test mode and could pay with a Stripe test card,
+   so no real money would arrive. That is what nick asked for. */
+function custNameIsTest(){
+  var n = "";
+  if(myOrder && myOrder.custName) n = myOrder.custName;
+  else { var el = byId("custName"); if(el) n = el.value; }
+  return /^(test|test mode|test order)$/i.test(String(n || "").trim());
+}
+function stripeUseTest(){ return STRIPE_TEST_MODE || custNameIsTest(); }
+function stripeWorkerUrl(){
+  return stripeUseTest()
+    ? "https://snackdash-testpayment.92jbfp5pff.workers.dev"
+    : "https://snackdash-payments.92jbfp5pff.workers.dev";
+}
+function showTestBanner(){
   // Unmistakable banner, stuck to the top of every view, so a test
-  // page can never be confused with the live portal.
+  // page can never be confused with the live portal. Idempotent —
+  // only one banner is ever created.
   try{
+    if(document.getElementById("stripeTestBanner")) return;
     var __tb = document.createElement("div");
+    __tb.id = "stripeTestBanner";
     __tb.textContent = "TEST MODE — no real money moves. Development test only.";
     __tb.style.cssText = "position:sticky;top:0;z-index:9999;background:#ffd400;color:#111;font-weight:800;text-align:center;padding:10px 12px;font-size:15px;border-bottom:3px solid #111;";
     document.body.insertBefore(__tb, document.body.firstChild);
   }catch(e){}
 }
+if(STRIPE_TEST_MODE){ showTestBanner(); }
 var stripeReturnHandled = false;
 function stripeSessionIdOk(id){ return /^cs_(test|live)_[A-Za-z0-9]+$/.test(String(id || "")); }
 function stripeStartCheckout(){
@@ -3070,14 +3096,17 @@ function stripeStartCheckout(){
   var btn = byId("stripeBtn");
   if(btn){ btn.style.opacity = ".6"; btn.style.pointerEvents = "none"; btn.textContent = "Starting secure checkout…"; }
   var __body = { orderId: myOrderId, amountCents: cents };
-  if(STRIPE_TEST_MODE){
-    // Keep ?test=1 on the return trip so the verify call after
-    // Stripe redirects back also goes to the test worker (the
-    // worker's default success URL would drop the parameter).
+  if(stripeUseTest()){
+    // Test mode (by ?test=1 or by customer name): keep ?test=1 on
+    // the return trip so the verify call after Stripe redirects
+    // back also goes to the test worker (the worker's default
+    // success URL would drop the parameter). Show the banner too,
+    // in case the name only just triggered test mode.
+    showTestBanner();
     __body.successUrl = "https://chuchee93.github.io/snackdash-customer-portal/?test=1&stripe=success&session_id={CHECKOUT_SESSION_ID}";
     __body.cancelUrl = "https://chuchee93.github.io/snackdash-customer-portal/?test=1&stripe=cancelled";
   }
-  fetch(STRIPE_PAYMENTS_URL + "/create-checkout-session", {
+  fetch(stripeWorkerUrl() + "/create-checkout-session", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(__body)
@@ -3114,7 +3143,7 @@ function stripeHandleReturn(){
   }
   stripeReturnHandled = true;
   try{ history.replaceState(null, "", window.location.pathname + window.location.hash); }catch(e){}
-  fetch(STRIPE_PAYMENTS_URL + "/verify-checkout-session?session_id=" + encodeURIComponent(sid) + "&orderId=" + encodeURIComponent(myOrderId))
+  fetch(stripeWorkerUrl() + "/verify-checkout-session?session_id=" + encodeURIComponent(sid) + "&orderId=" + encodeURIComponent(myOrderId))
   .then(function(r){
     if(!r.ok) throw new Error("HTTP " + r.status);
     return r.json();
@@ -3135,18 +3164,12 @@ function stripeHandleReturn(){
 function stripeConfirmPayment(v){
   // Cash App Pay has no card last4/brand — omit nulls from the PATCH so
   // it still auto-confirms (the v12 rules only fire on fields written).
-  // Test orders NEVER auto-confirm (nick, Dec 4 2026): a name matching
-  // /\btest\b/i — the same matcher as the test-order history rule —
-  // pays on Stripe but stays unpaid here, so Nick taps Confirm Payment
-  // by hand in the Driver Portal and the manual flow gets tested. Takes
-  // the same pending-flag path as a denied PATCH: the "Card payment
-  // received" note shows and Pay Now stays until he confirms it.
-  if(/\btest\b/i.test(String((myOrder && myOrder.custName) || ""))){
-    try{ sessionStorage.setItem("snackdash-stripe-pending", myOrderId); }catch(e){}
-    renderMyStatus();
-    showToast("Card payment received — Nick will confirm it in the Driver Portal.");
-    return;
-  }
+  // Auto-confirm is identical in live and test mode (nick, Dec 5 2026):
+  // once Stripe says the payment went through, the portal verifies it
+  // and marks the order paid here too — no manual tap in the Driver
+  // Portal. The old test-name exception (which skipped auto-confirm
+  // for names matching /test/i) is removed; test orders confirm
+  // exactly like live ones.
   // These fields, plus stripeLast4/stripeBrand/stripeExpMonth/
   // stripeExpYear when Stripe returns them (Cash App Pay has none
   // of them — omitting them keeps the PATCH valid).
