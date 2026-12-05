@@ -2329,7 +2329,13 @@ function update(){
   byId("mobileTotal").textContent = money(c.total);
   byId("tSub").textContent = money(c.sub);
   var tFeeEl = byId("tFee"), tFeeMilesEl = byId("tFeeMiles"), feeNoteEl = byId("feeNote");
-  if(feeState.status === "ready"){
+  if(declinedWiped){
+    // Declined: the order is wiped, so the checkout summary reads $0.00
+    // for the fee (not "—") and no fee note — nothing is owed.
+    tFeeEl.textContent = "$0.00";
+    if(tFeeMilesEl) tFeeMilesEl.textContent = "";
+    if(feeNoteEl) feeNoteEl.style.display = "none";
+  } else if(feeState.status === "ready"){
     tFeeEl.textContent = money(c.fee);
     if(tFeeMilesEl) tFeeMilesEl.textContent = "(" + feeState.miles.toFixed(1) + " mi)";
     if(feeNoteEl) feeNoteEl.style.display = "none";
@@ -2987,6 +2993,11 @@ function showDeclinedWiped(reason){
   try{ if(declinedReason) sessionStorage.setItem(DECLINED_REASON_FLAG, declinedReason); else sessionStorage.removeItem(DECLINED_REASON_FLAG); }catch(e){}
   myOrderId = null;
   myOrder = {status:"declined", fee:0, total:0, items:[], subtotal:0, tip:0};
+  // The checkout "Order summary" is priced from the cart + feeState, not
+  // from the order — so a decline has to empty the cart and reset the fee
+  // too, or that summary keeps showing the service fee and a total to pay.
+  cart = {};
+  feeState = {status:"idle", miles:null, fee:null, forAddr:""};
   renderDeclinedNotice();
   showDeclinedPopup(declinedReason);
   // The Request Order button switches to red "Declined" (see update()).
@@ -4528,7 +4539,33 @@ byId("newOrderBtn").addEventListener("click", function(){
   showPage("walmart");
 });
 
-byId("clearBtn").addEventListener("click", function(){ cart={}; update(); showToast("Order cleared"); });
+byId("clearBtn").addEventListener("click", function(){
+  if(declinedWiped){
+    // Declined order: Clear wipes the declined status AND the order
+    // summary, and returns the page to a fresh state — the only thing
+    // left to do is start a new order. (Same reset as Start a New Order.)
+    sendingOrder = false;
+    stopStatusPolling(); stopChatPolling(); teardownLiveTracking();
+    chatMsgs = []; chatLastKey = ""; chatTypingDriverAt = 0;
+    chatStick = true; chatPainted = false; chatDistBottom = 0;
+    chatShow(false);
+    myOrderId = null;
+    myOrder = null;
+    proofShownFor = null;
+    try{ localStorage.removeItem("snackdash-my-order"); }catch(e){}
+    try{ sessionStorage.removeItem(DECLINED_FLAG); }catch(e){}
+    try{ sessionStorage.removeItem(DECLINED_REASON_FLAG); }catch(e){}
+    declinedReason = null;
+    declinedWiped = false;
+    var sp = byId("statusPanel"); if(sp) sp.style.display = "none";
+    cart = {};
+    feeState = {status:"idle", miles:null, fee:null, forAddr:""};
+    update();
+    showToast("Order cleared — start a new order when you're ready");
+    return;
+  }
+  cart={}; update(); showToast("Order cleared");
+});
 byId("copyBtn").addEventListener("click", function(){
   var txt = buildSummary();
   if(!txt){ showToast("Add at least one item first"); return; }
