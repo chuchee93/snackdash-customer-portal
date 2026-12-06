@@ -22200,6 +22200,10 @@ function showPage(page, skipHash){
   if(PAGES.indexOf(page) < 0) page = "shopping";
   currentPage = page;
   renderMenu(); // lazy render: build the newly visible page's grid
+  /* Central menu API: Food Lion loads on first view (it is ~5.5 MB). The
+     baked-in Food Lion items render first; the live copy replaces them
+     when it arrives. */
+  if(page === "foodlion" && typeof menuApiFetchStore === "function") menuApiFetchStore("foodlion");
   document.querySelectorAll(".pg").forEach(function(el){
     el.classList.toggle("pg-hidden", !el.classList.contains("pg-"+page));
   });
@@ -22411,6 +22415,10 @@ function searchSubmit(catKey){
   var q = el.value;
   if(lastSearchQ[catKey] === q) return;
   lastSearchQ[catKey] = q;
+  /* A search spans every store, so make sure the live menu is loaded for
+     all of them; the render below uses the baked-in menu right away and
+     the live copy re-renders when it arrives. */
+  if(typeof menuApiEnsureAll === "function") menuApiEnsureAll();
   renderMenu();
 }
 CATS.forEach(function(cat){
@@ -24923,9 +24931,90 @@ CATS.forEach(function(cat){
   var n = getPageList(cat.key).length;
   var el = byId("count-"+cat.key); if(el) el.textContent = n + " items";
 });
+/* ================= Central menu API (Cloudflare R2 + Worker, Dec 6 2026) ================
+   The menu catalog now lives in Cloudflare R2 (bucket "snackdash-menu") and is
+   served by the snackdash-menu-api worker. This loader fetches it per store
+   and replaces the baked-in PRODUCTS for that store, so price / stock changes
+   (driver edits, daily check) show up without a redeploy.
+   If the worker is unreachable (or not set up yet), the fetch fails silently
+   and the page keeps using the baked-in menu — the app never goes dead
+   because the backend is down. The baked-in PRODUCTS stay in the page as
+   the fallback. Firebase overrides (/snackdash-menu,
+   /snackdash-fastfood-overrides) are still applied client-side over whatever
+   menu is loaded, exactly as before, and they always win.
+   Food Lion is fetched lazily (first Food Lion page view, or first search,
+   or the 5-minute poll once it has been loaded) because it is ~5.5 MB; the
+   small stores load on page load. The worker sends Cache-Control max-age=300
+   + an ETag, so repeat fetches are a cheap revalidation, not a re-download. */
+var MENU_API_URL = "https://snackdash-menu-api.92jbfp5pff.workers.dev";
+var MENU_API_STORES = ["walmart", "foodlion", "fastfood", "gas"];
+var menuApiVersions = {}; /* store -> version last loaded from the API */
+var menuApiInFlight = {}; /* store -> in-flight fetch promise */
+var menuApiBuiltinIds = null; /* snapshot of baked-in ids (scan-added items are not in it) */
+function menuApiStoreOf(p){
+  if(!p) return "walmart";
+  if(p.cat === "foodlion") return "foodlion";
+  if(FF_CHAINS.indexOf(p.cat) >= 0) return "fastfood";
+  if(p.cat === "gas") return "gas";
+  return "walmart";
+}
+function menuApiReplaceStore(store, items){
+  if(!menuApiBuiltinIds){
+    menuApiBuiltinIds = {};
+    PRODUCTS.forEach(function(p){ menuApiBuiltinIds[p.id] = true; });
+  }
+  /* Remove only built-in items for this store; scan-added items (not in the
+     baked-in snapshot) are kept. */
+  for(var i = PRODUCTS.length - 1; i >= 0; i--){
+    var p = PRODUCTS[i];
+    if(menuApiBuiltinIds[p.id] && menuApiStoreOf(p) === store) PRODUCTS.splice(i, 1);
+  }
+  items.forEach(function(it){
+    if(!it || typeof it.id !== "string") return;
+    PRODUCTS.push(it);
+    menuApiBuiltinIds[it.id] = true;
+    MENU_BASE[it.id] = {price: it.price, aisle: (typeof it.aisle === "number" ? it.aisle : null), oos: !!it.oos};
+  });
+  /* The API data is the new base; re-apply the Firebase overrides over it
+     so a manual edit still wins, then re-render. */
+  menuDataRev++;
+  fetchMenuOverrides();
+  fetchFastFoodOverrides();
+  update();
+}
+function menuApiFetchStore(store){
+  if(menuApiInFlight[store]) return menuApiInFlight[store];
+  var p = fetch(MENU_API_URL + "/menu?store=" + encodeURIComponent(store), {headers:{"Accept":"application/json"}})
+    .then(function(r){ if(!r.ok) throw new Error("menu api " + r.status); return r.json(); })
+    .then(function(j){
+      if(!j || !Array.isArray(j.items)) throw new Error("menu api bad data");
+      if(menuApiVersions[store] === j.version) return false; /* same version — nothing changed */
+      menuApiVersions[store] = j.version || "";
+      menuApiReplaceStore(store, j.items);
+      return true;
+    })
+    .catch(function(){ return false; }) /* worker unreachable / not set up — keep the baked-in menu */
+    .then(function(res){ delete menuApiInFlight[store]; return res; });
+  menuApiInFlight[store] = p;
+  return p;
+}
+function menuApiEnsureAll(){
+  return Promise.all(MENU_API_STORES.map(function(s){ return menuApiFetchStore(s); }));
+}
+function menuApiPoll(){
+  /* Only re-check stores already loaded from the API (so Food Lion is not
+     pulled in until the customer actually views it or searches). */
+  Object.keys(menuApiVersions).forEach(function(s){ menuApiFetchStore(s); });
+}
 fetchMenuOverrides(); // Driver Portal menu edits (price / aisle / stock) override the built-in menu
 fetchAddedItems(); // Scan-to-add items from the Driver Portal
 fetchFastFoodOverrides(); // Driver Portal fast food edits (price / photo / breakfast / etc.) override the built-in fast food items
+/* Central menu API: load the small stores now (Food Lion loads lazily, on
+   first Food Lion view or first search, because it is ~5.5 MB). If the
+   worker is not up yet the fetches fail silently and the baked-in menu
+   stays in use. */
+menuApiFetchStore("walmart"); menuApiFetchStore("fastfood"); menuApiFetchStore("gas");
+setInterval(menuApiPoll, 300000); // re-check loaded stores every 5 minutes; the worker's cache headers make this a cheap revalidation
 /* First render waits for the menu disk copy (menuDataPrepCust, 600ms cap):
    on a repeat visit the in-memory lists are rebuilt from IndexedDB instead
    of re-filtering ~20,000 products; the sync fallback keeps the page working
