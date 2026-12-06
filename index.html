@@ -337,6 +337,34 @@ body .pg.pg-hidden{display:none !important}
 .paynow-box{border:2px solid var(--green);background:var(--green-bg);border-radius:14px;padding:16px;margin-top:14px}
 .paynow-box h4{margin:0 0 6px;font-family:"Archivo";font-size:19px}
 @media(max-width:860px){.cat-cards{grid-template-columns:1fr}.logo-img{height:56px}.brand-sub{display:none}}
+/* Phone safe areas (iPhone notch / Dynamic Island / home indicator).
+   The page uses viewport-fit=cover + a translucent status bar, so the top
+   of the layout viewport sits UNDER the status bar. Without this the sticky
+   header's logo starts 10px from the top and is clipped by the status bar.
+   These rules sit LAST in the stylesheet on purpose: the base .topbar-in /
+   .logo-img / .main-nav rules above would otherwise override them.
+   Scoped to phone viewports only — desktop never matches these queries. */
+@media (max-width:860px),(orientation:landscape) and (max-height:500px){
+  .topbar-in{padding-top:calc(10px + env(safe-area-inset-top,0px))}
+  .toolbar{top:calc(60px + env(safe-area-inset-top,0px))}
+  .mobile-bar{bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+  .top-btn{bottom:calc(88px + env(safe-area-inset-bottom,0px))}
+  .toast{bottom:calc(92px + env(safe-area-inset-bottom,0px))}
+  body{padding-bottom:calc(24px + env(safe-area-inset-bottom,0px))}
+}
+/* Phone landscape (short viewport): compact header so it doesn't eat the
+   screen, cart pill visible like portrait phones, side insets respected. */
+@media (orientation:landscape) and (max-height:500px){
+  .logo-img{height:44px}
+  .topbar-in{padding-top:calc(6px + env(safe-area-inset-top,0px));padding-bottom:2px}
+  .main-nav{padding-top:2px;padding-bottom:6px}
+  .main-nav button{padding:7px 14px;min-height:40px}
+  .mobile-bar{display:flex;left:calc(12px + env(safe-area-inset-left,0px));right:calc(12px + env(safe-area-inset-right,0px))}
+  .cart-icon-btn{display:none}
+  .hero{padding:16px 0 20px}
+  .hero h1{font-size:clamp(28px,5vw,40px)}
+  .wrap{padding-left:calc(18px + env(safe-area-inset-left,0px));padding-right:calc(18px + env(safe-area-inset-right,0px))}
+}
 </style>
 </head>
 <body>
@@ -755,7 +783,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 6, 2026 · Version cust-2026-12-06-06</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 6, 2026 · Version cust-2026-12-06-07</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -21092,7 +21120,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-06-06";
+var MENU_VERSION = "cust-2026-12-06-07";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -22996,7 +23024,7 @@ function showTestBanner(){
     var __tb = document.createElement("div");
     __tb.id = "stripeTestBanner";
     __tb.textContent = "TEST MODE — no real money moves. Development test only.";
-    __tb.style.cssText = "position:sticky;top:0;z-index:9999;background:#01193D;color:#fff;font-weight:800;text-align:center;padding:10px 12px;font-size:15px;border-bottom:3px solid #DE0202;";
+    __tb.style.cssText = "position:sticky;top:0;z-index:9999;background:#01193D;color:#fff;font-weight:800;text-align:center;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;font-size:15px;border-bottom:3px solid #DE0202;";
     document.body.insertBefore(__tb, document.body.firstChild);
   }catch(e){}
 }
