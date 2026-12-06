@@ -323,7 +323,7 @@ body .pg.pg-hidden{display:none !important}
 .main-nav button{border:2px solid transparent;background:transparent;color:var(--ink);border-radius:999px;padding:9px 16px;font-weight:900;cursor:pointer;min-height:44px;font-size:15px}
 .main-nav button:hover{border-color:var(--line)}
 .main-nav button.active{background:var(--brand);color:#fff;border-color:var(--brand)}
-.back-btn{background:var(--card);color:var(--brand-deep);border:2px solid var(--brand);border-radius:999px;padding:10px 16px;font-weight:900;cursor:pointer;min-height:44px;margin-bottom:14px}
+.back-btn{background:var(--brand);color:#fff;border:2px solid var(--brand);border-radius:999px;padding:10px 16px;font-weight:900;cursor:pointer;min-height:44px;margin-bottom:14px}
 .cat-cards{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
 .cat-card{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--shadow);cursor:pointer;padding:0;text-align:left;display:flex;flex-direction:column}
 .cat-card img{width:100%;aspect-ratio:16/9;object-fit:cover}
@@ -343,31 +343,37 @@ body .pg.pg-hidden{display:none !important}
 
 <header class="topbar">
   <div class="wrap topbar-in">
-    <button class="brand-btn" data-nav="shopping" aria-label="Carolina Dasher — back to Shopping"><img class="logo-img" src="assets/logo.png" alt="Carolina Dasher logo"><span class="brand-sub">Customer Portal</span></button>
+    <button class="brand-btn" data-nav="landing" aria-label="Carolina Dasher — back to home"><img class="logo-img" src="assets/logo.png" alt="Carolina Dasher logo"><span class="brand-sub">Customer Portal</span></button>
     <button class="cart-icon-btn" data-nav="cart" aria-label="Open your cart and checkout">🛒 Cart <span class="cart-count" id="cartCountTop">0</span></button>
   </div>
   <nav class="wrap main-nav" aria-label="Main navigation">
     <button data-nav="shopping">Shopping</button>
     <button data-nav="fastfood">Fast Food</button>
     <button data-nav="gasstation">Gas Station</button>
-    <button data-nav="how">How It Works</button>
   </nav>
 </header>
 
 <div class="busy-banner" id="busyBanner" style="display:none" role="alert"><div class="wrap" id="busyBannerText">Nick is on a delivery right now — not available to take requests right now. Please try again later.</div></div>
 
-<div class="hero pg pg-shopping">
-  <div class="wrap hero-grid">
-    <div>
-      <h1>Snacks, fast food<br>&amp; more — <em>delivered for you.</em></h1>
-      <p class="lead"><strong>Carolina Dasher</strong> is Nick's independent delivery service in Clinton — not affiliated with Walmart, and not Walmart Spark. Browse snacks, candy and drinks from <strong>Walmart Supercenter #2580</strong>, fast food from local restaurants, and packaged goods from the Han-Dee Hugo's gas station. You pay only after Nick accepts your order — he picks it up and brings it straight to your door.</p>
-      <div style="background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:12px 14px;margin-top:16px;font-weight:700">
-        📍 <strong>Walmart Supercenter #2580</strong> · 1415 Sunset Ave, Clinton, NC 28328<br>
-        🕕 Open daily 6 AM – 11 PM · Groceries from Food Lion, 347 North Blvd · Fast food from McDonald's, Wendy's, Taco Bell &amp; Waffle House · Gas station goods from Han-Dee Hugo's, 926 Sunset Ave<br>
-        🚗 Delivery within 30 miles of the pickup store · Carolina Dasher is independent — not Walmart Spark
-      </div>
+<div class="hero pg pg-landing">
+  <div class="wrap">
+    <h1>Snacks, fast food<br>&amp; more — <em>delivered for you.</em></h1>
+    <p class="lead"><strong>Carolina Dasher</strong> is Nick's independent delivery service in Clinton — not affiliated with Walmart, and not Walmart Spark. Browse snacks, candy and drinks from <strong>Walmart Supercenter #2580</strong>, fast food from local restaurants, and packaged goods from the Han-Dee Hugo's gas station. You pay only after Nick accepts your order — he picks it up and brings it straight to your door.</p>
+    <div style="background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:12px 14px;margin-top:16px;font-weight:700">
+      <strong>Where you can order from</strong><br>
+      📍 <strong>Walmart Supercenter #2580</strong> · 1415 Sunset Ave, Clinton · Open daily 6 AM – 11 PM<br>
+      📍 <strong>Food Lion</strong> · 347 North Blvd, Clinton · Open daily 7 AM – 11 PM<br>
+      📍 <strong>McDonald's</strong> · 418 Southeast Blvd, Clinton<br>
+      📍 <strong>Wendy's</strong> · 106 Southeast Blvd, Clinton<br>
+      📍 <strong>Taco Bell</strong> · 1410 Sunset Ave, Clinton<br>
+      📍 <strong>Waffle House</strong> · 1308 Sunset Ave, Clinton · Open 24 hours<br>
+      📍 <strong>Han-Dee Hugo's</strong> · 926 Sunset Ave, Clinton · Open 24 hours · Doors locked 2 AM – 4 AM nightly
     </div>
-    <div class="hero-img"><img src="assets/hero.webp" alt="Illustration of snack bags, soda cans, candies and cookies laid out on a blue checkered tablecloth"></div>
+    <div style="background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:12px 14px;margin-top:12px;font-weight:700">
+      <strong>Delivery</strong><br>
+      🚗 Up to 30 miles from the pickup store — the range is worked out from the distance between the store and your door.<br>
+      💵 Delivery fee starts at $3 and goes up with the miles past 3 — worked out from your distance, up to 30 miles.
+    </div>
   </div>
 </div>
 
@@ -375,10 +381,10 @@ body .pg.pg-hidden{display:none !important}
 
   
   <section id="page-shopping" class="pg pg-shopping" style="padding-top:22px">
-    <div class="sec-head"><div><h2>Shopping</h2><p>Pick a store — each one has its own shelves with prices and quantity selectors. Nick picks your order up at that store and brings it to you.</p></div></div>
+    <div class="sec-head"><div><h2>Shopping</h2></div></div>
     <div class="cat-cards">
-      <button class="cat-card" data-nav="walmart"><div class="cat-card-body"><strong>Walmart</strong><span>1415 Sunset Ave, Clinton</span></div><div class="cat-card-body" style="padding-top:0"><span>Snacks, candy, drinks &amp; groceries · Open 6 AM – 11 PM</span><span class="cat-card-go">See the categories →</span></div></button>
-      <button class="cat-card" data-nav="foodlion"><div class="cat-card-body"><strong>Food Lion</strong><span id="count-foodlion"></span></div><div class="cat-card-body" style="padding-top:0"><span>347 North Blvd, Clinton · Open 7 AM – 11 PM</span><span class="cat-card-go">See the groceries →</span></div></button>
+      <button class="cat-card" data-nav="walmart"><div class="cat-card-body"><strong>Walmart</strong><span id="count-walmart"></span></div><div class="cat-card-body" style="padding-top:0"><span>1415 Sunset Ave, Clinton</span><span class="cat-card-go">See the categories →</span></div></button>
+      <button class="cat-card" data-nav="foodlion"><div class="cat-card-body"><strong>Food Lion</strong><span id="count-foodlion"></span></div><div class="cat-card-body" style="padding-top:0"><span>347 North Blvd, Clinton</span><span class="cat-card-go">See the groceries →</span></div></button>
     </div>
   </section>
 
@@ -394,45 +400,8 @@ body .pg.pg-hidden{display:none !important}
     </div>
   </section>
 
-  <section id="how" class="pg pg-how">
-    <button class="back-btn" data-nav="shopping">← Back to Shopping</button>
-    <div class="sec-head"><div><h2>How it works</h2><p>Simple from start to finish — you order, Nick confirms, then you pay and he delivers.</p></div></div>
-    <div style="background:#fff3d6;border:2px solid var(--brand);border-radius:14px;padding:14px 16px;margin-bottom:16px;font-weight:700;color:#01193D">Carolina Dasher is an independent delivery service run by Nick. It is not affiliated with Walmart, and it is not Walmart Spark. What you'll need: a phone number so Nick can reach you about your order, and a way to pay — a Venmo account, or any card or phone wallet through Stripe.</div>
-    <div class="steps" style="grid-template-columns:repeat(2,1fr)">
-      <div class="step"><div class="step-num">1</div><h3>Browse and add to cart</h3><p>Pick a tab at the top — <strong>Shopping</strong>, <strong>Fast Food</strong>, or <strong>Gas Station</strong>. Under Shopping you'll find Walmart (Snacks, Candy, Drinks, and groceries) and Food Lion (groceries); under Fast Food, McDonald's, Wendy's, Taco Bell, and Waffle House; under Gas Station, Han-Dee Hugo's scanned-in items. On each item, use the quantity selector and tap <strong>Add</strong> to put it in your cart.</p></div>
-      <div class="step"><div class="step-num">2</div><h3>Open the cart to check out</h3><p>Tap the cart icon at the top right — on your phone, tap the cart bar at the bottom of the screen. Review your order, add your name, phone number, and delivery address, and add an optional tip.</p></div>
-      <div class="step"><div class="step-num">3</div><h3>Tap Request Order</h3><p>On the checkout page, pick how you'll pay, then tap <strong>Request Order</strong>. Paying by card: your card is authorized first (a hold, not a charge) — your order is saved once the hold is confirmed. Paying with Venmo: your order is saved right away and you pay after Nick accepts.</p></div>
-      <div class="step"><div class="step-num">4</div><h3>Nick accepts or declines</h3><p>Your checkout page shows your order's live status while you wait. If another order is ahead of yours, you'll see you're in line — your order comes up next. If Nick declines, a notice shows here — a card hold is released right away, and a Venmo payment is never taken. There's nothing you need to do.</p></div>
-      <div class="step"><div class="step-num">5</div><h3>If accepted, Nick shops and delivers</h3><p>Once Nick accepts, he shops your items and delivers them. <strong>Card:</strong> the hold becomes the payment — you already authorized it when you ordered, so there's nothing more to pay. <strong>Venmo:</strong> <strong>Pay Now</strong> unlocks on your checkout page with <strong>Check out with Venmo</strong> and your exact total, tip included, already filled in. You'll need a Venmo account, or any card or phone wallet (cards, Apple Pay, Google Pay, Cash App Pay, Samsung Pay) for the card option. <strong>How paying works:</strong> Carolina Dasher is only the door that takes you to the place where you pay. If you pay with a debit card, Cash App, Apple Pay, Samsung Pay, or Google Pay, you pay on Stripe's page — not on Carolina Dasher. If you pay with Venmo, you pay on Venmo's page. Carolina Dasher never sees your card number, and it never keeps it. Your name, address, and phone number are only used to bring your order to you. When your order is done, Carolina Dasher erases them for good. The only things Carolina Dasher keeps are the ones needed for taxes: the date you ordered, what you bought, how much it cost, the delivery fee, the tip, how far the driver drove, how you paid, and the last 4 numbers of your card, if you paid by card. Want to keep your receipt? Take a screenshot of it before you start a new order — once you start a new order, this receipt goes away.</p></div>
-    </div>
-    <div class="fees" style="margin-top:16px">
-      <div class="fee-card">
-        <h3>The stores</h3>
-        <ul>
-          <li><strong>Walmart Supercenter #2580</strong> — 1415 Sunset Ave, Clinton, NC 28328. Open daily 6 AM – 11 PM.</li>
-          <li><strong>Fast food</strong> — McDonald's (418 Southeast Blvd), Wendy's (106 Southeast Blvd), Taco Bell (1410 Sunset Ave), Waffle House (1308 Sunset Ave). Each order is picked up at that restaurant.</li>
-          <li><strong>Gas station — Han-Dee Hugo's</strong> — 926 Sunset Ave, Clinton. Open 24 hours; doors locked 2 AM – 4 AM nightly, so Han-Dee Hugo's orders pause then.</li>
-<li><strong>Food Lion</strong> — 347 North Blvd, Clinton (Northside Plaza). Open daily 7 AM – 11 PM.</li>
-          <li>If something is out of stock, Nick messages you in the chat here before substituting or removing it.</li>
-        </ul>
-      </div>
-      <div class="fee-card">
-        <h3>Delivery &amp; payment facts</h3>
-        <ul>
-          <li>Your delivery fee is worked out from how far you are from the store your order is picked up at — up to 30 miles.</li>
-          <li><strong>Maximum delivery range: 30 miles</strong> from the pickup store. Beyond that, delivery isn't available.</li>
-          <li>Tips are optional: $5, $10, $15, $20, or any custom amount — 100% to Nick.</li>
-          <li><strong>Card payments are authorized when you order</strong> (a hold, not a charge) and <strong>charged only if Nick accepts</strong>. <strong>Venmo is paid after he accepts.</strong> Nothing is ever charged before he accepts.</li>
-        </ul>
-      </div>
-    </div>
-    <div class="cta-row" style="margin-top:18px">
-      <button class="btn btn-brand" data-nav="snacks">Start Shopping — Snacks</button>
-      <button class="btn btn-outline" data-nav="shopping">← Back to Shopping</button>
-    </div>
-  </section>
 
-  <section id="fees" class="pg pg-walmart" style="padding-top:6px">
+  <section id="fees" class="pg pg-landing" style="padding-top:6px">
     <div class="sec-head"><div><h2>Service fee / Delivery &amp; tips — clear and upfront</h2><p>No surprises. You see the full total before you pay, and tips are always optional.</p></div></div>
     <div class="fees">
       <div class="fee-card">
@@ -579,7 +548,7 @@ body .pg.pg-hidden{display:none !important}
       <button class="btn btn-brand" data-nav="cart">Go to Cart / Checkout →</button>
     </div>
     <div class="sec-head">
-      <div><h2>McDonald's</h2><p>Burgers, chicken, fries and more from McDonald's, 418 Southeast Blvd, Clinton. Prices are the McDonald's app pickup prices for this location, checked Nov 24, 2026 — Nick confirms the exact in-store price and stock before you pay. Set the quantity on each item and tap Add. Every card shows the real product photo from mcdonalds.com. Breakfast is served 5:00–10:30 AM.</p></div>
+      <div><h2>McDonald's</h2></div>
     </div>
     <div class="search"><input id="search-mcdonalds" type="search" placeholder="Search McDonald's…" aria-label="Search McDonald's"></div>
     <div class="grid" id="grid-mcdonalds"></div>
@@ -592,7 +561,7 @@ body .pg.pg-hidden{display:none !important}
       <button class="btn btn-brand" data-nav="cart">Go to Cart / Checkout →</button>
     </div>
     <div class="sec-head">
-      <div><h2>Wendy's</h2><p>Burgers, chicken, fries, Frosty and more from Wendy's, 106 Southeast Blvd, Clinton. Prices are the Clinton location prices from Wendy's own ordering menu. Sandwiches can be ordered as a meal with fries and a drink — pick your sizes and customizations on the card. Every card shows the real product photo from wendys.com. This location does not serve breakfast.</p></div>
+      <div><h2>Wendy's</h2></div>
     </div>
     <div class="search"><input id="search-wendys" type="search" placeholder="Search Wendy's…" aria-label="Search Wendy's"></div>
     <div class="grid" id="grid-wendys"></div>
@@ -605,7 +574,7 @@ body .pg.pg-hidden{display:none !important}
       <button class="btn btn-brand" data-nav="cart">Go to Cart / Checkout →</button>
     </div>
     <div class="sec-head">
-      <div><h2>Taco Bell</h2><p>Tacos, burritos, Crunchwrap and more from Taco Bell, 1410 Sunset Ave, Clinton. Prices are listed on tacobell.com. Every card shows the real product photo from tacobell.com. Breakfast is served 9:00–10:45 AM.</p></div>
+      <div><h2>Taco Bell</h2></div>
     </div>
     <div class="search"><input id="search-tacobell" type="search" placeholder="Search Taco Bell…" aria-label="Search Taco Bell"></div>
     <div class="grid" id="grid-tacobell"></div>
@@ -618,7 +587,7 @@ body .pg.pg-hidden{display:none !important}
       <button class="btn btn-brand" data-nav="cart">Go to Cart / Checkout →</button>
     </div>
     <div class="sec-head">
-      <div><h2>Waffle House</h2><p>Waffles, hashbrowns, eggs and more from Waffle House, 1308 Sunset Ave, Clinton — open 24 hours, breakfast all day. Prices are the Waffle House app pickup prices for this location, checked Dec 4, 2026 — Nick confirms the exact in-store price and stock before you pay. Set the quantity on each item and tap Add. Every card shows the real product photo.</p></div>
+      <div><h2>Waffle House</h2></div>
     </div>
     <div class="search"><input id="search-wafflehouse" type="search" placeholder="Search Waffle House…" aria-label="Search Waffle House"></div>
     <div class="grid" id="grid-wafflehouse"></div>
@@ -627,9 +596,9 @@ body .pg.pg-hidden{display:none !important}
 
   
   <section id="page-gasstation" class="pg pg-gasstation" style="padding-top:22px">
-    <div class="sec-head"><div><h2>Gas Station</h2><p>Pick a gas station — each one has its own scanned-in packaged goods. Nick picks your order up at that store and brings it to you.</p></div></div>
+    <div class="sec-head"><div><h2>Gas Station</h2></div></div>
     <div class="cat-cards">
-      <button class="cat-card" data-nav="gas"><div class="cat-card-body"><strong>Han-Dee Hugo's</strong><span id="count-gas"></span></div><div class="cat-card-body" style="padding-top:0"><span>926 Sunset Ave, Clinton · Open 24 hours</span><span class="cat-card-go">See the items →</span></div></button>
+      <button class="cat-card" data-nav="gas"><div class="cat-card-body"><strong>Han-Dee Hugo's</strong><span id="count-gas"></span></div><div class="cat-card-body" style="padding-top:0"><span>926 Sunset Ave, Clinton</span><span class="cat-card-go">See the items →</span></div></button>
     </div>
   </section>
 
@@ -639,11 +608,7 @@ body .pg.pg-hidden{display:none !important}
       <button class="btn btn-brand" data-nav="cart">Go to Cart / Checkout →</button>
     </div>
     <div class="sec-head">
-      <div><h2>Gas Station — Han-Dee Hugo's</h2><p>Packaged snacks, candy and drinks from Han-Dee Hugo's, 926 Sunset Ave, Clinton — scanned in by Nick. Packaged and sealed goods only.</p></div>
-    </div>
-    <div class="panel" style="margin-bottom:16px">
-      <h3 style="font-family:Archivo">Han-Dee Hugo's, 926 Sunset Ave, Clinton, NC 28328</h3>
-      <p class="disclaimer" style="font-size:15px;color:var(--ink);font-weight:600">Open 24 hours · Phone (910) 592-8857 · <strong>Doors locked 2 AM – 4 AM nightly</strong> — Han-Dee Hugo's orders pause during those hours.</p>
+      <div><h2>Gas Station — Han-Dee Hugo's</h2></div>
     </div>
     <div class="search"><input id="search-gas" type="search" placeholder="Search Han-Dee Hugo's items…" aria-label="Search Han-Dee Hugo's items"></div>
     <div class="grid" id="grid-gas"></div>
@@ -781,7 +746,7 @@ body .pg.pg-hidden{display:none !important}
     </div>
   </section>
 
-  <section class="pg pg-walmart" style="padding-top:4px">
+  <section class="pg pg-landing" style="padding-top:4px">
     <div class="panel">
       <h3 style="font-family:Archivo">Good to know</h3>
       <p class="disclaimer" style="font-size:15px;color:var(--ink);font-weight:600">If something is out of stock, Nick will message you before substituting or removing it, and your total adjusts to match the receipt. Each card shows a photo of the real product. Walmart items are shopped at Walmart Supercenter #2580, 1415 Sunset Ave, Clinton, NC 28328, open daily 6 AM–11 PM. Fast food is picked up at each restaurant, and gas station items at Han-Dee Hugo's, 926 Sunset Ave. Menu prices are based on each store's listings — Nick confirms the exact price and stock in store before you pay.</p>
@@ -790,7 +755,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer><div class="wrap">Carolina Dasher Customer Portal · Independent delivery service run by Nick in Clinton, NC. Carolina Dasher is not affiliated with Walmart and is not Walmart Spark. Walmart items are shopped at Walmart Supercenter #2580 · 1415 Sunset Ave, Clinton, NC 28328 · Open daily 6 AM–11 PM. Fast food is picked up at each restaurant; gas station items at Han-Dee Hugo's, 926 Sunset Ave. Card payments are authorized when you order and charged only if Nick accepts; Venmo is paid after he accepts (total, tip included, filled in for you). <span style="opacity:.65">· Customer build Dec 6, 2026 — Carolina Dasher · labeled app icons · menu from Cloudflare, no Firebase overrides</span></div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 6, 2026 · Version cust-2026-12-06-05</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -21127,7 +21092,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-06-04";
+var MENU_VERSION = "cust-2026-12-06-05";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -22219,11 +22184,11 @@ function renderMenu(){
 }
 
 /* --- page navigation: one page visible at a time --- */
-var NAV_PARENT = {shopping:"shopping",walmart:"shopping",foodlion:"shopping",snacks:"shopping",candies:"shopping",drinks:"shopping",produce:"shopping",dairy:"shopping",pantry:"shopping",frozen:"shopping",bakery:"shopping",mcdonalds:"fastfood",wendys:"fastfood",tacobell:"fastfood",wafflehouse:"fastfood",gas:"gasstation",gasstation:"gasstation",fastfood:"fastfood",how:"how",cart:"cart"};
-var PAGES = ["shopping","walmart","foodlion","snacks","candies","drinks","produce","dairy","pantry","frozen","bakery","fastfood","mcdonalds","wendys","tacobell","wafflehouse","gasstation","gas","how","cart"];
-var currentPage = "shopping";
+var NAV_PARENT = {shopping:"shopping",walmart:"shopping",foodlion:"shopping",snacks:"shopping",candies:"shopping",drinks:"shopping",produce:"shopping",dairy:"shopping",pantry:"shopping",frozen:"shopping",bakery:"shopping",mcdonalds:"fastfood",wendys:"fastfood",tacobell:"fastfood",wafflehouse:"fastfood",gas:"gasstation",gasstation:"gasstation",fastfood:"fastfood",cart:"cart"};
+var PAGES = ["landing","shopping","walmart","foodlion","snacks","candies","drinks","produce","dairy","pantry","frozen","bakery","fastfood","mcdonalds","wendys","tacobell","wafflehouse","gasstation","gas","cart"];
+var currentPage = "landing";
 function showPage(page, skipHash){
-  if(PAGES.indexOf(page) < 0) page = "shopping";
+  if(PAGES.indexOf(page) < 0) page = "landing";
   currentPage = page;
   renderMenu(); // lazy render: build the newly visible page's grid
   /* Central menu API: Food Lion loads on first view (it is ~5.5 MB). The
@@ -22603,6 +22568,9 @@ function fetchAddedItems(){
         var n = getPageList(cat.key).length;
         var el = byId("count-"+cat.key); if(el) el.textContent = n + " items";
       });
+      /* Walmart store card count = sum of its category counts (no single "walmart" CATS key) */
+      var wmN = 0; ["snacks","candies","drinks","produce","dairy","pantry","frozen","bakery"].forEach(function(k){ wmN += getPageList(k).length; });
+      var wmEl = byId("count-walmart"); if(wmEl) wmEl.textContent = wmN + " items";
       update();
     }
     return changed;
@@ -24795,6 +24763,9 @@ CATS.forEach(function(cat){
   var n = getPageList(cat.key).length;
   var el = byId("count-"+cat.key); if(el) el.textContent = n + " items";
 });
+/* Walmart store card count = sum of its category counts (no single "walmart" CATS key) */
+var wmN = 0; ["snacks","candies","drinks","produce","dairy","pantry","frozen","bakery"].forEach(function(k){ wmN += getPageList(k).length; });
+var wmEl = byId("count-walmart"); if(wmEl) wmEl.textContent = wmN + " items";
 /* ================= Central menu API (Cloudflare R2 + Worker, Dec 6 2026) ================
    The menu catalog now lives in Cloudflare R2 (bucket "snackdash-menu") and is
    served by the snackdash-menu-api worker. This loader fetches it per store
@@ -24903,7 +24874,7 @@ setInterval(applyGating, 30000); // time gating flips with the clock while the p
   btn.addEventListener("click", function(){ window.scrollTo({top:0, behavior:"smooth"}); });
   syncTopBtn();
 })();
-menuDataPrepCust().then(function(){ update(); showPage((location.hash || "").replace("#/","") || "shopping", true); });
+menuDataPrepCust().then(function(){ update(); showPage((location.hash || "").replace("#/","") || "landing", true); });
 </script>
   <div id="itemDetail" class="detail-overlay" style="display:none"></div>
 </body>
