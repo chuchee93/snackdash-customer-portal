@@ -277,6 +277,19 @@ footer{padding:26px 0 90px;color:var(--muted);font-weight:600}
 .chat-msg.theirs{align-self:flex-start;background:#DE0202;color:#fff;border-bottom-left-radius:4px}
 .chat-msg img.chat-img{display:block;max-width:200px;max-height:200px;object-fit:cover;border-radius:10px;margin-bottom:6px;cursor:pointer}
 .chat-msg img.chat-img.zoom{max-width:100%;max-height:none}
+/* Substitution picker (v52): for items Nick marked out of stock — the
+   customer picks a substitute (Nick's photo, a similar menu item, or a
+   refund) and the pick is sent to Nick as a chat message. */
+.sub-picker{border:2px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:#fff}
+.sub-picker h4{margin:0 0 4px;font-family:Archivo}
+.sub-opt{display:flex;gap:10px;align-items:center;width:100%;text-align:left;border:1px solid var(--line);border-radius:10px;padding:8px;margin-top:8px;background:#f8f6f1;cursor:pointer;font:inherit;color:inherit}
+.sub-opt img{width:56px;height:56px;object-fit:cover;border-radius:8px;flex:0 0 56px}
+.sub-opt .sub-name{font-weight:700}
+.sub-opt .sub-meta{font-size:13px;color:var(--muted)}
+.sub-opt.picked{border-color:#2563EB;background:#e8effd}
+.sub-picked-badge{margin-left:auto;font-weight:800;color:#2563EB;white-space:nowrap}
+.sub-wait{font-weight:700;margin:8px 0 0}
+.sub-confirm{font-weight:800;color:#1a7a2e;margin:10px 0 0}
 .chat-typing{font-size:13px;color:var(--muted);min-height:20px;padding:4px 2px;font-weight:700}
 .chat-typing .dots i{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--muted);margin-right:3px;animation:chatBlink 1.2s infinite}
 .chat-typing .dots i:nth-child(2){animation-delay:.2s}
@@ -741,6 +754,7 @@ body .pg.pg-hidden{display:none !important}
             <div id="proofItems" style="margin-top:10px"></div>
           </div>
           <div id="statusItems" style="margin-top:10px"></div>
+          <div id="subPickerBox" style="margin-top:14px"></div>
           <div class="paynow-box" id="statusPayRow" style="display:none">
             <h4>✅ Pay Now — unlocked</h4>
             <p class="disclaimer" style="margin:0 0 10px">Nick accepted your order. Pay your total with Venmo — the button opens Venmo with your exact total already filled in. Once you've paid, he'll shop your items and deliver them.</p>
@@ -790,7 +804,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 6, 2026 · Version cust-2026-12-06-08</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 6, 2026 · Version cust-2026-12-06-09</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -21129,7 +21143,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-06-08";
+var MENU_VERSION = "cust-2026-12-06-09";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -22873,6 +22887,7 @@ function renderDeclinedNotice(){
   var items = byId("statusItems");
   if(items) items.innerHTML = '<div class="totals"><div><span>Service fee / Delivery</span><span>$0.00</span></div><div class="grand"><span>Total</span><span>$0.00</span></div></div>';
   var cb = byId("chatBox"); if(cb) cb.style.display = "none";
+  var spb = byId("subPickerBox"); if(spb){ spb.style.display = "none"; spb.innerHTML = ""; } subPickerSig = "";
   var lb = byId("liveTrackBox"); if(lb) lb.style.display = "none";
   var pb = byId("dropoffPhotoBox"); if(pb) pb.style.display = "none";
   var pi = byId("dropoffPhotoImg"); if(pi) pi.removeAttribute("src");
@@ -23410,6 +23425,7 @@ function renderMyStatus(){
   // Live chat engages ONLY once the order is accepted — never before.
   chatShow(chatActive());
   if(chatActive()) startChatPolling(); else stopChatPolling();
+  renderSubPicker(); // v52: substitution picker for out-of-stock items
   // Stripe card-payment return: runs once per load. With a draft in
   // localStorage it verifies the hold and places the order; otherwise
   // it no-ops (stripeHandleReturn returns early with no draft).
@@ -23488,7 +23504,7 @@ function chatGet(){
   ]).then(function(res){
     var msgs = res[0], typing = res[1];
     var arr = [];
-    if(msgs && typeof msgs === "object") Object.keys(msgs).forEach(function(k){ var m = msgs[k]||{}; arr.push({ id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", createdAt: m.createdAt||0 }); });
+    if(msgs && typeof msgs === "object") Object.keys(msgs).forEach(function(k){ var m = msgs[k]||{}; arr.push({ id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", subPick: m.subPick||null, createdAt: m.createdAt||0 }); });
     arr.sort(function(a,b){ return ((+a.createdAt||0) - (+b.createdAt||0)) || (String(a.id) < String(b.id) ? -1 : 1); });
     var key = arr.map(function(m){ return m.id + ":" + m.createdAt; }).join("|");
     if(key !== chatLastKey){
@@ -23499,6 +23515,7 @@ function chatGet(){
       var freshDriver = arr.filter(function(m){ return m.sender === "driver" && !prevIds[m.id]; });
       if(freshDriver.length && !chatBoxVisible()) chatChime();
       chatLastKey = key; chatMsgs = arr; chatRender();
+      renderSubPicker(); // v52: new substitute photos / picks refresh the picker
     }
     var dt = typing && typing.driver;
     var at = (dt && dt.typing) ? (+dt.updatedAt||0) : 0;
@@ -23547,6 +23564,168 @@ byId("chatInput").addEventListener("blur", function(){ setTimeout(function(){ ch
 byId("chatMsgs").addEventListener("click", function(e){
   var t = e.target;
   if(t && t.classList && t.classList.contains("chat-img")) t.classList.toggle("zoom");
+});
+
+/* ================= Substitution picker (v52) =================
+   When Nick marks an item out of stock (shelf photo sent — the driver
+   writes substitutes[idx] = {status:"oos"} on the order), the customer
+   picks what happens next, right here in the order status:
+     1. a substitute PHOTO Nick sent in chat ("Substitute suggestion — …"),
+     2. a similar item from the store menu (same category / aisle),
+     3. "Refund instead".
+   STORAGE: the customer CANNOT write the order's substitutes field —
+   rules v13 only let the driver write orders (a customer may only create
+   their own order and write a few payment fields). So the pick is saved
+   as a STRUCTURED CHAT MESSAGE in the existing chat node (sender
+   "customer", text "Picked substitute: <name>", plus a subPick payload
+   {idx, kind, name, menuId, barcode, photo}) — the customer can already
+   send chat messages, so this needs no rules change. The driver reads
+   the pick from chatCache. A photo pick carries the photo in the
+   message's img field (same as any photo message); a menu pick carries
+   the menu id and the DRIVER resolves its barcode from his own UPC
+   table (this page's menu has no UPCs). Tapping another option replaces
+   the pick — the driver always reads the LATEST pick per item. */
+var subPickerSig = "", subPicksLocal = {}; // idx -> last pick sent this session (instant UI before the next chat poll)
+function subOosItems(){
+  if(!myOrder || myOrder.status !== "accepted" || !myOrder.items) return [];
+  var subs = myOrder.substitutes || {};
+  var out = [];
+  myOrder.items.forEach(function(it, i){
+    var s = subs[i];
+    if(s && (s.status === "oos" || s.status === "picked")) out.push({ idx: i, it: it });
+  });
+  return out;
+}
+function subPhotoOptions(itemName){
+  var out = [];
+  chatMsgs.forEach(function(m){
+    if(m.sender === "driver" && m.img && typeof m.text === "string" && m.text.indexOf("Substitute suggestion — " + itemName) === 0)
+      out.push({ msgId: m.id, photo: m.img });
+  });
+  return out;
+}
+function subSimilarItems(it){
+  var orig = (it.id ? prodById(it.id) : null) || null;
+  if(!orig){
+    PRODUCTS.forEach(function(p){ if(!orig && p.name === it.name) orig = p; });
+  }
+  if(!orig) return [];
+  function tokens(s){ return String(s||"").toLowerCase().replace(/[^a-z0-9 ]/g," ").split(" ").filter(function(w){ return w.length > 2; }); }
+  var ot = tokens(orig.name);
+  var scored = [];
+  PRODUCTS.forEach(function(p){
+    if(p.id === orig.id) return;
+    if(p.hidden) return;
+    var sameCat = p.cat === orig.cat, sameAisle = (typeof p.aisle === "number" && typeof orig.aisle === "number" && p.aisle === orig.aisle);
+    if(!sameCat && !sameAisle) return;
+    var pt = tokens(p.name), overlap = 0;
+    ot.forEach(function(w){ if(pt.indexOf(w) >= 0) overlap++; });
+    scored.push({ p: p, score: (sameCat ? 2 : 0) + (sameAisle ? 2 : 0) + overlap });
+  });
+  scored.sort(function(a, b){ return b.score - a.score || String(a.p.name).localeCompare(b.p.name); });
+  return scored.slice(0, 5).map(function(s){ return s.p; });
+}
+function subMyPick(idx){
+  var pick = null;
+  chatMsgs.forEach(function(m){
+    if(m.sender === "customer" && m.subPick && +m.subPick.idx === +idx)
+      // Normalised shape: a photo pick's photo lives in the message's
+      // img field, not in subPick.photo (see subPickSend).
+      pick = { idx: idx, kind: m.subPick.kind, name: m.subPick.name, menuId: m.subPick.menuId || "", barcode: m.subPick.barcode || "", photo: m.img || m.subPick.photo || "" };
+  });
+  if(!pick && subPicksLocal[idx] != null) pick = subPicksLocal[idx];
+  return pick;
+}
+function subPickSend(idx, opt){
+  if(!myOrderId) return;
+  if(!authUser){ chatNote("Chat isn't available right now — please reload the page and try again."); return; }
+  var orig = (myOrder.items || [])[idx] || {};
+  var text = opt.kind === "refund" ? ("Picked: refund instead of " + (orig.name || "that item")) : ("Picked substitute: " + opt.name);
+  if(text.length > CHAT_MAX) text = text.slice(0, CHAT_MAX);
+  var mid = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  var body = { id: mid, sender: "customer", text: text, createdAt: Date.now(),
+    subPick: { idx: idx, kind: opt.kind, name: opt.name, menuId: opt.menuId || "", barcode: opt.barcode || "", photo: "" } };
+  // A photo pick carries the photo once, in the message's img field (same
+  // as any photo message) — not duplicated inside subPick.
+  if(opt.kind === "photo" && opt.photo) body.img = opt.photo;
+  subPicksLocal[idx] = { idx: idx, kind: opt.kind, name: opt.name, menuId: opt.menuId || "", barcode: opt.barcode || "", photo: opt.photo || "" };
+  renderSubPicker();
+  fetchAuthed(CHAT_URL_BASE + encodeURIComponent(myOrderId) + "/messages/" + encodeURIComponent(mid) + ".json", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, 8000)
+    .then(function(r){ if(!r.ok) throw new Error("pick send failed"); chatPoll(); })
+    .catch(function(){ chatNote("That pick didn't send — please try again."); });
+}
+function renderSubPicker(){
+  var box = byId("subPickerBox"); if(!box) return;
+  var oos = subOosItems();
+  if(!oos.length){ box.innerHTML = ""; box.style.display = "none"; subPickerSig = ""; return; }
+  var sigParts = [];
+  oos.forEach(function(e){
+    var photos = subPhotoOptions(e.it.name).length;
+    var pick = subMyPick(e.idx);
+    sigParts.push(e.idx + ":" + photos + ":" + (pick ? pick.kind + "|" + pick.name : "-"));
+  });
+  var sig = sigParts.join(";");
+  if(sig === subPickerSig) return; // nothing changed — don't rebuild under the customer's finger
+  subPickerSig = sig;
+  var h = "";
+  oos.forEach(function(e){
+    var it = e.it, idx = e.idx;
+    var photos = subPhotoOptions(it.name);
+    var similar = subSimilarItems(it);
+    var pick = subMyPick(idx);
+    h += '<div class="sub-picker"><h4>Out of stock: ' + escapeHtml(it.name) + '</h4>'
+      + '<p class="disclaimer" style="margin:0">Nick couldn\'t find this one — pick a substitute and he\'ll grab it, or ask for a refund instead.</p>';
+    if(!photos.length) h += '<p class="sub-wait">Nick is looking for a substitute — he\'ll send you a photo here when he finds one.</p>';
+    photos.forEach(function(ph){
+      var isPicked = pick && pick.kind === "photo" && pick.photo === ph.photo;
+      h += '<button type="button" class="sub-opt' + (isPicked ? " picked" : "") + '" data-subpick-idx="' + idx + '" data-subpick-kind="photo" data-subpick-msg="' + escapeHtml(ph.msgId) + '">'
+        + '<img src="' + escapeHtml(ph.photo) + '" alt="Substitute Nick suggested">'
+        + '<span><span class="sub-name">Nick\'s suggestion</span><br><span class="sub-meta">Tap to pick this one</span></span>'
+        + (isPicked ? '<span class="sub-picked-badge">✓ Picked</span>' : '') + '</button>';
+    });
+    if(similar.length){
+      h += '<p class="disclaimer" style="margin:10px 0 0;font-weight:700">Similar items from the store:</p>';
+      similar.forEach(function(p){
+        var isPicked = pick && pick.kind === "menu" && pick.menuId === p.id;
+        h += '<button type="button" class="sub-opt' + (isPicked ? " picked" : "") + '" data-subpick-idx="' + idx + '" data-subpick-kind="menu" data-subpick-menuid="' + escapeHtml(p.id) + '" data-subpick-name="' + escapeHtml(p.name) + '">'
+          + (p.img ? '<img src="' + escapeHtml(p.img) + '" alt="">' : '')
+          + '<span><span class="sub-name">' + escapeHtml(p.name) + '</span><br><span class="sub-meta">' + escapeHtml(p.size || "") + ' · ' + money(Number(p.price) || 0) + '</span></span>'
+          + (isPicked ? '<span class="sub-picked-badge">✓ Picked</span>' : '') + '</button>';
+      });
+    }
+    var refundPicked = pick && pick.kind === "refund";
+    h += '<button type="button" class="sub-opt' + (refundPicked ? " picked" : "") + '" data-subpick-idx="' + idx + '" data-subpick-kind="refund" data-subpick-name="' + escapeHtml(it.name) + '">'
+      + '<span><span class="sub-name">Refund instead</span><br><span class="sub-meta">No substitute — get this item refunded</span></span>'
+      + (refundPicked ? '<span class="sub-picked-badge">✓ Picked</span>' : '') + '</button>';
+    if(pick){
+      h += pick.kind === "refund"
+        ? '<p class="sub-confirm">You asked for a refund instead — Nick will sort that at the store.</p>'
+        : '<p class="sub-confirm">You picked ' + escapeHtml(pick.name) + ' — Nick will grab that one.</p>';
+    }
+    h += '</div>';
+  });
+  box.innerHTML = h;
+  box.style.display = "block";
+}
+byId("subPickerBox").addEventListener("click", function(e){
+  var boxEl = e.currentTarget;
+  var t = e.target;
+  while(t && t !== boxEl && !(t.classList && t.classList.contains("sub-opt"))) t = t.parentElement;
+  if(!t || t === boxEl) return;
+  var idx = +t.getAttribute("data-subpick-idx");
+  var kind = t.getAttribute("data-subpick-kind");
+  var opt = { kind: kind, name: t.getAttribute("data-subpick-name") || "", menuId: "", barcode: "", photo: "" };
+  if(kind === "photo"){
+    var msgId = t.getAttribute("data-subpick-msg");
+    var msg = null;
+    chatMsgs.forEach(function(m){ if(m.id === msgId) msg = m; });
+    if(!msg || !msg.img) return;
+    opt.photo = msg.img;
+    opt.name = "Nick's suggestion";
+  } else if(kind === "menu"){
+    opt.menuId = t.getAttribute("data-subpick-menuid") || "";
+  }
+  subPickSend(idx, opt);
 });
 
 /* Chat chime (v51): ONE soft sine note when a driver message is RECEIVED
