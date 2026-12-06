@@ -264,12 +264,19 @@ footer{padding:26px 0 90px;color:var(--muted);font-weight:600}
 .busy-banner{background:#DE0202;color:#fff;font-weight:800;padding:14px 0;text-align:center;font-size:16px}
 .status-panel{margin-top:16px;border:2px solid var(--brand);border-radius:14px;padding:16px;background:var(--bg)}
 .chat-box{margin-top:14px;border:2px solid var(--line);border-radius:14px;padding:14px;background:var(--card)}
-.chat-msgs{max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px}
+.chat-msgs{max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px;background-color:#0f2447;background-image:var(--chat-bg-img,repeating-linear-gradient(135deg,rgba(222,2,2,.12) 0 14px,transparent 14px 28px),linear-gradient(180deg,#12294d,#0b1c38));background-size:cover;background-position:center;border-radius:10px;padding:10px}
+/* Chat background (v51): the branded default is the navy + faint red
+   diagonal pattern above. A custom photo overrides it through the single
+   clearly-named variable --chat-bg-img (set by chatBgGet() from the
+   /snackdash-menu/chatBackground value, the same node the driver portal
+   writes); removing the variable restores this default. */
 .chat-empty{color:var(--muted);font-size:14px;text-align:center;padding:10px 0;font-weight:600}
 .chat-msg{max-width:82%;padding:9px 12px;border-radius:16px;font-size:15px;line-height:1.4;word-wrap:break-word;white-space:pre-wrap}
 .chat-msg .ts{display:block;font-size:11px;opacity:.65;margin-top:3px;font-weight:600}
-.chat-msg.mine{align-self:flex-end;background:var(--brand);color:#fff;border-bottom-right-radius:4px}
-.chat-msg.theirs{align-self:flex-start;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-bottom-left-radius:4px}
+.chat-msg.mine{align-self:flex-end;background:#2563EB;color:#fff;border-bottom-right-radius:4px}
+.chat-msg.theirs{align-self:flex-start;background:#DE0202;color:#fff;border-bottom-left-radius:4px}
+.chat-msg img.chat-img{display:block;max-width:200px;max-height:200px;object-fit:cover;border-radius:10px;margin-bottom:6px;cursor:pointer}
+.chat-msg img.chat-img.zoom{max-width:100%;max-height:none}
 .chat-typing{font-size:13px;color:var(--muted);min-height:20px;padding:4px 2px;font-weight:700}
 .chat-typing .dots i{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--muted);margin-right:3px;animation:chatBlink 1.2s infinite}
 .chat-typing .dots i:nth-child(2){animation-delay:.2s}
@@ -783,7 +790,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 6, 2026 · Version cust-2026-12-06-07</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 6, 2026 · Version cust-2026-12-06-08</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -943,7 +950,9 @@ var PRODUCTS = [
   {id:"milk-gv1-half",cat:"drinks",name:"Great Value 1% Low-Fat Milk",size:"Half Gallon, 64 fl oz",price:2.37,img:"photos/milk-gv1-half.webp"},
   {id:"milk-gv1-gal",cat:"drinks",name:"Great Value 1% Low-Fat Milk",size:"Gallon, 128 fl oz",price:3.96,img:"photos/milk-gv1-gal.webp"},
   {id:"milk-gvwhole-half",cat:"drinks",name:"Great Value Whole Vitamin D Milk",size:"Half Gallon, 64 fl oz",price:2.37,img:"photos/milk-gvwhole-half.webp"},
-  {id:"milk-gvwhole-gal",cat:"drinks",name:"Great Value Whole Vitamin D Milk",size:"Gallon, 128 fl oz",price:3.96,img:"photos/milk-gvwhole-gal.webp"},\n  {id:"wm-silk-dark-choc-almond-half",cat:"drinks",name:"Silk Dairy Free, Gluten Free Dark Chocolate Almond Milk, Plant Based Milk, Half Gallon, 64 fl oz",size:"64 fl oz",price:3.74,aisle:null,aisleLabel:"",img:"https://i5.walmartimages.com/seo/Silk-Dairy-Free-Gluten-Free-Dark-Chocolate-Almond-Milk-64-fl-oz-Half-Gallon_182f6d71-7bdd-4c6a-8b68-e873c6130cfb.184a79994939b8abca2868c660db199c.jpeg?odnHeight=576&odnWidth=576&odnBg=FFFFFF"},\n  {id:"wm-oatly-original-64oz",cat:"drinks",name:"Oatly Original Oatmilk, Dairy-Free Milk, 64 fl oz Refrigerated Carton",size:"64 fl oz",price:5.27,aisle:null,aisleLabel:"",img:"https://i5.walmartimages.com/seo/Oatly-Original-Oatmilk-Dairy-Free-Milk-64-fl-oz-Refrigerated-Carton_92fd29f5-7010-4f97-88fe-1f24b2e96b3c.c0774967b0c3cc3d289a046c96ad00ab.jpeg?odnHeight=576&odnWidth=576&odnBg=FFFFFF"},
+  {id:"milk-gvwhole-gal",cat:"drinks",name:"Great Value Whole Vitamin D Milk",size:"Gallon, 128 fl oz",price:3.96,img:"photos/milk-gvwhole-gal.webp"},
+  {id:"wm-silk-dark-choc-almond-half",cat:"drinks",name:"Silk Dairy Free, Gluten Free Dark Chocolate Almond Milk, Plant Based Milk, Half Gallon, 64 fl oz",size:"64 fl oz",price:3.74,aisle:null,aisleLabel:"",img:"https://i5.walmartimages.com/seo/Silk-Dairy-Free-Gluten-Free-Dark-Chocolate-Almond-Milk-64-fl-oz-Half-Gallon_182f6d71-7bdd-4c6a-8b68-e873c6130cfb.184a79994939b8abca2868c660db199c.jpeg?odnHeight=576&odnWidth=576&odnBg=FFFFFF"},
+  {id:"wm-oatly-original-64oz",cat:"drinks",name:"Oatly Original Oatmilk, Dairy-Free Milk, 64 fl oz Refrigerated Carton",size:"64 fl oz",price:5.27,aisle:null,aisleLabel:"",img:"https://i5.walmartimages.com/seo/Oatly-Original-Oatmilk-Dairy-Free-Milk-64-fl-oz-Refrigerated-Carton_92fd29f5-7010-4f97-88fe-1f24b2e96b3c.c0774967b0c3cc3d289a046c96ad00ab.jpeg?odnHeight=576&odnWidth=576&odnBg=FFFFFF"},
   {id:"milk-almondbreeze",cat:"drinks",name:"Almond Breeze Unsweetened Original Almondmilk",size:"Half Gallon, 64 fl oz",price:3.67,img:"photos/milk-almondbreeze.webp"},
   {id:"milk-silk-soy",cat:"drinks",name:"Silk Original Soy Milk",size:"Half Gallon, 64 fl oz",price:4.57,img:"photos/milk-silk-soy.webp"},
   {id:"milk-gv-org2-half",cat:"drinks",name:"Great Value Organic 2% Reduced Fat Milk",size:"Half Gallon, 64 fl oz",price:3.97,img:"photos/milk-gv-org2-half.webp"},
@@ -21120,7 +21129,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-06-07";
+var MENU_VERSION = "cust-2026-12-06-08";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -23457,7 +23466,10 @@ function chatRender(){
   if(!chatMsgs.length) h = '<div class="chat-empty">No messages yet — say hello, or ask Nick anything about this order.</div>';
   chatMsgs.forEach(function(m){
     var mine = m.sender === "customer";
-    h += '<div class="chat-msg ' + (mine ? "mine" : "theirs") + '">' + escapeHtml(m.text) + '<span class="ts">' + (mine ? "You" : "Nick") + ' · ' + chatTime(m.createdAt) + '</span></div>';
+    var inner = "";
+    if(m.img) inner += '<img class="chat-img" src="' + escapeHtml(m.img) + '" alt="Photo sent in chat">';
+    if(m.text) inner += escapeHtml(m.text);
+    h += '<div class="chat-msg ' + (mine ? "mine" : "theirs") + '">' + inner + '<span class="ts">' + (mine ? "You" : "Nick") + ' · ' + chatTime(m.createdAt) + '</span></div>';
   });
   box.innerHTML = h;
   chatPainted = true;
@@ -23476,10 +23488,18 @@ function chatGet(){
   ]).then(function(res){
     var msgs = res[0], typing = res[1];
     var arr = [];
-    if(msgs && typeof msgs === "object") Object.keys(msgs).forEach(function(k){ var m = msgs[k]||{}; arr.push({ id: k, sender: m.sender||"", text: m.text||"", createdAt: m.createdAt||0 }); });
+    if(msgs && typeof msgs === "object") Object.keys(msgs).forEach(function(k){ var m = msgs[k]||{}; arr.push({ id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", createdAt: m.createdAt||0 }); });
     arr.sort(function(a,b){ return ((+a.createdAt||0) - (+b.createdAt||0)) || (String(a.id) < String(b.id) ? -1 : 1); });
     var key = arr.map(function(m){ return m.id + ":" + m.createdAt; }).join("|");
-    if(key !== chatLastKey){ chatLastKey = key; chatMsgs = arr; chatRender(); }
+    if(key !== chatLastKey){
+      // Fresh driver message while the chat is NOT open and in focus:
+      // one gentle chime (v51). Looking at the chat already — the message
+      // just appears there, no chime needed.
+      var prevIds = {}; chatMsgs.forEach(function(m){ prevIds[m.id] = true; });
+      var freshDriver = arr.filter(function(m){ return m.sender === "driver" && !prevIds[m.id]; });
+      if(freshDriver.length && !chatBoxVisible()) chatChime();
+      chatLastKey = key; chatMsgs = arr; chatRender();
+    }
     var dt = typing && typing.driver;
     var at = (dt && dt.typing) ? (+dt.updatedAt||0) : 0;
     if(at !== chatTypingDriverAt){ chatTypingDriverAt = at; chatRender(); }
@@ -23523,6 +23543,61 @@ byId("chatMsgs").addEventListener("scroll", function(){
 byId("chatInput").addEventListener("input", function(){ var v = byId("chatInput").value; if((v||"").trim()) chatSetTyping(true); else chatSetTyping(false); });
 byId("chatInput").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); chatSend(); } });
 byId("chatInput").addEventListener("blur", function(){ setTimeout(function(){ chatSetTyping(false); }, 800); });
+// Tap a chat photo to enlarge it in place, tap again to shrink (v51).
+byId("chatMsgs").addEventListener("click", function(e){
+  var t = e.target;
+  if(t && t.classList && t.classList.contains("chat-img")) t.classList.toggle("zoom");
+});
+
+/* Chat chime (v51): ONE soft sine note when a driver message is RECEIVED
+   (never for a message the customer just sent). Single and gentle — the
+   customer side has no new-order chirp to clash with, but it stays soft
+   on purpose. Fails silently if audio is not yet allowed (a browser needs
+   a prior tap). It plays only when the chat is NOT open and in focus —
+   when the customer is looking at the chat, the message just appears. */
+var _chatAudioCtx = null;
+function chatChime(){
+  try{
+    _chatAudioCtx = _chatAudioCtx || new (window.AudioContext || window.webkitAudioContext)();
+    var o = _chatAudioCtx.createOscillator(), g = _chatAudioCtx.createGain();
+    o.type = "sine"; o.frequency.value = 880;
+    g.gain.setValueAtTime(0.12, _chatAudioCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, _chatAudioCtx.currentTime + 0.3);
+    o.connect(g); g.connect(_chatAudioCtx.destination);
+    o.start(); o.stop(_chatAudioCtx.currentTime + 0.35);
+  }catch(e){}
+}
+function chatBoxVisible(){
+  var b = byId("chatBox"); if(!b || b.style.display === "none") return false;
+  var r = b.getBoundingClientRect();
+  var vh = window.innerHeight || document.documentElement.clientHeight;
+  return r.height > 0 && r.bottom > 0 && r.top < vh;
+}
+
+/* Chat background (v51): the driver picks a custom photo in Settings →
+   Chat settings; it is stored at /snackdash-menu/chatBackground (same
+   pattern as the testMode flag on that node) and applied here through
+   the single clearly-named variable --chat-bg-img. No value = the
+   branded default in the .chat-msgs CSS. Polled every 60 s while the
+   chat is active — the data URL is far too big to fetch on every 3 s
+   chat poll. */
+var CHATBG_URL = STORE_URL.replace("/snackdash-state.json", "/snackdash-menu/chatBackground.json");
+var chatBgLast = "";
+function chatBgGet(){
+  return fetchAuthed(CHATBG_URL, {headers:{"Accept":"application/json"}}, 8000).then(function(r){
+    if(!r.ok) throw new Error("chatbg read failed");
+    return r.json();
+  }).then(function(j){
+    var v = (typeof j === "string" && j) ? j : "";
+    if(v !== chatBgLast){
+      chatBgLast = v;
+      if(v) document.documentElement.style.setProperty("--chat-bg-img", 'url("' + v + '")');
+      else document.documentElement.style.removeProperty("--chat-bg-img");
+    }
+  }).catch(function(){});
+}
+chatBgGet();
+setInterval(function(){ if(chatActive()) chatBgGet(); }, 60000);
 
 /* ================= Live delivery tracking (tile map) =================
    Once Nick accepts an order, the customer can watch him on a map in
