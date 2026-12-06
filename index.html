@@ -7,20 +7,20 @@
 <link rel="icon" href="data:," />
 <link rel="manifest" href="manifest.webmanifest" />
 <link rel="apple-touch-icon" href="logo.png" />
-<title>SnackDash Customer Portal — Clinton, NC</title>
+<title>Carolina Dasher Customer Portal — Clinton, NC</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap" rel="stylesheet">
 <style>
 :root{
-  --brand:#006037; --brand-dark:#004a2b; --brand-deep:#003d22;
-  --amber:#f5a623; --amber-soft:#fff3d6;
-  --bg:#f4f7fb; --card:#ffffff; --ink:#10243e; --muted:#5a6b84; --line:#dde6f0;
-  --green:#0a7a42; --green-bg:#e6f6ec;
-  --radius:18px; --shadow:0 10px 30px rgba(0,96,55,.10);
+  --brand:#01193D; --brand-dark:#001230; --brand-deep:#000A1E;
+  --amber:#DE0202; --amber-soft:#FDECEC;
+  --bg:#f4f7fb; --card:#ffffff; --ink:#01193D; --muted:#5a6b84; --line:#dde6f0;
+  --green:#01193D; --green-bg:#E7ECF3;
+  --radius:18px; --shadow:0 10px 30px rgba(1,25,61,.10);
 }
 @media (prefers-color-scheme: dark){
-  :root{ --bg:#0c1626; --card:#13233c; --ink:#eef4ff; --muted:#a9bdd6; --line:#243656; --amber-soft:#3a2f10; --green-bg:#123626; --shadow:0 10px 30px rgba(0,0,0,.35); }
+  :root{ --bg:#0c1626; --card:#13233c; --ink:#eef4ff; --muted:#a9bdd6; --line:#243656; --amber-soft:#3D0A0A; --green-bg:#0E2A52; --shadow:0 10px 30px rgba(0,0,0,.35); }
 }
 *{box-sizing:border-box}
 html{scroll-behavior:smooth}
@@ -36,7 +36,7 @@ img{max-width:100%;display:block}
 .topbar{position:sticky;top:0;z-index:40;background:var(--brand);color:#fff;box-shadow:0 4px 18px rgba(0,0,0,.18)}
 .topbar-in{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px;padding:10px 0}
 .brand{font-family:"Archivo";font-weight:900;letter-spacing:.2px;font-size:18px;display:flex;align-items:center;gap:10px}
-.brand-badge{background:var(--amber);color:#10243e;font-size:12px;font-weight:900;padding:4px 8px;border-radius:999px;letter-spacing:.06em;text-transform:uppercase}
+.brand-badge{background:var(--amber);color:#01193D;font-size:12px;font-weight:900;padding:4px 8px;border-radius:999px;letter-spacing:.06em;text-transform:uppercase}
 .cart-pill{background:#fff;color:var(--brand-deep);border:0;border-radius:999px;padding:10px 16px;font-weight:900;cursor:pointer;min-height:44px}
 .cart-pill span{background:var(--brand);color:#fff;border-radius:999px;padding:2px 8px;margin-left:6px}
 
@@ -52,7 +52,7 @@ img{max-width:100%;display:block}
 .pills span{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.35);padding:8px 12px;border-radius:999px;font-weight:800;font-size:14px}
 .cta-row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .btn{border:0;border-radius:12px;padding:12px 18px;font-weight:900;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;min-height:48px}
-.btn-amber{background:var(--amber);color:#10243e}
+.btn-amber{background:var(--amber);color:#01193D}
 .btn-white{background:#fff;color:var(--brand-deep)}
 .btn-brand{background:var(--brand);color:#fff}
 .btn-outline{background:transparent;color:var(--ink);border:2px solid var(--line)}
@@ -90,8 +90,8 @@ section{padding:28px 0}
 .filters{display:flex;gap:8px;flex-wrap:wrap}
 .filter{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:9px 16px;font-weight:900;cursor:pointer;min-height:44px}
 .filter.active{background:var(--brand);border-color:var(--brand);color:#fff}
-.filter.candies.active{background:#c2187a;border-color:#c2187a}
-.filter.drinks.active{background:#007a87;border-color:#007a87}
+.filter.candies.active{background:#DE0202;border-color:#DE0202}
+.filter.drinks.active{background:#01193D;border-color:#01193D}
 
 /* menu */
 .cat-block{margin-top:26px}
@@ -103,7 +103,7 @@ section{padding:28px 0}
 .card{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column}
 .card-media{position:relative;background:#fff}
 .card-media img{width:100%;aspect-ratio:16/10;object-fit:contain;padding:10px}
-.cat-badge{position:absolute;top:10px;right:10px;background:var(--amber);color:#10243e;font-weight:900;font-size:12px;padding:6px 9px;border-radius:999px;text-transform:uppercase;letter-spacing:.05em}
+.cat-badge{position:absolute;top:10px;right:10px;background:var(--amber);color:#01193D;font-weight:900;font-size:12px;padding:6px 9px;border-radius:999px;text-transform:uppercase;letter-spacing:.05em}
 .aisle-tag{display:inline-block;align-self:flex-start;background:#eef2f7;color:#334155;font-weight:700;font-size:12px;padding:4px 9px;border-radius:999px}
 .card.oos{opacity:.55;filter:grayscale(1)}
 .card.oos .add-btn,.card.oos .stepper button{pointer-events:none;opacity:.6;cursor:not-allowed}
@@ -236,9 +236,9 @@ section{padding:28px 0}
 .totals{display:grid;gap:7px;font-weight:700}
 .totals div{display:flex;justify-content:space-between;gap:12px}
 .totals .grand{border-top:2px solid var(--line);padding-top:10px;margin-top:4px;font-family:"Archivo";font-size:20px;font-weight:900}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:92px;z-index:60;background:#10243e;color:#fff;padding:12px 16px;border-radius:999px;font-weight:900;box-shadow:0 12px 30px rgba(0,0,0,.3);display:none;max-width:92vw;text-align:center}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:92px;z-index:60;background:#01193D;color:#fff;padding:12px 16px;border-radius:999px;font-weight:900;box-shadow:0 12px 30px rgba(0,0,0,.3);display:none;max-width:92vw;text-align:center}
 .mobile-bar{position:fixed;left:12px;right:12px;bottom:12px;z-index:50;background:var(--brand-deep);color:#fff;border-radius:16px;padding:12px 14px;display:none;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 16px 36px rgba(0,0,0,.3)}
-.mobile-bar a{background:var(--amber);color:#10243e;text-decoration:none;font-weight:900;padding:11px 14px;border-radius:12px}
+.mobile-bar a{background:var(--amber);color:#01193D;text-decoration:none;font-weight:900;padding:11px 14px;border-radius:12px}
 .disclaimer{color:var(--muted);font-weight:600;font-size:14px}
 footer{padding:26px 0 90px;color:var(--muted);font-weight:600}
 .item-note{font-size:13px;color:var(--muted);font-weight:700;background:var(--amber-soft);border-radius:10px;padding:8px 10px}
@@ -257,7 +257,7 @@ footer{padding:26px 0 90px;color:var(--muted);font-weight:600}
 @media(max-width:520px){ .grid{grid-template-columns:1fr} .hero{padding-top:20px} }
 .qty-label{font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 /* order system */
-.busy-banner{background:#d92d20;color:#fff;font-weight:800;padding:14px 0;text-align:center;font-size:16px}
+.busy-banner{background:#DE0202;color:#fff;font-weight:800;padding:14px 0;text-align:center;font-size:16px}
 .status-panel{margin-top:16px;border:2px solid var(--brand);border-radius:14px;padding:16px;background:var(--bg)}
 .chat-box{margin-top:14px;border:2px solid var(--line);border-radius:14px;padding:14px;background:var(--card)}
 .chat-msgs{max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px}
@@ -287,23 +287,23 @@ footer{padding:26px 0 90px;color:var(--muted);font-weight:600}
 .status-completed{background:var(--green-bg);color:var(--green)}
 /* live delivery tracking */
 .live-map{height:min(62vh,540px);min-height:420px;border-radius:12px;overflow:hidden;border:2px solid var(--line)}
-.driver-dot{width:20px;height:20px;border-radius:50%;background:#006037;border:3px solid #fff;box-shadow:0 0 0 4px rgba(0,96,55,.35),0 2px 8px rgba(0,0,0,.35)}
+.driver-dot{width:20px;height:20px;border-radius:50%;background:#01193D;border:3px solid #fff;box-shadow:0 0 0 4px rgba(0,96,55,.35),0 2px 8px rgba(0,0,0,.35)}
 .live-map{position:relative;background:#292929;touch-action:pan-y;-webkit-user-select:none;user-select:none}
 .live-tiles{position:absolute;inset:0;overflow:visible;z-index:0;transform-origin:50% 50%}
 .live-tiles img{position:absolute;width:256px;height:256px;pointer-events:none;user-select:none;-webkit-user-select:none}
 .live-overlay{position:absolute;inset:0;pointer-events:none;z-index:10}
 .live-overlay svg{display:block}
 .live-pin{position:absolute;width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.45);transform:translate(-50%,-50%);pointer-events:none;z-index:20}
-.live-pin-walmart{background:#0a7a42}
-.live-pin-cust{background:#0a7a42}
+.live-pin-walmart{background:#01193D}
+.live-pin-cust{background:#01193D}
 .driver-dot{position:absolute;z-index:20}
-.driver-arrow{position:absolute;left:50%;top:-13px;width:0;height:0;margin-left:-6px;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:11px solid #006037;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+.driver-arrow{position:absolute;left:50%;top:-13px;width:0;height:0;margin-left:-6px;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:11px solid #01193D;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
 .order-id{font-family:"Archivo";font-weight:900;font-size:18px;letter-spacing:.03em}
 .lookup-row{display:flex;gap:8px;flex-wrap:wrap}
 .lookup-row input{flex:1 1 200px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:11px 12px;font-weight:700;text-transform:uppercase}
-.submit-error{display:none;background:#fdecec;border:2px solid #d92d20;border-radius:12px;padding:12px 14px;font-weight:800;color:#7a1a12;margin-top:12px}
-.btn-card{background:#006037;color:#fff;box-shadow:0 8px 20px rgba(0,96,55,.30)}
-.pay-disclaimer{background:#ffd23e;color:#10243e;border:2px solid #10243e;border-radius:14px;padding:12px 14px;font-weight:600}
+.submit-error{display:none;background:#fdecec;border:2px solid #DE0202;border-radius:12px;padding:12px 14px;font-weight:800;color:#7a1a12;margin-top:12px}
+.btn-card{background:#01193D;color:#fff;box-shadow:0 8px 20px rgba(0,96,55,.30)}
+.pay-disclaimer{background:#FDECEC;color:#01193D;border:2px solid #01193D;border-radius:14px;padding:12px 14px;font-weight:600}
 .btn-card:hover{background:#004d2c}
 @media (prefers-reduced-motion: reduce){ html{scroll-behavior:auto} }
 /* ===== multi-page layout ===== */
@@ -314,7 +314,7 @@ body .pg.pg-hidden{display:none !important}
 .logo-img{height:84px;width:auto;background:#fff;border-radius:12px}
 .brand-sub{font-family:"Archivo";font-weight:900;font-size:15px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
 .cart-icon-btn{position:relative;background:var(--brand);color:#fff;border:0;border-radius:999px;padding:11px 18px;font-weight:900;cursor:pointer;min-height:48px;font-size:17px;grid-column:3;justify-self:end;margin-right:8px}
-.cart-icon-btn .cart-count{background:var(--amber);color:#10243e;border-radius:999px;padding:2px 9px;margin-left:6px;font-size:15px}
+.cart-icon-btn .cart-count{background:var(--amber);color:#01193D;border-radius:999px;padding:2px 9px;margin-left:6px;font-size:15px}
 .main-nav{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;padding-top:6px;padding-bottom:10px}
 .main-nav button{border:2px solid transparent;background:transparent;color:var(--ink);border-radius:999px;padding:9px 16px;font-weight:900;cursor:pointer;min-height:44px;font-size:15px}
 .main-nav button:hover{border-color:var(--line)}
@@ -339,7 +339,7 @@ body .pg.pg-hidden{display:none !important}
 
 <header class="topbar">
   <div class="wrap topbar-in">
-    <button class="brand-btn" data-nav="shopping" aria-label="SnackDash — back to Shopping"><img class="logo-img" src="assets/logo.png" alt="SnackDash logo"><span class="brand-sub">Customer Portal</span></button>
+    <button class="brand-btn" data-nav="shopping" aria-label="Carolina Dasher — back to Shopping"><img class="logo-img" src="assets/logo.png" alt="Carolina Dasher logo"><span class="brand-sub">Customer Portal</span></button>
     <button class="cart-icon-btn" data-nav="cart" aria-label="Open your cart and checkout">🛒 Cart <span class="cart-count" id="cartCountTop">0</span></button>
   </div>
   <nav class="wrap main-nav" aria-label="Main navigation">
@@ -356,11 +356,11 @@ body .pg.pg-hidden{display:none !important}
   <div class="wrap hero-grid">
     <div>
       <h1>Snacks, fast food<br>&amp; more — <em>delivered for you.</em></h1>
-      <p class="lead"><strong>SnackDash</strong> is Nick's independent delivery service in Clinton — not affiliated with Walmart, and not Walmart Spark. Browse snacks, candy and drinks from <strong>Walmart Supercenter #2580</strong>, fast food from local restaurants, and packaged goods from the Han-Dee Hugo's gas station. You pay only after Nick accepts your order — he picks it up and brings it straight to your door.</p>
+      <p class="lead"><strong>Carolina Dasher</strong> is Nick's independent delivery service in Clinton — not affiliated with Walmart, and not Walmart Spark. Browse snacks, candy and drinks from <strong>Walmart Supercenter #2580</strong>, fast food from local restaurants, and packaged goods from the Han-Dee Hugo's gas station. You pay only after Nick accepts your order — he picks it up and brings it straight to your door.</p>
       <div style="background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);border-radius:14px;padding:12px 14px;margin-top:16px;font-weight:700">
         📍 <strong>Walmart Supercenter #2580</strong> · 1415 Sunset Ave, Clinton, NC 28328<br>
         🕕 Open daily 6 AM – 11 PM · Groceries from Food Lion, 347 North Blvd · Fast food from McDonald's, Wendy's, Taco Bell &amp; Waffle House · Gas station goods from Han-Dee Hugo's, 926 Sunset Ave<br>
-        🚗 Delivery within 30 miles of the pickup store · SnackDash is independent — not Walmart Spark
+        🚗 Delivery within 30 miles of the pickup store · Carolina Dasher is independent — not Walmart Spark
       </div>
     </div>
     <div class="hero-img"><img src="assets/hero.webp" alt="Illustration of snack bags, soda cans, candies and cookies laid out on a blue checkered tablecloth"></div>
@@ -393,13 +393,13 @@ body .pg.pg-hidden{display:none !important}
   <section id="how" class="pg pg-how">
     <button class="back-btn" data-nav="shopping">← Back to Shopping</button>
     <div class="sec-head"><div><h2>How it works</h2><p>Simple from start to finish — you order, Nick confirms, then you pay and he delivers.</p></div></div>
-    <div style="background:#fff3d6;border:2px solid var(--brand);border-radius:14px;padding:14px 16px;margin-bottom:16px;font-weight:700;color:#10243e">SnackDash is an independent delivery service run by Nick. It is not affiliated with Walmart, and it is not Walmart Spark. What you'll need: a phone number so Nick can reach you about your order, and a way to pay — a Venmo account, or any card or phone wallet through Stripe.</div>
+    <div style="background:#fff3d6;border:2px solid var(--brand);border-radius:14px;padding:14px 16px;margin-bottom:16px;font-weight:700;color:#01193D">Carolina Dasher is an independent delivery service run by Nick. It is not affiliated with Walmart, and it is not Walmart Spark. What you'll need: a phone number so Nick can reach you about your order, and a way to pay — a Venmo account, or any card or phone wallet through Stripe.</div>
     <div class="steps" style="grid-template-columns:repeat(2,1fr)">
       <div class="step"><div class="step-num">1</div><h3>Browse and add to cart</h3><p>Pick a tab at the top — <strong>Shopping</strong>, <strong>Fast Food</strong>, or <strong>Gas Station</strong>. Under Shopping you'll find Walmart (Snacks, Candy, Drinks, and groceries) and Food Lion (groceries); under Fast Food, McDonald's, Wendy's, Taco Bell, and Waffle House; under Gas Station, Han-Dee Hugo's scanned-in items. On each item, use the quantity selector and tap <strong>Add</strong> to put it in your cart.</p></div>
       <div class="step"><div class="step-num">2</div><h3>Open the cart to check out</h3><p>Tap the cart icon at the top right — on your phone, tap the cart bar at the bottom of the screen. Review your order, add your name, phone number, and delivery address, and add an optional tip.</p></div>
       <div class="step"><div class="step-num">3</div><h3>Tap Request Order</h3><p>On the checkout page, pick how you'll pay, then tap <strong>Request Order</strong>. Paying by card: your card is authorized first (a hold, not a charge) — your order is saved once the hold is confirmed. Paying with Venmo: your order is saved right away and you pay after Nick accepts.</p></div>
       <div class="step"><div class="step-num">4</div><h3>Nick accepts or declines</h3><p>Your checkout page shows your order's live status while you wait. If another order is ahead of yours, you'll see you're in line — your order comes up next. If Nick declines, a notice shows here — a card hold is released right away, and a Venmo payment is never taken. There's nothing you need to do.</p></div>
-      <div class="step"><div class="step-num">5</div><h3>If accepted, Nick shops and delivers</h3><p>Once Nick accepts, he shops your items and delivers them. <strong>Card:</strong> the hold becomes the payment — you already authorized it when you ordered, so there's nothing more to pay. <strong>Venmo:</strong> <strong>Pay Now</strong> unlocks on your checkout page with <strong>Check out with Venmo</strong> and your exact total, tip included, already filled in. You'll need a Venmo account, or any card or phone wallet (cards, Apple Pay, Google Pay, Cash App Pay, Samsung Pay) for the card option. <strong>How paying works:</strong> SnackDash is only the door that takes you to the place where you pay. If you pay with a debit card, Cash App, Apple Pay, Samsung Pay, or Google Pay, you pay on Stripe's page — not on SnackDash. If you pay with Venmo, you pay on Venmo's page. SnackDash never sees your card number, and it never keeps it. Your name, address, and phone number are only used to bring your order to you. When your order is done, SnackDash erases them for good. The only things SnackDash keeps are the ones needed for taxes: the date you ordered, what you bought, how much it cost, the delivery fee, the tip, how far the driver drove, how you paid, and the last 4 numbers of your card, if you paid by card. Want to keep your receipt? Take a screenshot of it before you start a new order — once you start a new order, this receipt goes away.</p></div>
+      <div class="step"><div class="step-num">5</div><h3>If accepted, Nick shops and delivers</h3><p>Once Nick accepts, he shops your items and delivers them. <strong>Card:</strong> the hold becomes the payment — you already authorized it when you ordered, so there's nothing more to pay. <strong>Venmo:</strong> <strong>Pay Now</strong> unlocks on your checkout page with <strong>Check out with Venmo</strong> and your exact total, tip included, already filled in. You'll need a Venmo account, or any card or phone wallet (cards, Apple Pay, Google Pay, Cash App Pay, Samsung Pay) for the card option. <strong>How paying works:</strong> Carolina Dasher is only the door that takes you to the place where you pay. If you pay with a debit card, Cash App, Apple Pay, Samsung Pay, or Google Pay, you pay on Stripe's page — not on Carolina Dasher. If you pay with Venmo, you pay on Venmo's page. Carolina Dasher never sees your card number, and it never keeps it. Your name, address, and phone number are only used to bring your order to you. When your order is done, Carolina Dasher erases them for good. The only things Carolina Dasher keeps are the ones needed for taxes: the date you ordered, what you bought, how much it cost, the delivery fee, the tip, how far the driver drove, how you paid, and the last 4 numbers of your card, if you paid by card. Want to keep your receipt? Take a screenshot of it before you start a new order — once you start a new order, this receipt goes away.</p></div>
     </div>
     <div class="fees" style="margin-top:16px">
       <div class="fee-card">
@@ -743,7 +743,7 @@ body .pg.pg-hidden{display:none !important}
             <div class="cta-row" style="margin-top:0">
               <a class="btn btn-venmo" id="venmoBtn" href="https://venmo.com/u/chuchee93" target="_blank" rel="noopener">Check out with Venmo</a>
             </div>
-            <p class="pay-disclaimer" style="margin:10px 0 0"><strong>How paying works:</strong> SnackDash is only the door that takes you to the place where you pay. If you pay with a debit card, Cash App, Apple Pay, Samsung Pay, or Google Pay, you pay on Stripe's page — not on SnackDash. If you pay with Venmo, you pay on Venmo's page. SnackDash never sees your card number, and it never keeps it. Your name, address, and phone number are only used to bring your order to you. When your order is done, SnackDash erases them for good. The only things SnackDash keeps are the ones needed for taxes: the date you ordered, what you bought, how much it cost, the delivery fee, the tip, how far the driver drove, how you paid, and the last 4 numbers of your card, if you paid by card. Want to keep your receipt? Take a screenshot of it before you start a new order — once you start a new order, this receipt goes away.</p>
+            <p class="pay-disclaimer" style="margin:10px 0 0"><strong>How paying works:</strong> Carolina Dasher is only the door that takes you to the place where you pay. If you pay with a debit card, Cash App, Apple Pay, Samsung Pay, or Google Pay, you pay on Stripe's page — not on Carolina Dasher. If you pay with Venmo, you pay on Venmo's page. Carolina Dasher never sees your card number, and it never keeps it. Your name, address, and phone number are only used to bring your order to you. When your order is done, Carolina Dasher erases them for good. The only things Carolina Dasher keeps are the ones needed for taxes: the date you ordered, what you bought, how much it cost, the delivery fee, the tip, how far the driver drove, how you paid, and the last 4 numbers of your card, if you paid by card. Want to keep your receipt? Take a screenshot of it before you start a new order — once you start a new order, this receipt goes away.</p>
             </div>
           </div>
           <div class="paynow-box" id="statusPaidRow" style="display:none">
@@ -786,9 +786,9 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer><div class="wrap">SnackDash Customer Portal · Independent delivery service run by Nick in Clinton, NC. SnackDash is not affiliated with Walmart and is not Walmart Spark. Walmart items are shopped at Walmart Supercenter #2580 · 1415 Sunset Ave, Clinton, NC 28328 · Open daily 6 AM–11 PM. Fast food is picked up at each restaurant; gas station items at Han-Dee Hugo's, 926 Sunset Ave. Card payments are authorized when you order and charged only if Nick accepts; Venmo is paid after he accepts (total, tip included, filled in for you). <span style="opacity:.65">· Customer build Dec 6, 2026 — menu from Cloudflare, no Firebase overrides</span></div></footer>
+<footer><div class="wrap">Carolina Dasher Customer Portal · Independent delivery service run by Nick in Clinton, NC. Carolina Dasher is not affiliated with Walmart and is not Walmart Spark. Walmart items are shopped at Walmart Supercenter #2580 · 1415 Sunset Ave, Clinton, NC 28328 · Open daily 6 AM–11 PM. Fast food is picked up at each restaurant; gas station items at Han-Dee Hugo's, 926 Sunset Ave. Card payments are authorized when you order and charged only if Nick accepts; Venmo is paid after he accepts (total, tip included, filled in for you). <span style="opacity:.65">· Customer build Dec 6, 2026 — Carolina Dasher · menu from Cloudflare, no Firebase overrides</span></div></footer>
 
-<div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#10243e;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
+<div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
 
 <!-- Firebase Auth SDK (compat) — Auth ONLY. RTDB stays plain REST fetch(). -->
@@ -21123,7 +21123,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-06-02";
+var MENU_VERSION = "cust-2026-12-06-03";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -22366,7 +22366,7 @@ function update(){
     // -> the button disappears (Venmo Pay Now takes over in renderMyStatus,
     // card orders are already authorized); declined -> red "Declined" for
     // the life of the browser session.
-    if(declinedWiped){ reqBtn.disabled = true; reqBtn.style.opacity = "1"; reqBtn.textContent = "Declined"; reqBtn.style.background = "#dc2626"; reqBtn.style.color = "#fff"; }
+    if(declinedWiped){ reqBtn.disabled = true; reqBtn.style.opacity = "1"; reqBtn.textContent = "Declined"; reqBtn.style.background = "#DE0202"; reqBtn.style.color = "#fff"; }
     else if(myOrderId && myOrder && myOrder.status === "accepted"){ reqBtn.disabled = true; reqBtn.style.display = "none"; }
     else if(myOrderId && myOrder && (myOrder.status === "pending" || myOrder.status === "queued")){ reqBtn.disabled = true; reqBtn.style.opacity = ".45"; reqBtn.textContent = "Request Order"; }
     else if(sendingOrder){ reqBtn.disabled = true; reqBtn.style.opacity = ".6"; reqBtn.textContent = "Sending your order…"; }
@@ -22786,7 +22786,7 @@ function statusInfo(order){
     return {badge:"Accepted", cls:"status-accepted", text:"Order accepted", note:"Nick accepted your order. Pay Now is unlocked below — pay your total with Venmo, and Nick will then pick up your items at " + orderStoreShort(order) + " and deliver them to you."};
   }
   if(order.status === "declined") return {badge:"Declined", cls:"status-declined", text:"Order declined", note:"We're sorry — Nick isn't able to take this order right now, so it has been declined. " + (order.paymentCaptured ? "Your payment has been refunded, so the money is on its way back to you." : (order.paymentMethod === "stripe" || declinedWasStripe) ? "The hold on your card has been released, so no money has moved." : "No payment was taken and no money has moved, so there's nothing you need to do.") + " You're welcome to try again later." + (order.declineReason ? " " + declineReasonText(order.declineReason) : "")};
-  if(order.status === "completed") return {badge:"Completed", cls:"status-completed", text:"Order completed", note:"Your order has been delivered. Thanks for ordering with SnackDash!"};
+  if(order.status === "completed") return {badge:"Completed", cls:"status-completed", text:"Order completed", note:"Your order has been delivered. Thanks for ordering with Carolina Dasher!"};
   if(order.paymentMethod === "stripe" && order.paymentCaptured) return {badge:"Pending", cls:"status-pending", text:"Waiting for Nick to confirm…", note:"Your payment was already taken when you authorized it — if Nick declines, it's refunded right away. This page checks for his reply automatically."};
   if(order.paymentMethod === "stripe") return {badge:"Pending", cls:"status-pending", text:"Waiting for Nick to confirm…", note:"Your payment is authorized (on hold) — the money is only taken if Nick accepts. This page checks for his reply automatically."};
   return {badge:"Pending", cls:"status-pending", text:"Waiting for Nick to confirm…", note:"Your order was sent to Nick. This page checks for his reply automatically — as soon as he accepts, Pay Now unlocks here with the Venmo button so you can pay."};
@@ -23024,7 +23024,7 @@ function showTestBanner(){
     var __tb = document.createElement("div");
     __tb.id = "stripeTestBanner";
     __tb.textContent = "TEST MODE — no real money moves. Development test only.";
-    __tb.style.cssText = "position:sticky;top:0;z-index:9999;background:#ffd400;color:#111;font-weight:800;text-align:center;padding:10px 12px;font-size:15px;border-bottom:3px solid #111;";
+    __tb.style.cssText = "position:sticky;top:0;z-index:9999;background:#01193D;color:#fff;font-weight:800;text-align:center;padding:10px 12px;font-size:15px;border-bottom:3px solid #DE0202;";
     document.body.insertBefore(__tb, document.body.firstChild);
   }catch(e){}
 }
@@ -23362,13 +23362,13 @@ function renderMyStatus(){
       pb.removeAttribute("target");
       if(testSent){
         pb.textContent = "TEST Venmo payment sent (simulated) — waiting for Nick to confirm";
-        pb.style.background = "#16a34a";
-        pb.style.borderColor = "#16a34a";
+        pb.style.background = "#01193D";
+        pb.style.borderColor = "#01193D";
         pb.onclick = function(e){ if(e) e.preventDefault(); showToast("TEST Venmo payment already simulated — Nick will confirm it from his driver portal."); };
       } else {
         pb.textContent = "TEST — Simulate Venmo Payment — " + money(Number(myOrder.total)||0);
-        pb.style.background = "#7c3aed";
-        pb.style.borderColor = "#7c3aed";
+        pb.style.background = "#DE0202";
+        pb.style.borderColor = "#DE0202";
         pb.onclick = function(e){
           if(e) e.preventDefault();
           try{ localStorage.setItem("snackdash-test-venmo-sent-" + myOrderId, "1"); }catch(err){}
@@ -23377,9 +23377,9 @@ function renderMyStatus(){
         };
       }
       var payNote = byId("statusPayNote");
-      if(payNote) payNote.textContent = "TEST MODE — This is a test Venmo order. Tap the purple button to simulate the Venmo payment (no real money, no Venmo app). Nick confirms it from his driver portal.";
+      if(payNote) payNote.textContent = "TEST MODE — This is a test Venmo order. Tap the red button to simulate the Venmo payment (no real money, no Venmo app). Nick confirms it from his driver portal.";
     } else {
-      pb.setAttribute("href", "https://venmo.com/chuchee93?txn=pay&amount=" + (Number(myOrder.total)||0).toFixed(2) + "&note=" + encodeURIComponent("SnackDash Order " + myOrderId));
+      pb.setAttribute("href", "https://venmo.com/chuchee93?txn=pay&amount=" + (Number(myOrder.total)||0).toFixed(2) + "&note=" + encodeURIComponent("Carolina Dasher Order " + myOrderId));
       pb.setAttribute("target", "_blank");
       pb.textContent = "Check out with Venmo — " + money(Number(myOrder.total)||0);
       pb.style.background = "";
@@ -24283,7 +24283,7 @@ function liveBuildMap(){
   svg.setAttribute("height", "100%");
   liveRoutePoly = document.createElementNS(svgNS, "polyline");
   liveRoutePoly.setAttribute("fill", "none");
-  liveRoutePoly.setAttribute("stroke", "#2fbf71");
+  liveRoutePoly.setAttribute("stroke", "#01193D");
   liveRoutePoly.setAttribute("stroke-width", "4");
   liveRoutePoly.setAttribute("stroke-linejoin", "round");
   liveRoutePoly.setAttribute("stroke-linecap", "round");
@@ -24293,7 +24293,7 @@ function liveBuildMap(){
      order = no glow, never a ring. */
   liveHousePoly = document.createElementNS(svgNS, "polygon");
   liveHousePoly.setAttribute("fill", "rgba(255,45,45,0.10)");
-  liveHousePoly.setAttribute("stroke", "#ff2d2d");
+  liveHousePoly.setAttribute("stroke", "#DE0202");
   liveHousePoly.setAttribute("stroke-width", "4");
   liveHousePoly.setAttribute("stroke-linejoin", "round");
   liveHousePoly.setAttribute("stroke-linecap", "round");
