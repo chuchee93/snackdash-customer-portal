@@ -786,7 +786,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer><div class="wrap">SnackDash Customer Portal · Independent delivery service run by Nick in Clinton, NC. SnackDash is not affiliated with Walmart and is not Walmart Spark. Walmart items are shopped at Walmart Supercenter #2580 · 1415 Sunset Ave, Clinton, NC 28328 · Open daily 6 AM–11 PM. Fast food is picked up at each restaurant; gas station items at Han-Dee Hugo's, 926 Sunset Ave. Card payments are authorized when you order and charged only if Nick accepts; Venmo is paid after he accepts (total, tip included, filled in for you). <span style="opacity:.65">· Customer build Dec 5, 2026 — two-channel (live/test) + hold verify fix</span></div></footer>
+<footer><div class="wrap">SnackDash Customer Portal · Independent delivery service run by Nick in Clinton, NC. SnackDash is not affiliated with Walmart and is not Walmart Spark. Walmart items are shopped at Walmart Supercenter #2580 · 1415 Sunset Ave, Clinton, NC 28328 · Open daily 6 AM–11 PM. Fast food is picked up at each restaurant; gas station items at Han-Dee Hugo's, 926 Sunset Ave. Card payments are authorized when you order and charged only if Nick accepts; Venmo is paid after he accepts (total, tip included, filled in for you). <span style="opacity:.65">· Customer build Dec 6, 2026 — load-once menu cache + Enter-only search</span></div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#10243e;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -21111,7 +21111,155 @@ function breakfastHoursText(store){
   function fmt(t){ var a=t.split(":"); var hh=+a[0]; var ap = hh>=12?"PM":"AM"; hh = hh%12; if(hh===0) hh=12; return hh+":"+a[1]+" "+ap; }
   return "Breakfast "+fmt(h.start)+"–"+fmt(h.end);
 }
-function prodById(id){ var f = PRODUCTS.filter(function(x){ return x.id===id; }); return f.length ? f[0] : null; }
+
+/* --- Load-once menu cache (Dec 6 2026, driver + customer lag fix) ---
+   The menu data is baked into this page (PRODUCTS), so there is no re-fetch
+   to avoid — the win is: filter it ONCE into per-page lists and keep them in
+   memory, render only the visible page from that copy, and keep a disk copy
+   (IndexedDB) keyed to MENU_VERSION so a repeat visit rebuilds the in-memory
+   lists from disk instead of re-filtering ~20,000 products. Browser cache +
+   IndexedDB live on disk and survive closing the browser; only the in-memory
+   list is rebuilt, from the disk copy, and only when the menu version changes
+   is a fresh build needed. Overrides still mutate the live PRODUCTS objects
+   in place, so prices/stock stay correct — the cache holds references to
+   those same objects, never copies. */
+var MENU_VERSION = "cust-2026-12-06-01";
+var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
+var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
+var prodByIdMap = null, prodByIdMapLen = -1;
+var cartQtyOnlyUpdate = false;    // set by pure cart-quantity taps so update() can skip the grid rebuild
+var lastQtyTouchedId = null;
+var lastGridKey = null;           // grid state the last full renderMenu built for
+function getPageList(catKey){
+  if(pageListCache.rev !== menuDataRev || pageListCache.len !== PRODUCTS.length){
+    pageListCache = { rev: menuDataRev, len: PRODUCTS.length, lists:{} };
+  }
+  var list = pageListCache.lists[catKey];
+  if(!list){
+    list = PRODUCTS.filter(function(p){ return p.cat === catKey && !p.hidden; });
+    pageListCache.lists[catKey] = list;
+    if(catKey === "foodlion"){
+      var counts = {};
+      list.forEach(function(p){ counts[p.sub] = (counts[p.sub] || 0) + 1; });
+      pageListCache.flSubCounts = counts;
+    }
+  }
+  return list;
+}
+function gridKey(){
+  var se = byId("search-" + currentPage);
+  var q = se && se.value ? se.value : "";
+  return currentPage + "|" + q + "|" + flSub + "|" + menuDataRev + "|" + MENU_VERSION;
+}
+function tryQtyOnlyUpdate(){
+  if(lastGridKey === null || lastGridKey !== gridKey() || !lastQtyTouchedId) return false;
+  var grid = byId("grid-" + currentPage);
+  var id = lastQtyTouchedId; lastQtyTouchedId = null;
+  if(grid){
+    var card = grid.querySelector('[data-card="' + id + '"]');
+    if(card){
+      var qEl = card.querySelector(".qty");
+      if(qEl) qEl.textContent = qtyForProduct(id);
+    }
+  }
+  return true;
+}
+/* IndexedDB disk copy of the per-page item-id lists, keyed to MENU_VERSION.
+   Async and non-blocking: menuDataPrepCust() resolves once the record is
+   read (or built from PRODUCTS and saved) or after a 600ms cap, and
+   renderMenu always falls back to building synchronously from PRODUCTS. */
+var MENU_IDB_DB = "snackdash-menu", MENU_IDB_STORE = "menu";
+function idbOpenCust(){
+  return new Promise(function(res){
+    try{
+      if(!window.indexedDB){ res(null); return; }
+      var rq = window.indexedDB.open(MENU_IDB_DB, 1);
+      rq.onupgradeneeded = function(){ try{ rq.result.createObjectStore(MENU_IDB_STORE); }catch(e){} };
+      rq.onsuccess = function(){ res(rq.result); };
+      rq.onerror = function(){ res(null); };
+      setTimeout(function(){ res(null); }, 600);
+    }catch(e){ res(null); }
+  });
+}
+function idbGetCust(db, key){
+  return new Promise(function(res){
+    try{
+      var tx = db.transaction(MENU_IDB_STORE, "readonly");
+      var rq = tx.objectStore(MENU_IDB_STORE).get(key);
+      rq.onsuccess = function(){ res(rq.result || null); };
+      rq.onerror = function(){ res(null); };
+      setTimeout(function(){ res(null); }, 600);
+    }catch(e){ res(null); }
+  });
+}
+function idbPutCust(db, rec){
+  try{
+    var tx = db.transaction(MENU_IDB_STORE, "readwrite");
+    tx.objectStore(MENU_IDB_STORE).put(rec, rec.version);
+    tx.objectStore(MENU_IDB_STORE).getAllKeys().onsuccess = function(e){
+      try{
+        var keys = e.target.result || [];
+        keys.forEach(function(k){ if(k !== rec.version){ tx.objectStore(MENU_IDB_STORE).delete(k); } });
+      }catch(err){}
+    };
+  }catch(e){}
+}
+function menuDataListsCust(){
+  var lists = {};
+  CATS.forEach(function(cat){ lists[cat.key] = getPageList(cat.key).map(function(p){ return p.id; }); });
+  return lists;
+}
+function menuDataSaveCust(){
+  try{
+    if(!window.indexedDB) return;
+    idbOpenCust().then(function(db){
+      if(!db) return;
+      idbPutCust(db, { version: MENU_VERSION, savedAt: Date.now(), productsLength: PRODUCTS.length, lists: menuDataListsCust() });
+    });
+  }catch(e){}
+}
+function menuDataPrepCust(){
+  var done = false;
+  return new Promise(function(resolve){
+    function finish(){ if(!done){ done = true; resolve(); } }
+    setTimeout(finish, 600);
+    try{
+      if(!window.indexedDB){ finish(); return; }
+      idbOpenCust().then(function(db){
+        if(!db){ finish(); return; }
+        idbGetCust(db, MENU_VERSION).then(function(rec){
+          try{
+            if(rec && rec.version === MENU_VERSION && rec.productsLength === PRODUCTS.length && rec.lists){
+              var lists = {};
+              Object.keys(rec.lists).forEach(function(k){
+                var arr = [];
+                (rec.lists[k] || []).forEach(function(id){
+                  var p = prodById(id);
+                  if(p && !p.hidden && p.cat === k) arr.push(p);
+                });
+                lists[k] = arr;
+              });
+              pageListCache = { rev: menuDataRev, len: PRODUCTS.length, lists: lists };
+              var fl = lists["foodlion"] || [];
+              var counts = {};
+              fl.forEach(function(p){ counts[p.sub] = (counts[p.sub] || 0) + 1; });
+              pageListCache.flSubCounts = counts;
+            } else {
+              menuDataSaveCust();
+            }
+          }catch(e){}
+          finish();
+        });
+      });
+    }catch(e){ finish(); }
+  });
+}
+function prodById(id){
+  if(!prodByIdMap || prodByIdMapLen !== PRODUCTS.length){
+    prodByIdMap = {}; PRODUCTS.forEach(function(x){ if(!(x.id in prodByIdMap)) prodByIdMap[x.id] = x; }); prodByIdMapLen = PRODUCTS.length;
+  }
+  return prodByIdMap[id] || null;
+}
 function optsKey(opts){
   if(!opts) return "";
   var parts = [];
@@ -21878,8 +22026,9 @@ var flSub = "all";
 function flSubLabel(k){ for(var i=0;i<FL_SUBS.length;i++){ if(FL_SUBS[i][0]===k) return FL_SUBS[i][1]; } return ""; }
 function renderFlChips(){
   var el = byId("flSubChips"); if(!el) return;
+  var fl = getPageList("foodlion"); var flCounts = pageListCache.flSubCounts || {};
   el.innerHTML = FL_SUBS.map(function(s){
-    var n = PRODUCTS.filter(function(p){ return p.cat==="foodlion" && !p.hidden && (s[0]==="all" || p.sub===s[0]); }).length;
+    var n = s[0]==="all" ? fl.length : (flCounts[s[0]] || 0);
     return '<button type="button" data-flsub="'+s[0]+'" class="'+(flSub===s[0]?"active":"")+'">'+s[1]+' ('+n+')</button>';
   }).join("");
   el.querySelectorAll("[data-flsub]").forEach(function(b){
@@ -21951,7 +22100,7 @@ function renderMenu(){
     var q = (searchEl && searchEl.value ? searchEl.value : "").toLowerCase().trim();
     if(FF_CHAINS.indexOf(cat.key) > -1){ grid.className = "ff-page"; renderFastFood(cat, q); var emptyEl0 = byId("empty-"+cat.key); if(emptyEl0) emptyEl0.style.display = "none"; return; }
     grid.className = "grid";
-    var items = PRODUCTS.filter(function(p){ return p.cat===cat.key && !p.hidden && (q==="" || (p.name+" "+p.size+" "+(p.look||"")).toLowerCase().indexOf(q)>-1) && (cat.key!=="foodlion" || flSub==="all" || p.sub===flSub); });
+    var items = getPageList(cat.key).filter(function(p){ return (q==="" || (p.name+" "+p.size+" "+(p.look||"")).toLowerCase().indexOf(q)>-1) && (cat.key!=="foodlion" || flSub==="all" || p.sub===flSub); });
     grid.innerHTML = "";
     if(cat.key === "foodlion"){
       // Atomic swap (Dec 6 2026, BUG 2 fix): build the whole grid as one HTML
@@ -22025,9 +22174,9 @@ function renderMenu(){
     }
     // wire buttons
     if(cat.key !== "foodlion"){ // BUG 2 fix: Food Lion buttons use delegation (see init below), not per-button listeners
-    grid.querySelectorAll("[data-add]").forEach(function(b){ b.addEventListener("click", function(){ var id=b.getAttribute("data-add"); var prod = prodById(id); if(!prod) return; var st2 = getCardState(prod); var opts = {}; if(prod.sizeIds) opts.size = st2.size; if(st2.custom && st2.custom.length) opts.custom = st2.custom.slice(); if(lineUnitPrice({id:id, opts:opts}) == null) return; addLine(id, opts); update(); showToast("Added to your cart"); }); });
-    grid.querySelectorAll("[data-inc]").forEach(function(b){ b.addEventListener("click", function(){ var id=b.getAttribute("data-inc"); var prod = prodById(id); if(!prod) return; var st2 = getCardState(prod); var opts = {}; if(prod.sizeIds) opts.size = st2.size; if(st2.custom && st2.custom.length) opts.custom = st2.custom.slice(); if(lineUnitPrice({id:id, opts:opts}) == null) return; addLine(id, opts); update(); }); });
-    grid.querySelectorAll("[data-dec]").forEach(function(b){ b.addEventListener("click", function(){ var id=b.getAttribute("data-dec"); decLine(id); update(); }); });
+    grid.querySelectorAll("[data-add]").forEach(function(b){ b.addEventListener("click", function(){ var id=b.getAttribute("data-add"); var prod = prodById(id); if(!prod) return; var st2 = getCardState(prod); var opts = {}; if(prod.sizeIds) opts.size = st2.size; if(st2.custom && st2.custom.length) opts.custom = st2.custom.slice(); if(lineUnitPrice({id:id, opts:opts}) == null) return; addLine(id, opts); cartQtyOnlyUpdate=true; lastQtyTouchedId=id; update(); showToast("Added to your cart"); }); });
+    grid.querySelectorAll("[data-inc]").forEach(function(b){ b.addEventListener("click", function(){ var id=b.getAttribute("data-inc"); var prod = prodById(id); if(!prod) return; var st2 = getCardState(prod); var opts = {}; if(prod.sizeIds) opts.size = st2.size; if(st2.custom && st2.custom.length) opts.custom = st2.custom.slice(); if(lineUnitPrice({id:id, opts:opts}) == null) return; addLine(id, opts); cartQtyOnlyUpdate=true; lastQtyTouchedId=id; update(); }); });
+    grid.querySelectorAll("[data-dec]").forEach(function(b){ b.addEventListener("click", function(){ var id=b.getAttribute("data-dec"); decLine(id); cartQtyOnlyUpdate=true; lastQtyTouchedId=id; update(); }); });
     grid.querySelectorAll("[data-size]").forEach(function(b){ b.addEventListener("click", function(){ var parts=b.getAttribute("data-size").split("|"); var st2=getCardState(prodById(parts[0])); st2.size=parts[1]; update(); }); });
     grid.querySelectorAll("[data-frysize]").forEach(function(b){ b.addEventListener("click", function(){ var parts=b.getAttribute("data-frysize").split("|"); var st2=getCardState(prodById(parts[0])); st2.frySize=parts[1]; st2.noFry=false; update(); }); });
     grid.querySelectorAll("[data-nofry]").forEach(function(b){ b.addEventListener("click", function(){ var st2=getCardState(prodById(b.getAttribute("data-nofry"))); st2.noFry=!st2.noFry; update(); }); });
@@ -22036,9 +22185,10 @@ function renderMenu(){
     grid.querySelectorAll("[data-drinksize]").forEach(function(b){ b.addEventListener("click", function(){ var parts=b.getAttribute("data-drinksize").split("|"); var st2=getCardState(prodById(parts[0])); st2.drinkSize=parts[1]; st2.noDrink=false; update(); }); });
     grid.querySelectorAll("[data-nodrink]").forEach(function(b){ b.addEventListener("click", function(){ var st2=getCardState(prodById(b.getAttribute("data-nodrink"))); st2.noDrink=!st2.noDrink; update(); }); });
     grid.querySelectorAll("[data-custom]").forEach(function(b){ b.addEventListener("click", function(){ var parts=b.getAttribute("data-custom").split("|"); var st2=getCardState(prodById(parts[0])); var ix=st2.custom.indexOf(parts[1]); if(ix>-1) st2.custom.splice(ix,1); else st2.custom.push(parts[1]); update(); }); });
-    grid.querySelectorAll("[data-addmeal]").forEach(function(b){ b.addEventListener("click", function(){ var id=b.getAttribute("data-addmeal"); var prod=prodById(id); if(!prod||!prod.meal) return; var st2=getCardState(prod); var mo={mealId:prod.meal.mealId, frySize:st2.frySize, noFry:st2.noFry, drinkId:st2.drinkId, drinkSize:st2.drinkSize, noDrink:st2.noDrink}; var opts={meal:mo}; if(st2.custom&&st2.custom.length) opts.custom=st2.custom.slice(); if(lineUnitPrice({id:id,opts:opts})==null) return; addLine(id, opts); update(); showToast("Meal added to your cart"); }); });
+    grid.querySelectorAll("[data-addmeal]").forEach(function(b){ b.addEventListener("click", function(){ var id=b.getAttribute("data-addmeal"); var prod=prodById(id); if(!prod||!prod.meal) return; var st2=getCardState(prod); var mo={mealId:prod.meal.mealId, frySize:st2.frySize, noFry:st2.noFry, drinkId:st2.drinkId, drinkSize:st2.drinkSize, noDrink:st2.noDrink}; var opts={meal:mo}; if(st2.custom&&st2.custom.length) opts.custom=st2.custom.slice(); if(lineUnitPrice({id:id,opts:opts})==null) return; addLine(id, opts); cartQtyOnlyUpdate=true; lastQtyTouchedId=id; update(); showToast("Meal added to your cart"); }); });
     }
   });
+  lastGridKey = gridKey();
   renderFlChips();
 }
 
@@ -22081,10 +22231,10 @@ document.querySelectorAll("[data-nav]").forEach(function(b){
   }
   flGrid.addEventListener("click", function(e){
     var b = flBtn(e.target); if(!b) return;
-    if(b.hasAttribute("data-add")){ var id=b.getAttribute("data-add"); var prod = prodById(id); if(!prod) return; var st2 = getCardState(prod); var opts = {}; if(prod.sizeIds) opts.size = st2.size; if(st2.custom && st2.custom.length) opts.custom = st2.custom.slice(); if(lineUnitPrice({id:id, opts:opts}) == null) return; addLine(id, opts); update(); showToast("Added to your cart"); return; }
-    if(b.hasAttribute("data-inc")){ var id2=b.getAttribute("data-inc"); var prod2 = prodById(id2); if(!prod2) return; var st3 = getCardState(prod2); var opts2 = {}; if(prod2.sizeIds) opts2.size = st3.size; if(st3.custom && st3.custom.length) opts2.custom = st3.custom.slice(); if(lineUnitPrice({id:id2, opts:opts2}) == null) return; addLine(id2, opts2); update(); return; }
-    if(b.hasAttribute("data-dec")){ var id3=b.getAttribute("data-dec"); decLine(id3); update(); return; }
-    if(b.hasAttribute("data-addmeal")){ var id4=b.getAttribute("data-addmeal"); var prod4=prodById(id4); if(!prod4||!prod4.meal) return; var st4=getCardState(prod4); var mo={mealId:prod4.meal.mealId, frySize:st4.frySize, noFry:st4.noFry, drinkId:st4.drinkId, drinkSize:st4.drinkSize, noDrink:st4.noDrink}; var opts4={meal:mo}; if(st4.custom&&st4.custom.length) opts4.custom=st4.custom.slice(); if(lineUnitPrice({id:id4,opts:opts4})==null) return; addLine(id4, opts4); update(); showToast("Meal added to your cart"); return; }
+    if(b.hasAttribute("data-add")){ var id=b.getAttribute("data-add"); var prod = prodById(id); if(!prod) return; var st2 = getCardState(prod); var opts = {}; if(prod.sizeIds) opts.size = st2.size; if(st2.custom && st2.custom.length) opts.custom = st2.custom.slice(); if(lineUnitPrice({id:id, opts:opts}) == null) return; addLine(id, opts); cartQtyOnlyUpdate=true; lastQtyTouchedId=id; update(); showToast("Added to your cart"); return; }
+    if(b.hasAttribute("data-inc")){ var id2=b.getAttribute("data-inc"); var prod2 = prodById(id2); if(!prod2) return; var st3 = getCardState(prod2); var opts2 = {}; if(prod2.sizeIds) opts2.size = st3.size; if(st3.custom && st3.custom.length) opts2.custom = st3.custom.slice(); if(lineUnitPrice({id:id2, opts:opts2}) == null) return; addLine(id2, opts2); cartQtyOnlyUpdate=true; lastQtyTouchedId=id2; update(); return; }
+    if(b.hasAttribute("data-dec")){ var id3=b.getAttribute("data-dec"); decLine(id3); cartQtyOnlyUpdate=true; lastQtyTouchedId=id3; update(); return; }
+    if(b.hasAttribute("data-addmeal")){ var id4=b.getAttribute("data-addmeal"); var prod4=prodById(id4); if(!prod4||!prod4.meal) return; var st4=getCardState(prod4); var mo={mealId:prod4.meal.mealId, frySize:st4.frySize, noFry:st4.noFry, drinkId:st4.drinkId, drinkSize:st4.drinkSize, noDrink:st4.noDrink}; var opts4={meal:mo}; if(st4.custom&&st4.custom.length) opts4.custom=st4.custom.slice(); if(lineUnitPrice({id:id4,opts:opts4})==null) return; addLine(id4, opts4); cartQtyOnlyUpdate=true; lastQtyTouchedId=id4; update(); showToast("Meal added to your cart"); return; }
     if(b.hasAttribute("data-size")){ var parts=b.getAttribute("data-size").split("|"); var st5=getCardState(prodById(parts[0])); st5.size=parts[1]; update(); return; }
     if(b.hasAttribute("data-frysize")){ var parts2=b.getAttribute("data-frysize").split("|"); var st6=getCardState(prodById(parts2[0])); st6.frySize=parts2[1]; st6.noFry=false; update(); return; }
     if(b.hasAttribute("data-nofry")){ var st7=getCardState(prodById(b.getAttribute("data-nofry"))); st7.noFry=!st7.noFry; update(); return; }
@@ -22124,7 +22274,12 @@ function calc(){
 }
 
 function update(){
-  renderMenu();
+  var skipRender = false;
+  if(cartQtyOnlyUpdate){
+    cartQtyOnlyUpdate = false;
+    skipRender = tryQtyOnlyUpdate();
+  }
+  if(!skipRender) renderMenu();
   renderFastFoodHome();
   var c = calc();
   byId("cartCountTop").textContent = c.count;
@@ -22392,7 +22547,7 @@ function fetchMenuOverrides(){
         p.price = price; p.aisle = aisle; p.oos = oos; changed = true;
       }
     });
-    if(changed) update(); // re-render menu + cart totals with the new values
+    if(changed){ menuDataRev++; update(); } // re-render menu + cart totals with the new values
     return changed;
   }).catch(function(){ return false; });
 }
@@ -22451,8 +22606,9 @@ function fetchAddedItems(){
       changed = true;
     });
     if(changed){
+      menuDataRev++;
       CATS.forEach(function(cat){
-        var n = PRODUCTS.filter(function(p){ return p.cat===cat.key && !p.hidden; }).length;
+        var n = getPageList(cat.key).length;
         var el = byId("count-"+cat.key); if(el) el.textContent = n + " items";
       });
       update();
@@ -22570,8 +22726,9 @@ function fetchFastFoodOverrides(){
       changed = true;
     });
     if(changed){
+      menuDataRev++;
       CATS.forEach(function(cat){
-        var n = PRODUCTS.filter(function(q){ return q.cat===cat.key && !q.hidden; }).length;
+        var n = getPageList(cat.key).length;
         var el = byId("count-"+cat.key); if(el) el.textContent = n + " items";
       });
       update();
@@ -24763,13 +24920,16 @@ byId("copyBtn").addEventListener("click", function(){
   function fallback(){ var ta=document.createElement("textarea"); ta.value=txt; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); done(); }catch(e){ showToast("Copy failed — screenshot your order summary instead"); } document.body.removeChild(ta); }
 });
 CATS.forEach(function(cat){
-  var n = PRODUCTS.filter(function(p){ return p.cat===cat.key && !p.hidden; }).length;
+  var n = getPageList(cat.key).length;
   var el = byId("count-"+cat.key); if(el) el.textContent = n + " items";
 });
 fetchMenuOverrides(); // Driver Portal menu edits (price / aisle / stock) override the built-in menu
 fetchAddedItems(); // Scan-to-add items from the Driver Portal
 fetchFastFoodOverrides(); // Driver Portal fast food edits (price / photo / breakfast / etc.) override the built-in fast food items
-update();
+/* First render waits for the menu disk copy (menuDataPrepCust, 600ms cap):
+   on a repeat visit the in-memory lists are rebuilt from IndexedDB instead
+   of re-filtering ~20,000 products; the sync fallback keeps the page working
+   if IndexedDB is unavailable. */
 initAuth().then(function(){ restoreMyOrder(); stripeHandleReturn(); }); // wait for auth state: a restored anonymous session must exist before we try reading the saved order; the Stripe return (if any) also needs auth before it can place the authorized order
 checkAvailability();
 checkTestModeFlag();
@@ -24791,7 +24951,7 @@ setInterval(applyGating, 30000); // time gating flips with the clock while the p
   btn.addEventListener("click", function(){ window.scrollTo({top:0, behavior:"smooth"}); });
   syncTopBtn();
 })();
-showPage((location.hash || "").replace("#/","") || "shopping", true);
+menuDataPrepCust().then(function(){ update(); showPage((location.hash || "").replace("#/","") || "shopping", true); });
 </script>
   <div id="itemDetail" class="detail-overlay" style="display:none"></div>
 </body>
