@@ -287,6 +287,16 @@ footer{padding:26px 0 90px;color:var(--muted);font-weight:600}
 .sub-opt .sub-name{font-weight:700}
 .sub-opt .sub-meta{font-size:13px;color:var(--muted)}
 .sub-opt.picked{border-color:#2563EB;background:#e8effd}
+.sub-opt.pricey{border-color:#b45309;background:#fff7e6}
+.sub-opt .sub-more{font-weight:800;color:#b45309}
+.sub-topup{border:2px solid #b45309;border-radius:12px;padding:12px;margin-top:10px;background:#fff7e6}
+.sub-topup h4{margin:0 0 4px;font-family:Archivo}
+.sub-topup .sub-topup-btns{display:grid;gap:8px;margin-top:10px}
+.sub-topup .sub-topup-btns button{padding:12px;border-radius:10px;border:0;font:inherit;font-weight:800;cursor:pointer}
+.sub-topup .sub-topup-stripe{background:#2563EB;color:#fff}
+.sub-topup .sub-topup-venmo{background:#3d95ce;color:#fff}
+.sub-topup .sub-topup-cancel{background:#f8f6f1;border:1px solid var(--line)!important;color:inherit;font-weight:700!important}
+.sub-topup-status{font-size:13px;color:var(--muted);margin:8px 0 0}
 .sub-picked-badge{margin-left:auto;font-weight:800;color:#2563EB;white-space:nowrap}
 .sub-wait{font-weight:700;margin:8px 0 0}
 .sub-confirm{font-weight:800;color:#1a7a2e;margin:10px 0 0}
@@ -804,7 +814,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 6, 2026 · Version cust-2026-12-06-09</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 6, 2026 · Version cust-2026-12-06-10</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -21143,7 +21153,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-06-09";
+var MENU_VERSION = "cust-2026-12-06-10";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -22837,19 +22847,50 @@ function refundTimingNote(order){
 }
 function orderItemsHtml(order){
   if(!order || !order.items) return "";
-  var rows = order.items.map(function(it){
+  var rows = order.items.map(function(it, i){
+    /* v53: a confirmed substitute is shown at the SUBSTITUTE's price,
+       with the refunded difference, so the customer can see they paid
+       less — "Substitute: <name> $X.XX — $Y.YY refunded to your card". */
+    var sub = (order.substitutes||{})[i];
+    var isSub = !!(sub && sub.status === "substituted" && typeof sub.subPrice === "number");
+    var unit = isSub ? sub.subPrice : (Number(it.price)||0);
+    var subLine = "";
+    if(isSub){
+      var diff = (typeof sub.subDiffCents === "number") ? sub.subDiffCents/100 : null;
+      var diffTxt = "";
+      /* v53 (revised): a MORE-expensive substitute shows the top-up
+         the customer paid for the difference — recorded on the order
+         entry when Nick scanned it (topUp) or confirmed the Venmo
+         deposit (topUpPaid). */
+      var topUpAmt = null;
+      if(sub.topUp && sub.topUp.status === "paid" && typeof sub.topUp.amountCents === "number") topUpAmt = sub.topUp.amountCents/100;
+      else if(sub.topUpPaid && typeof sub.topUpPaid.amountCents === "number") topUpAmt = sub.topUpPaid.amountCents/100;
+      if(topUpAmt != null && topUpAmt > 0.005){
+        diffTxt = " — " + money(topUpAmt) + " top-up paid";
+      } else if(diff != null && diff > 0.005){
+        if(order.paymentMethod === "stripe" && !sub.subRefundId && !sub.subRefundFailed) diffTxt = " — " + money(diff) + " refund on its way to your card";
+        else if(order.paymentMethod === "stripe" && sub.subRefundFailed) diffTxt = " — " + money(diff) + " difference: Nick is sorting the refund";
+        else if(order.paymentMethod === "stripe") diffTxt = " — " + money(diff) + " refunded to your card";
+        else if(order.paymentMethod === "venmo") diffTxt = " — " + money(diff) + " refunded to your Venmo";
+        else if(order.paymentMethod === "applepay") diffTxt = " — " + money(diff) + " refunded to your Apple Pay";
+        else diffTxt = " — " + money(diff) + " refunded";
+      } else if(diff != null){
+        diffTxt = " — same price as the original";
+      }
+      subLine = '<div class="line-detail">Substitute: ' + escapeHtml(sub.subName || "Nick's pick") + ' ' + money(sub.subPrice) + diffTxt + '</div>';
+    }
     if(it.refunded){
       return '<div class="cart-line"><div><b><span style="text-decoration:line-through">'+escapeHtml(it.name)+'</span><span class="refunded-badge">Refunded</span></b>'+(it.detail?'<span class="line-detail">'+escapeHtml(it.detail)+'</span>':'')+'<span style="text-decoration:line-through">'+it.qty+' × '+money(Number(it.price)||0)+'</span></div><div><b style="text-decoration:line-through">'+money((Number(it.price)||0)*it.qty)+'</b></div></div>';
     }
-    return '<div class="cart-line"><div><b>'+escapeHtml(it.name)+'</b>'+(it.detail?'<span class="line-detail">'+escapeHtml(it.detail)+'</span>':'')+'<span>'+it.qty+' × '+money(Number(it.price)||0)+'</span></div><div><b>'+money((Number(it.price)||0)*it.qty)+'</b></div></div>';
+    return '<div class="cart-line"><div><b>'+escapeHtml(it.name)+'</b>'+(it.detail?'<span class="line-detail">'+escapeHtml(it.detail)+'</span>':'')+subLine+'<span>'+it.qty+' × '+money(unit)+'</span></div><div><b>'+money(unit*it.qty)+'</b></div></div>';
   }).join("");
   // nick, Dec 5 2026: when every item is refunded the fee and tip zero
   // out too (same rule as the driver portal's itemTotals), so the fee
-  // line never shows a stale amount beside a $0 total. The live order
-  // carries refundedItems as a map, not per-item flags, so "all
-  // refunded" is read from refundedTotal vs subtotal (same as
-  // isFullyRefunded).
-  var allRef = (Number(order.subtotal)||0) > 0 && (Number(order.refundedTotal)||0) >= (Number(order.subtotal)||0) - 0.01;
+  // line never shows a stale amount beside a $0 total. "All refunded"
+  // is read per item from the refundedItems map when the order carries
+  // it (v53: the totals comparison alone would false-positive once a
+  // cheaper substitute shrinks the subtotal below the refunded total).
+  var allRef = orderAllRefunded(order);
   var fee = allRef ? 0 : (Number(order.fee)||0);
   var tip = allRef ? 0 : (Number(order.tip)||0);
   rows += '<div class="totals" style="margin-top:8px">'
@@ -22857,19 +22898,57 @@ function orderItemsHtml(order){
     + '<div><span>Service fee / Delivery</span><span>'+money(fee)+'</span></div>'
     + '<div><span>Tip</span><span>'+money(tip)+'</span></div>'
     + (((Number(order.refundedTotal)||0) > 0) ? '<div class="refunded-line"><span>Refunded</span><span>−'+money(Number(order.refundedTotal)||0)+'</span></div>' + refundTimingNote(order) : '')
+    + (((Number(order.subDiffTotal)||0) > 0) ? '<div class="refunded-line"><span>Substitute savings refunded</span><span>−'+money(Number(order.subDiffTotal)||0)+'</span></div>' : '')
+    + (((Number(order.subTopUpTotal)||0) > 0) ? '<div class="refunded-line"><span>Substitute top-up paid</span><span>+'+money(Number(order.subTopUpTotal)||0)+'</span></div>' : '')
     + '<div class="grand"><span>Total</span><span>'+money(Number(order.total)||0)+'</span></div></div>';
   return rows;
 }
 
+/* v53: "every item refunded" read per item from the refundedItems map
+   when the order carries it — the totals comparison (refundedTotal vs
+   subtotal) is only the fallback for older orders. The map matters now
+   because a confirmed cheaper substitute shrinks the subtotal, so a
+   part-refunded order could otherwise look fully refunded. */
+function orderAllRefunded(o){
+  if(!o || !o.items || !o.items.length) return false;
+  if(o.refundedItems && typeof o.refundedItems === "object"){
+    return o.items.every(function(it, i){ return !!o.refundedItems[i]; });
+  }
+  var sub = Number(o.subtotal) || 0, ref = Number(o.refundedTotal) || 0;
+  return sub > 0 && ref > 0 && ref >= sub - 0.01;
+}
+
+/* v53 (revised): top-ups already paid are INSIDE o.total (the
+   substitute price replaced the original when Nick scanned it), so
+   the amount the customer still owes on the main payment is the total
+   minus the paid top-ups — otherwise a Venmo payment after the scan
+   would charge the difference twice. A top-up whose substitute isn't
+   confirmed yet is NOT in the total yet, so it is not subtracted here
+   either. */
+function subTopUpsPaidTotal(o){
+  var t = 0;
+  var subs = (o && o.substitutes) || {};
+  Object.keys(subs).forEach(function(k){
+    var e = subs[k] || {};
+    if(e.topUp && e.topUp.status === "paid" && typeof e.topUp.amountCents === "number") t += e.topUp.amountCents/100;
+    else if(e.topUpPaid && typeof e.topUpPaid.amountCents === "number") t += e.topUpPaid.amountCents/100;
+  });
+  return Math.round(t*100)/100;
+}
+function subAmountStillDue(o){
+  if(!o) return 0;
+  return Math.max(0, Math.round(((Number(o.total)||0) - subTopUpsPaidTotal(o))*100)/100);
+}
+
 function isFullyRefunded(o){
   // A live order is completely refunded when every item is refunded:
-  // the refunded total equals the items subtotal. (Refunds only happen
-  // on live orders, so a completed order — whose proof is the permanent
-  // record — is never treated as declined here.)
+  // read per item from the refundedItems map when the order carries
+  // it (v53 — see orderAllRefunded; the totals comparison alone
+  // false-positives once a cheaper substitute shrinks the subtotal).
+  // (Refunds only happen on live orders, so a completed order — whose
+  // proof is the permanent record — is never treated as declined here.)
   if(!o || o.status === "completed" || o.status === "declined") return false;
-  var sub = Number(o.subtotal) || 0;
-  var ref = Number(o.refundedTotal) || 0;
-  return sub > 0 && ref > 0 && ref >= sub - 0.01;
+  return orderAllRefunded(o);
 }
 function renderDeclinedNotice(){
   // The ONLY thing that survives a decline: the declined notice, with
@@ -23206,6 +23285,13 @@ function stripeHandleReturn(){
     stripeReturnHandled = true;
     try{ history.replaceState(null, "", window.location.pathname + window.location.hash); }catch(e){}
     stripeDraftClear();
+    /* v53 (revised): a cancelled top-up clears the pending record —
+       the pick was never sent, so the substitute stays unconfirmed. */
+    if(subTopUpLoadPending()){
+      subTopUpClearPending();
+      showToast("Top-up cancelled — the substitute wasn't confirmed.");
+      return;
+    }
     showToast("Card payment cancelled — your order wasn't placed.");
     return;
   }
@@ -23214,7 +23300,14 @@ function stripeHandleReturn(){
   // localStorage draft from before the redirect. Without a draft there
   // is nothing to verify (e.g. a stray ?stripe=success link).
   var draft = stripeDraftLoad();
-  if(!draft) return;
+  if(!draft){
+    /* v53 (revised): a top-up return has no draft — the order already
+       exists. The pending top-up (saved before the redirect) is
+       verified the same way, and only then is the pick sent. */
+    var pendingTopUp = subTopUpLoadPending();
+    if(pendingTopUp) stripeHandleTopUpReturn(pendingTopUp);
+    return;
+  }
   // The session id comes from localStorage, stored BEFORE the redirect
   // — never from the URL. The Dec 5 E2E came back with no session_id
   // in the URL at all, which orphaned a paid session.
@@ -23262,6 +23355,40 @@ function stripeHandleReturn(){
     // authorization without re-entering anything.
     showToast("We couldn't confirm that card payment yet — tap Request Order to try again. Nothing was charged.");
   });
+}
+/* v53 (revised): the Stripe top-up return — the same verify as the
+   main payment, but the "order" is the already-placed order and the
+   prize is the pick, not the order. The pick is sent ONLY when the
+   worker confirms the session paid EXACTLY the difference; anything
+   else leaves the substitute unconfirmed and the pending record is
+   cleared either way. */
+function stripeHandleTopUpReturn(pending){
+  stripeReturnHandled = true;
+  try{ history.replaceState(null, "", window.location.pathname + window.location.hash); }catch(e){}
+  if(stripeVerifyInFlight) return;
+  stripeVerifyInFlight = true;
+  var sid = pending.sessionId;
+  if(!stripeSessionIdOk(sid)){
+    subTopUpClearPending(); stripeVerifyInFlight = false;
+    showToast("We couldn't find your top-up payment — the substitute wasn't confirmed. Nothing was charged.");
+    return;
+  }
+  fetch(stripeWorkerUrlForSession(sid) + "/verify-checkout-session?session_id=" + encodeURIComponent(sid) + "&orderId=" + encodeURIComponent(pending.orderId))
+    .then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function(v){
+      subTopUpClearPending(); stripeVerifyInFlight = false;
+      if(!v || !v.paid || (v.paymentIntentStatus !== "requires_capture" && v.paymentIntentStatus !== "succeeded") || !v.paymentIntentId || v.amountCents !== pending.amountCents){
+        showToast("That top-up payment wasn't authorized — the substitute wasn't confirmed. Nothing was charged.");
+        return;
+      }
+      subTopUpPrompt = { idx: pending.idx, kind: pending.kind, name: pending.name, menuId: pending.menuId || "", barcode: "", photo: pending.photo || "", price: pending.price, diffCents: pending.amountCents };
+      subTopUpSendPick({ method: "stripe", amountCents: pending.amountCents, status: "paid", sessionId: sid, alreadyCaptured: v.paymentIntentStatus === "succeeded" });
+      showToast("Top-up paid — Nick will grab that substitute.");
+    })
+    .catch(function(){
+      subTopUpClearPending(); stripeVerifyInFlight = false;
+      showToast("We couldn't confirm that top-up yet — the substitute wasn't confirmed. Nothing was charged.");
+    });
 }
 function stripePlaceAuthorizedOrder(draft, v, authRetried){
   // Authorization confirmed: the order goes into Firebase NOW, in ONE
@@ -23390,7 +23517,7 @@ function renderMyStatus(){
         pb.style.borderColor = "#01193D";
         pb.onclick = function(e){ if(e) e.preventDefault(); showToast("TEST Venmo payment already simulated — Nick will confirm it from his driver portal."); };
       } else {
-        pb.textContent = "TEST — Simulate Venmo Payment — " + money(Number(myOrder.total)||0);
+        pb.textContent = "TEST — Simulate Venmo Payment — " + money(subAmountStillDue(myOrder));
         pb.style.background = "#DE0202";
         pb.style.borderColor = "#DE0202";
         pb.onclick = function(e){
@@ -23403,9 +23530,9 @@ function renderMyStatus(){
       var payNote = byId("statusPayNote");
       if(payNote) payNote.textContent = "TEST MODE — This is a test Venmo order. Tap the red button to simulate the Venmo payment (no real money, no Venmo app). Nick confirms it from his driver portal.";
     } else {
-      pb.setAttribute("href", "https://venmo.com/chuchee93?txn=pay&amount=" + (Number(myOrder.total)||0).toFixed(2) + "&note=" + encodeURIComponent("Carolina Dasher Order " + myOrderId));
+      pb.setAttribute("href", "https://venmo.com/chuchee93?txn=pay&amount=" + subAmountStillDue(myOrder).toFixed(2) + "&note=" + encodeURIComponent("Carolina Dasher Order " + myOrderId));
       pb.setAttribute("target", "_blank");
-      pb.textContent = "Check out with Venmo — " + money(Number(myOrder.total)||0);
+      pb.textContent = "Check out with Venmo — " + money(subAmountStillDue(myOrder));
       pb.style.background = "";
       pb.style.borderColor = "";
       pb.onclick = null;
@@ -23504,7 +23631,7 @@ function chatGet(){
   ]).then(function(res){
     var msgs = res[0], typing = res[1];
     var arr = [];
-    if(msgs && typeof msgs === "object") Object.keys(msgs).forEach(function(k){ var m = msgs[k]||{}; arr.push({ id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", subPick: m.subPick||null, createdAt: m.createdAt||0 }); });
+    if(msgs && typeof msgs === "object") Object.keys(msgs).forEach(function(k){ var m = msgs[k]||{}; arr.push({ id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", subPick: m.subPick||null, subPrice: (typeof m.subPrice === "number" ? m.subPrice : null), createdAt: m.createdAt||0 }); });
     arr.sort(function(a,b){ return ((+a.createdAt||0) - (+b.createdAt||0)) || (String(a.id) < String(b.id) ? -1 : 1); });
     var key = arr.map(function(m){ return m.id + ":" + m.createdAt; }).join("|");
     if(key !== chatLastKey){
@@ -23586,6 +23713,7 @@ byId("chatMsgs").addEventListener("click", function(e){
    table (this page's menu has no UPCs). Tapping another option replaces
    the pick — the driver always reads the LATEST pick per item. */
 var subPickerSig = "", subPicksLocal = {}; // idx -> last pick sent this session (instant UI before the next chat poll)
+var subTopUpPrompt = null; // v53 (revised): the more-expensive pick awaiting its top-up {idx, kind, name, menuId, photo, price, diffCents}
 function subOosItems(){
   if(!myOrder || myOrder.status !== "accepted" || !myOrder.items) return [];
   var subs = myOrder.substitutes || {};
@@ -23600,7 +23728,10 @@ function subPhotoOptions(itemName){
   var out = [];
   chatMsgs.forEach(function(m){
     if(m.sender === "driver" && m.img && typeof m.text === "string" && m.text.indexOf("Substitute suggestion — " + itemName) === 0)
-      out.push({ msgId: m.id, photo: m.img });
+      /* v53: the photo carries the shelf price Nick entered when he
+         sent it (subPrice) — the picker filters on it below. A photo
+         without a price carries null and never reaches the picker. */
+      out.push({ msgId: m.id, photo: m.img, price: (typeof m.subPrice === "number" ? m.subPrice : null) });
   });
   return out;
 }
@@ -23631,7 +23762,7 @@ function subMyPick(idx){
     if(m.sender === "customer" && m.subPick && +m.subPick.idx === +idx)
       // Normalised shape: a photo pick's photo lives in the message's
       // img field, not in subPick.photo (see subPickSend).
-      pick = { idx: idx, kind: m.subPick.kind, name: m.subPick.name, menuId: m.subPick.menuId || "", barcode: m.subPick.barcode || "", photo: m.img || m.subPick.photo || "" };
+      pick = { idx: idx, kind: m.subPick.kind, name: m.subPick.name, menuId: m.subPick.menuId || "", barcode: m.subPick.barcode || "", photo: m.img || m.subPick.photo || "", price: (typeof m.subPick.price === "number" ? m.subPick.price : null), topUp: (m.subPick.topUp && typeof m.subPick.topUp === "object" ? m.subPick.topUp : null) };
   });
   if(!pick && subPicksLocal[idx] != null) pick = subPicksLocal[idx];
   return pick;
@@ -23644,11 +23775,15 @@ function subPickSend(idx, opt){
   if(text.length > CHAT_MAX) text = text.slice(0, CHAT_MAX);
   var mid = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   var body = { id: mid, sender: "customer", text: text, createdAt: Date.now(),
-    subPick: { idx: idx, kind: opt.kind, name: opt.name, menuId: opt.menuId || "", barcode: opt.barcode || "", photo: "" } };
+    /* v53: the pick carries the substitute's price — the driver uses
+       it for the price-difference refund when he scans it — and, for
+       a more-expensive substitute, the top-up that covers the
+       difference (method, amount, paid/pending state). */
+    subPick: { idx: idx, kind: opt.kind, name: opt.name, menuId: opt.menuId || "", barcode: opt.barcode || "", photo: "", price: (typeof opt.price === "number" ? opt.price : null), topUp: (opt.topUp && typeof opt.topUp === "object" ? opt.topUp : null) } };
   // A photo pick carries the photo once, in the message's img field (same
   // as any photo message) — not duplicated inside subPick.
   if(opt.kind === "photo" && opt.photo) body.img = opt.photo;
-  subPicksLocal[idx] = { idx: idx, kind: opt.kind, name: opt.name, menuId: opt.menuId || "", barcode: opt.barcode || "", photo: opt.photo || "" };
+  subPicksLocal[idx] = { idx: idx, kind: opt.kind, name: opt.name, menuId: opt.menuId || "", barcode: opt.barcode || "", photo: opt.photo || "", price: (typeof opt.price === "number" ? opt.price : null), topUp: (opt.topUp && typeof opt.topUp === "object" ? opt.topUp : null) };
   renderSubPicker();
   fetchAuthed(CHAT_URL_BASE + encodeURIComponent(myOrderId) + "/messages/" + encodeURIComponent(mid) + ".json", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, 8000)
     .then(function(r){ if(!r.ok) throw new Error("pick send failed"); chatPoll(); })
@@ -23660,9 +23795,11 @@ function renderSubPicker(){
   if(!oos.length){ box.innerHTML = ""; box.style.display = "none"; subPickerSig = ""; return; }
   var sigParts = [];
   oos.forEach(function(e){
-    var photos = subPhotoOptions(e.it.name).length;
+    var allPhotos = subPhotoOptions(e.it.name);
+    var photos = allPhotos.filter(function(ph){ return typeof ph.price === "number" && isFinite(ph.price); });
+    var similar = subSimilarItems(e.it);
     var pick = subMyPick(e.idx);
-    sigParts.push(e.idx + ":" + photos + ":" + (pick ? pick.kind + "|" + pick.name : "-"));
+    sigParts.push(e.idx + ":" + photos.length + "/" + allPhotos.length + ":" + similar.length + ":" + (pick ? pick.kind + "|" + pick.name + "|" + (pick.topUp ? pick.topUp.status || "" : "") : "-") + ":" + (subTopUpPrompt && subTopUpPrompt.idx === e.idx ? "topup" : ""));
   });
   var sig = sigParts.join(";");
   if(sig === subPickerSig) return; // nothing changed — don't rebuild under the customer's finger
@@ -23670,26 +23807,38 @@ function renderSubPicker(){
   var h = "";
   oos.forEach(function(e){
     var it = e.it, idx = e.idx;
-    var photos = subPhotoOptions(it.name);
+    var origUnit = +it.price || 0;
+    var allPhotos = subPhotoOptions(it.name);
+    /* v53 (revised Dec 6 ~17:53): a substitute photo WITHOUT a price
+       still never reaches the picker — but a PRICED photo is shown
+       even when it costs MORE than the original, clearly marked with
+       the extra cost ("+$X.XX more — pay the difference"). Same for
+       similar menu items. Same-or-cheaper options cost nothing extra. */
+    var photos = allPhotos.filter(function(ph){ return typeof ph.price === "number" && isFinite(ph.price); });
     var similar = subSimilarItems(it);
     var pick = subMyPick(idx);
     h += '<div class="sub-picker"><h4>Out of stock: ' + escapeHtml(it.name) + '</h4>'
       + '<p class="disclaimer" style="margin:0">Nick couldn\'t find this one — pick a substitute and he\'ll grab it, or ask for a refund instead.</p>';
-    if(!photos.length) h += '<p class="sub-wait">Nick is looking for a substitute — he\'ll send you a photo here when he finds one.</p>';
+    if(!allPhotos.length) h += '<p class="sub-wait">Nick is looking for a substitute — he\'ll send you a photo here when he finds one.</p>';
     photos.forEach(function(ph){
       var isPicked = pick && pick.kind === "photo" && pick.photo === ph.photo;
-      h += '<button type="button" class="sub-opt' + (isPicked ? " picked" : "") + '" data-subpick-idx="' + idx + '" data-subpick-kind="photo" data-subpick-msg="' + escapeHtml(ph.msgId) + '">'
+      var more = ph.price - origUnit;
+      var pricey = more > 0.001;
+      h += '<button type="button" class="sub-opt' + (isPicked ? " picked" : "") + (pricey ? " pricey" : "") + '" data-subpick-idx="' + idx + '" data-subpick-kind="photo" data-subpick-msg="' + escapeHtml(ph.msgId) + '" data-subpick-price="' + ph.price + '">'
         + '<img src="' + escapeHtml(ph.photo) + '" alt="Substitute Nick suggested">'
-        + '<span><span class="sub-name">Nick\'s suggestion</span><br><span class="sub-meta">Tap to pick this one</span></span>'
+        + '<span><span class="sub-name">Nick\'s suggestion</span><br><span class="sub-meta">' + money(ph.price) + (pricey ? ' · <span class="sub-more">+' + money(more) + ' more — pay the difference</span>' : ' · Tap to pick this one') + '</span></span>'
         + (isPicked ? '<span class="sub-picked-badge">✓ Picked</span>' : '') + '</button>';
     });
     if(similar.length){
       h += '<p class="disclaimer" style="margin:10px 0 0;font-weight:700">Similar items from the store:</p>';
       similar.forEach(function(p){
         var isPicked = pick && pick.kind === "menu" && pick.menuId === p.id;
-        h += '<button type="button" class="sub-opt' + (isPicked ? " picked" : "") + '" data-subpick-idx="' + idx + '" data-subpick-kind="menu" data-subpick-menuid="' + escapeHtml(p.id) + '" data-subpick-name="' + escapeHtml(p.name) + '">'
+        var pPrice = Number(p.price) || 0;
+        var pMore = pPrice - origUnit;
+        var pPricey = pMore > 0.001;
+        h += '<button type="button" class="sub-opt' + (isPicked ? " picked" : "") + (pPricey ? " pricey" : "") + '" data-subpick-idx="' + idx + '" data-subpick-kind="menu" data-subpick-menuid="' + escapeHtml(p.id) + '" data-subpick-name="' + escapeHtml(p.name) + '" data-subpick-price="' + pPrice + '">'
           + (p.img ? '<img src="' + escapeHtml(p.img) + '" alt="">' : '')
-          + '<span><span class="sub-name">' + escapeHtml(p.name) + '</span><br><span class="sub-meta">' + escapeHtml(p.size || "") + ' · ' + money(Number(p.price) || 0) + '</span></span>'
+          + '<span><span class="sub-name">' + escapeHtml(p.name) + '</span><br><span class="sub-meta">' + escapeHtml(p.size || "") + ' · ' + money(pPrice) + (pPricey ? ' · <span class="sub-more">+' + money(pMore) + ' more — pay the difference</span>' : '') + '</span></span>'
           + (isPicked ? '<span class="sub-picked-badge">✓ Picked</span>' : '') + '</button>';
       });
     }
@@ -23698,9 +23847,34 @@ function renderSubPicker(){
       + '<span><span class="sub-name">Refund instead</span><br><span class="sub-meta">No substitute — get this item refunded</span></span>'
       + (refundPicked ? '<span class="sub-picked-badge">✓ Picked</span>' : '') + '</button>';
     if(pick){
+      /* v53: a cheaper pick shows the saving; a more-expensive pick
+         shows the top-up — paid, or still waiting on the Venmo
+         deposit for Nick to confirm. */
+      var saveTxt = "";
+      if(pick.kind !== "refund" && typeof pick.price === "number" && pick.price < origUnit - 0.001)
+        saveTxt = " — that's " + money((origUnit - pick.price) * (+it.qty || 1)) + " less than the original, so you'll get " + money((origUnit - pick.price) * (+it.qty || 1)) + " back.";
+      else if(pick.kind !== "refund" && pick.topUp && typeof pick.topUp.amountCents === "number"){
+        if(pick.topUp.status === "paid") saveTxt = " — that's " + money(pick.topUp.amountCents/100) + " more than the original, top-up paid.";
+        else if(pick.topUp.method === "venmo") saveTxt = " — that's " + money(pick.topUp.amountCents/100) + " more than the original. Pay it via Venmo and Nick will confirm it.";
+        else saveTxt = " — that's " + money(pick.topUp.amountCents/100) + " more than the original, top-up pending.";
+      }
       h += pick.kind === "refund"
         ? '<p class="sub-confirm">You asked for a refund instead — Nick will sort that at the store.</p>'
-        : '<p class="sub-confirm">You picked ' + escapeHtml(pick.name) + ' — Nick will grab that one.</p>';
+        : '<p class="sub-confirm">You picked ' + escapeHtml(pick.name) + ' — Nick will grab that one.' + saveTxt + '</p>';
+    }
+    /* v53 (revised): the top-up prompt for a more-expensive pick —
+       pay ONLY the difference, before the pick confirms. */
+    if(subTopUpPrompt && subTopUpPrompt.idx === idx){
+      var tp = subTopUpPrompt;
+      h += '<div class="sub-topup"><h4>Pay the difference</h4>'
+        + '<p class="disclaimer" style="margin:0">' + escapeHtml(tp.name) + ' costs ' + money(tp.price) + ' — that\'s ' + money(tp.diffCents/100) + ' more than ' + escapeHtml(it.name) + ' (' + money(origUnit) + ').</p>'
+        + '<p class="disclaimer" style="margin:6px 0 0">Pay just the ' + money(tp.diffCents/100) + ' difference now and Nick will grab it. The delivery fee and tip don\'t change.</p>'
+        + '<div class="sub-topup-btns">'
+        + '<button type="button" class="sub-topup-stripe" data-topup-stripe="' + idx + '">Pay ' + money(tp.diffCents/100) + ' with card</button>'
+        + '<button type="button" class="sub-topup-venmo" data-topup-venmo="' + idx + '">Pay ' + money(tp.diffCents/100) + ' with Venmo</button>'
+        + '<button type="button" class="sub-topup-cancel" data-topup-cancel="' + idx + '">Cancel</button>'
+        + '</div>'
+        + '<p class="sub-topup-status" id="subTopUpStatus"></p></div>';
     }
     h += '</div>';
   });
@@ -23710,11 +23884,19 @@ function renderSubPicker(){
 byId("subPickerBox").addEventListener("click", function(e){
   var boxEl = e.currentTarget;
   var t = e.target;
+  /* v53 (revised): the top-up buttons live inside the picker too. */
+  var tu = t;
+  while(tu && tu !== boxEl && !(tu.getAttribute && (tu.getAttribute("data-topup-stripe") || tu.getAttribute("data-topup-venmo") || tu.getAttribute("data-topup-cancel")))) tu = tu.parentElement;
+  if(tu && tu !== boxEl){
+    if(tu.getAttribute("data-topup-stripe")){ subTopUpPayStripe(); return; }
+    if(tu.getAttribute("data-topup-venmo")){ subTopUpPayVenmo(); return; }
+    if(tu.getAttribute("data-topup-cancel")){ subTopUpPrompt = null; renderSubPicker(); return; }
+  }
   while(t && t !== boxEl && !(t.classList && t.classList.contains("sub-opt"))) t = t.parentElement;
   if(!t || t === boxEl) return;
   var idx = +t.getAttribute("data-subpick-idx");
   var kind = t.getAttribute("data-subpick-kind");
-  var opt = { kind: kind, name: t.getAttribute("data-subpick-name") || "", menuId: "", barcode: "", photo: "" };
+  var opt = { kind: kind, name: t.getAttribute("data-subpick-name") || "", menuId: "", barcode: "", photo: "", price: null };
   if(kind === "photo"){
     var msgId = t.getAttribute("data-subpick-msg");
     var msg = null;
@@ -23722,11 +23904,117 @@ byId("subPickerBox").addEventListener("click", function(e){
     if(!msg || !msg.img) return;
     opt.photo = msg.img;
     opt.name = "Nick's suggestion";
+    /* v53: the photo's shelf price rides with the pick so the driver
+       can refund the difference when he scans it. */
+    opt.price = (typeof msg.subPrice === "number" ? msg.subPrice : null);
   } else if(kind === "menu"){
     opt.menuId = t.getAttribute("data-subpick-menuid") || "";
+    var mp = prodById(opt.menuId);
+    opt.price = mp ? (Number(mp.price) || 0) : null;
+  }
+  /* v53 (revised): a MORE-EXPENSIVE pick does not send yet — it opens
+     the top-up prompt. The pick only confirms once the difference is
+     paid. Same-or-cheaper picks send straight away, as before. */
+  var origUnit = +(((myOrder.items || [])[idx] || {}).price || 0);
+  var qty = +(((myOrder.items || [])[idx] || {}).qty || 1);
+  if(kind !== "refund" && opt.price != null && opt.price > origUnit + 0.001){
+    subTopUpPrompt = { idx: idx, kind: kind, name: opt.name, menuId: opt.menuId, barcode: opt.barcode, photo: opt.photo, price: opt.price, diffCents: Math.round((opt.price - origUnit) * qty * 100) };
+    renderSubPicker();
+    return;
   }
   subPickSend(idx, opt);
 });
+
+/* ---- Substitute top-up (v53, revised Dec 6 ~17:53) ----
+   A more-expensive substitute is allowed only when the customer pays
+   the difference (substitute − original, line total) BEFORE the pick
+   confirms. No extra delivery fee, no fee recalculation — the top-up
+   is ONLY the item price difference.
+   STRIPE (preferred): a new Checkout session for just the difference,
+   via the existing worker /create-checkout-session with the orderId in
+   metadata — the same endpoint and the same verify flow as the main
+   payment. In test mode the one-tap /test-authorize route is used
+   instead (no redirect), exactly like the main test payment. The
+   session is a manual-capture HOLD, like the main payment: the driver
+   captures it on accept and voids it on decline.
+   VENMO (fallback): the existing Venmo link with the difference
+   amount; the pick is sent as top-up "pending" and the DRIVER
+   confirms it from the substitute screen when he sees the deposit —
+   the same "confirm as usual" pattern as the main Venmo payment.
+   The pick is sent ONLY after a Stripe top-up verifies; a Venmo pick
+   is sent at once as pending. An unpaid pick never reaches the
+   driver as confirmed, so nick never scans a substitute whose
+   difference hasn't been paid. */
+var STRIPE_TOPUP_KEY = "snackdash-stripe-topup";
+function subTopUpSavePending(rec){
+  try{ localStorage.setItem(STRIPE_TOPUP_KEY, JSON.stringify(rec)); }catch(e){}
+}
+function subTopUpLoadPending(){
+  try{ var d = JSON.parse(localStorage.getItem(STRIPE_TOPUP_KEY) || "null"); return (d && d.orderId && typeof d.idx === "number" && d.amountCents) ? d : null; }catch(e){ return null; }
+}
+function subTopUpClearPending(){
+  try{ localStorage.removeItem(STRIPE_TOPUP_KEY); }catch(e){}
+}
+function subTopUpStatus(text){
+  var el = byId("subTopUpStatus"); if(el) el.textContent = text || "";
+}
+function subTopUpSendPick(topUp){
+  var tp = subTopUpPrompt; if(!tp) return;
+  var opt = { kind: tp.kind, name: tp.name, menuId: tp.menuId || "", barcode: tp.barcode || "", photo: tp.photo || "", price: tp.price, topUp: topUp };
+  subTopUpPrompt = null;
+  subPickSend(tp.idx, opt);
+}
+function subTopUpPayStripe(){
+  var tp = subTopUpPrompt; if(!tp || !myOrderId) return;
+  if(!(tp.diffCents >= 50 && tp.diffCents <= 100000)){
+    subTopUpStatus("The difference is under $0.50 — Stripe can't take that little, please use Venmo.");
+    return;
+  }
+  subTopUpStatus("Starting secure checkout…");
+  var isTest = !!(myOrder && myOrder.isTest);
+  var worker = isTest ? "https://snackdash-testpayment.92jbfp5pff.workers.dev" : "https://snackdash-payments.92jbfp5pff.workers.dev";
+  var body = { orderId: myOrderId, amountCents: tp.diffCents };
+  if(isTest){
+    /* Test mode: one-tap test card, no redirect — the verify-shaped
+       response is checked exactly like the hosted return. */
+    fetch(worker + "/test-authorize", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function(v){
+        if(!v || !v.paid || (v.paymentIntentStatus !== "requires_capture" && v.paymentIntentStatus !== "succeeded") || !v.paymentIntentId || !stripeSessionIdOk(v.sessionId) || v.amountCents !== tp.diffCents){
+          subTopUpStatus("That card payment didn't go through — the substitute wasn't confirmed. Nothing was charged.");
+          return;
+        }
+        subTopUpSendPick({ method: "stripe", amountCents: tp.diffCents, status: "paid", sessionId: v.sessionId, alreadyCaptured: v.paymentIntentStatus === "succeeded" });
+        showToast("Top-up paid — Nick will grab that substitute.");
+      })
+      .catch(function(){ subTopUpStatus("Stripe checkout isn't set up yet — please use Venmo."); });
+    return;
+  }
+  body.successUrl = "https://chuchee93.github.io/snackdash-customer-portal/?stripe=success&session_id={CHECKOUT_SESSION_ID}";
+  body.cancelUrl = "https://chuchee93.github.io/snackdash-customer-portal/?stripe=cancelled";
+  fetch(worker + "/create-checkout-session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    .then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function(j){
+      if(!j || typeof j.url !== "string" || !stripeSessionIdOk(j.sessionId)) throw new Error("bad session");
+      /* The pending top-up rides in localStorage (never the URL — the
+         Dec 5 lesson: the return URL cannot be trusted to keep its
+         parameters). The return handler verifies this session and
+         only then sends the pick. */
+      subTopUpSavePending({ orderId: myOrderId, idx: tp.idx, kind: tp.kind, name: tp.name, menuId: tp.menuId || "", photo: tp.photo || "", price: tp.price, amountCents: tp.diffCents, sessionId: j.sessionId });
+      window.location.href = j.url;
+    })
+    .catch(function(){ subTopUpStatus("Stripe checkout isn't set up yet — please use Venmo."); });
+}
+function subTopUpPayVenmo(){
+  var tp = subTopUpPrompt; if(!tp || !myOrderId) return;
+  /* Venmo fallback: the existing Venmo link with ONLY the difference.
+     The pick goes out at once as top-up "pending" — the driver
+     confirms it from the substitute screen when the deposit lands. */
+  var href = "https://venmo.com/chuchee93?txn=pay&amount=" + (tp.diffCents/100).toFixed(2) + "&note=" + encodeURIComponent("Carolina Dasher top-up Order " + myOrderId + " — " + tp.name);
+  try{ window.open(href, "_blank"); }catch(e){}
+  subTopUpSendPick({ method: "venmo", amountCents: tp.diffCents, status: "pending" });
+  showToast("Top-up sent to Venmo — Nick will confirm it once the deposit lands.");
+}
 
 /* Chat chime (v51): ONE soft sine note when a driver message is RECEIVED
    (never for a message the customer just sent). Single and gentle — the
