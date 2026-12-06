@@ -786,7 +786,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer><div class="wrap">SnackDash Customer Portal · Independent delivery service run by Nick in Clinton, NC. SnackDash is not affiliated with Walmart and is not Walmart Spark. Walmart items are shopped at Walmart Supercenter #2580 · 1415 Sunset Ave, Clinton, NC 28328 · Open daily 6 AM–11 PM. Fast food is picked up at each restaurant; gas station items at Han-Dee Hugo's, 926 Sunset Ave. Card payments are authorized when you order and charged only if Nick accepts; Venmo is paid after he accepts (total, tip included, filled in for you). <span style="opacity:.65">· Customer build Dec 6, 2026 — load-once menu cache + Enter-only search</span></div></footer>
+<footer><div class="wrap">SnackDash Customer Portal · Independent delivery service run by Nick in Clinton, NC. SnackDash is not affiliated with Walmart and is not Walmart Spark. Walmart items are shopped at Walmart Supercenter #2580 · 1415 Sunset Ave, Clinton, NC 28328 · Open daily 6 AM–11 PM. Fast food is picked up at each restaurant; gas station items at Han-Dee Hugo's, 926 Sunset Ave. Card payments are authorized when you order and charged only if Nick accepts; Venmo is paid after he accepts (total, tip included, filled in for you). <span style="opacity:.65">· Customer build Dec 6, 2026 — menu from Cloudflare, no Firebase overrides</span></div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#10243e;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -21123,7 +21123,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-06-01";
+var MENU_VERSION = "cust-2026-12-06-02";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -22534,65 +22534,23 @@ byId("custAddr").addEventListener("change", function(){ scheduleFeeCheck(); });
 var orderUrl = function(orderId){ return STORE_URL.replace("/snackdash-state.json", "/snackdash-state/orders/" + encodeURIComponent(orderId) + ".json"); };
 var AVAIL_URL = STORE_URL.replace("/snackdash-state.json", "/snackdash-state/availability.json");
 var STATUS_URL = STORE_URL.replace("/snackdash-state.json", "/snackdash-state/status.json");
-var MENU_URL = STORE_URL.replace("/snackdash-state.json", "/snackdash-menu.json");
 var ADDED_URL = STORE_URL.replace("/snackdash-state.json", "/snackdash-added-items.json");
 /* Placeholder for scan-to-add items that have no real photo yet. A real
    product photo replaces it when one is found (same rule as the menu
    expansion); the card is flagged "Photo needed" until then. */
 var PHOTO_PLACEHOLDER = "data:image/svg+xml;utf8," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"><rect width="400" height="300" fill="#e8e4da"/><text x="200" y="140" font-family="sans-serif" font-size="22" fill="#8a8378" text-anchor="middle">Photo coming soon</text><text x="200" y="172" font-family="sans-serif" font-size="15" fill="#a39c8e" text-anchor="middle">New item — photo needed</text></svg>');
-/* ================= Driver Portal menu overrides =================
-   Nick edits prices, aisles and in-stock status in the Driver Portal Menu
-   editor; his saves land in Firebase at /snackdash-menu as per-item
-   overrides keyed by product id: {price, aisle, oos}. Those overrides WIN
-   over the built-in menu below. They are fetched on load and re-checked
-   every 60s so a fresh edit shows up without a reload. The built-in values
-   are kept in MENU_BASE, so if an override is ever removed the item falls
-   back to its built-in price / aisle / stock. A failed read (network
-   trouble, or rules not published yet) leaves the built-in menu alone and
-   retries on the next poll — the page never breaks on it. */
 var MENU_BASE = {};
 PRODUCTS.forEach(function(p){ MENU_BASE[p.id] = {price: p.price, aisle: (typeof p.aisle === "number" ? p.aisle : null), oos: !!p.oos}; });
-function fetchMenuOverrides(){
-  return fetchAuthed(MENU_URL, {headers:{"Accept":"application/json"}}, 9000).then(function(r){
-    if(!r.ok) throw new Error("menu read failed");
-    return r.json();
-  }).then(function(j){
-    var ovs = (j && typeof j === "object") ? j : {};
-    var changed = false;
-    PRODUCTS.forEach(function(p){
-      if(FF_CHAINS.indexOf(p.store) >= 0) return; // fast food price/stock is owned by /snackdash-fastfood-overrides (fetchFastFoodOverrides) — this Walmart tick must not reset it to built-in
-      var base = MENU_BASE[p.id];
-      var ov = ovs[p.id];
-      var price = base.price, aisle = base.aisle, oos = base.oos;
-      if(ov && typeof ov === "object"){
-        var pr = Number(ov.price);
-        if(pr > 0){
-          price = Math.round(pr*100)/100;
-          var a = (ov.aisle === null || ov.aisle === undefined) ? null : Number(ov.aisle);
-          aisle = (a !== null && isFinite(a)) ? Math.trunc(a) : null;
-          oos = ov.oos === true;
-        }
-      }
-      if(p.price !== price || p.aisle !== aisle || !!p.oos !== oos){
-        p.price = price; p.aisle = aisle; p.oos = oos; changed = true;
-      }
-    });
-    if(changed){ menuDataRev++; update(); } // re-render menu + cart totals with the new values
-    return changed;
-  }).catch(function(){ return false; });
-}
 /* ================= Scan-to-add items =================
    New items nick adds in the Driver Portal (scan a barcode → add to shop)
    are written to Firebase at /snackdash-added-items as records keyed by
    item id: {cat, name, size, price, aisle, upc, photo, needsPhoto,
-   addedAt}. They are NOT in /snackdash-menu (that stays his manual-edit
-   space for price/aisle/stock overrides only). They are fetched on load
-   and re-checked every 60s, and merged into the menu as ordinary products
-   (deduped by id — an item already in the built-in menu is never added
+   addedAt}. Gas station items live ONLY here (Firebase) — they have no
+   public source and the central menu has no gas catalog. They are fetched
+   on load and re-checked every 60s, and merged into the menu as ordinary
+   products (deduped by id — an item already in the menu is never added
    twice). A failed read leaves the menu alone; the items show up on the
-   next poll. New items are in stock unless a /snackdash-menu override
-   says otherwise, and they are added to MENU_BASE so overrides apply to
-   them exactly like built-in items. */
+   next poll. */
 function fetchAddedItems(){
   return fetchAuthed(ADDED_URL, {headers:{"Accept":"application/json"}}, 9000).then(function(r){
     if(!r.ok) throw new Error("added items read failed");
@@ -22633,126 +22591,6 @@ function fetchAddedItems(){
       });
       MENU_BASE[id] = {price: Math.round(price*100)/100, aisle: aisle, oos: false};
       known[id] = true;
-      changed = true;
-    });
-    if(changed){
-      menuDataRev++;
-      CATS.forEach(function(cat){
-        var n = getPageList(cat.key).length;
-        var el = byId("count-"+cat.key); if(el) el.textContent = n + " items";
-      });
-      update();
-      fetchFastFoodOverrides(); // new items may already carry a fast food override
-    }
-    return changed;
-  }).catch(function(){ return false; });
-}
-/* ================= Fast food overrides =================
-   Nick edits fast food items in the Driver Portal Menu editor (price, photo,
-   name, breakfast/lunch, stock, hidden, customize toggles, meal link, size
-   variants, subcategory); his saves land in Firebase at
-   /snackdash-fastfood-overrides as per-item records keyed by product id.
-   Fetched on load + every 60 s, merged field-by-field over the built-in
-   fast food items. A field absent from the record means "use the built-in
-   value"; deleting a record (or a field) reverts that item to built-in —
-   the built-in values are snapshotted in FASTFOOD_BASE the first time an
-   item is seen (built-ins at load, scan-added items when they arrive).
-   Rebased Dec 4 2026 on the layout build (commit 098e7db): the item model
-   now carries per-chain subcategory fields (mcdCat / wenCat / tacCat /
-   wafSec) and an explicit `daypart` on every fast food product. The
-   override record's subcategory arrives as `subcat` (the Driver Portal
-   server's field name; `cat` accepted as an alias) and maps onto the
-   chain's subcategory field — the chain itself never changes. A `breakfast`
-   override also flips `daypart` on the gated chains (McDonald's, Taco
-   Bell) so tab gating follows it; on Wendy's / Waffle House (no gating)
-   it only records the flag. `customize` is validated against the extended
-   CUSTOM_TOGGLES (now includes lettuce, cheese). Walmart items are never
-   touched here — their overrides live in /snackdash-menu, and
-   fetchMenuOverrides skips fast food chains so its 60 s tick cannot
-   clobber these prices. A failed read leaves the menu alone and retries
-   on the next poll — the page never breaks on it. */
-var FF_OVERRIDES_URL = STORE_URL.replace("/snackdash-state.json", "/snackdash-fastfood-overrides.json");
-var FASTFOOD_BASE = {};
-function ffSubcatField(store){
-  if(store === "mcdonalds") return "mcdCat";
-  if(store === "wendys") return "wenCat";
-  if(store === "tacobell") return "tacCat";
-  if(store === "wafflehouse") return "wafSec";
-  return null;
-}
-function snapFastFoodBase(p){
-  var b = {price: p.price, name: p.name, size: p.size, img: (p.img || null), look: (p.look || ""),
-    breakfast: (p.breakfast === true), daypart: (p.daypart || null),
-    oos: !!p.oos, hidden: !!p.hidden,
-    customize: (p.customize || []).slice(),
-    meal: (p.meal ? JSON.parse(JSON.stringify(p.meal)) : null),
-    kind: (p.kind || null),
-    sizeIds: (p.sizeIds ? JSON.parse(JSON.stringify(p.sizeIds)) : null)};
-  var sf = ffSubcatField(p.store);
-  if(sf) b[sf] = (p[sf] || null);
-  return b;
-}
-function fetchFastFoodOverrides(){
-  return fetchAuthed(FF_OVERRIDES_URL, {headers:{"Accept":"application/json"}}, 9000).then(function(r){
-    if(!r.ok) throw new Error("fast food overrides read failed");
-    return r.json();
-  }).then(function(j){
-    var ovs = (j && typeof j === "object") ? j : {};
-    var changed = false;
-    PRODUCTS.forEach(function(p){
-      if(FF_CHAINS.indexOf(p.store) < 0) return; // fast food chains only
-      if(!FASTFOOD_BASE[p.id]) FASTFOOD_BASE[p.id] = snapFastFoodBase(p);
-      var base = FASTFOOD_BASE[p.id];
-      var ov = (ovs[p.id] && typeof ovs[p.id] === "object") ? ovs[p.id] : null;
-      var next = {
-        price: base.price, name: base.name, size: base.size, img: base.img, look: base.look,
-        breakfast: base.breakfast, daypart: base.daypart,
-        oos: base.oos, hidden: base.hidden,
-        customize: base.customize.slice(),
-        meal: base.meal ? JSON.parse(JSON.stringify(base.meal)) : null,
-        kind: base.kind,
-        sizeIds: base.sizeIds ? JSON.parse(JSON.stringify(base.sizeIds)) : null
-      };
-      var sf = ffSubcatField(p.store);
-      if(sf) next[sf] = base[sf];
-      if(ov){
-        var pr = Number(ov.price);
-        if(pr > 0) next.price = Math.round(pr*100)/100;
-        if(typeof ov.name === "string" && ov.name) next.name = ov.name;
-        if(typeof ov.size === "string" && ov.size) next.size = ov.size;
-        if(typeof ov.look === "string" && ov.look) next.look = ov.look;
-        if(typeof ov.img === "string" && ov.img) next.img = ov.img;
-        if(typeof ov.breakfast === "boolean"){
-          next.breakfast = ov.breakfast;
-          if(p.store === "mcdonalds" || p.store === "tacobell") next.daypart = ov.breakfast ? "breakfast" : "lunch";
-        }
-        if(typeof ov.oos === "boolean") next.oos = ov.oos;
-        if(typeof ov.hidden === "boolean") next.hidden = ov.hidden;
-        if(Array.isArray(ov.customize)) next.customize = ov.customize.filter(function(k){ return CUSTOM_TOGGLES.indexOf(k) >= 0; });
-        if(ov.meal && typeof ov.meal === "object" && typeof ov.meal.mealId === "string" && ov.meal.mealId){
-          next.meal = {mealId: ov.meal.mealId, side: (typeof ov.meal.side === "string" ? ov.meal.side : ""), drink: (typeof ov.meal.drink === "string" ? ov.meal.drink : "")};
-        }
-        if(typeof ov.kind === "string" && ov.kind && ov.sizeIds && typeof ov.sizeIds === "object" && typeof ov.sizeIds.small === "string" && ov.sizeIds.small && typeof ov.sizeIds.medium === "string" && ov.sizeIds.medium && typeof ov.sizeIds.large === "string" && ov.sizeIds.large){
-          next.kind = ov.kind;
-          next.sizeIds = {small: ov.sizeIds.small, medium: ov.sizeIds.medium, large: ov.sizeIds.large};
-        }
-        var sub = (typeof ov.subcat === "string" && ov.subcat) ? ov.subcat : ((typeof ov.cat === "string" && ov.cat) ? ov.cat : null);
-        if(sub && sf) next[sf] = sub;
-      }
-      var diff = (p.price !== next.price) || (p.name !== next.name) || (p.size !== next.size) || ((p.img || null) !== next.img) || ((p.look || "") !== next.look) ||
-        ((p.breakfast === true) !== next.breakfast) || ((p.daypart || null) !== next.daypart) ||
-        (!!p.oos !== next.oos) || (!!p.hidden !== next.hidden) ||
-        (JSON.stringify(p.customize || []) !== JSON.stringify(next.customize)) ||
-        (JSON.stringify(p.meal || null) !== JSON.stringify(next.meal)) ||
-        ((p.kind || null) !== next.kind) ||
-        (JSON.stringify(p.sizeIds || null) !== JSON.stringify(next.sizeIds));
-      if(sf && (p[sf] || null) !== next[sf]) diff = true;
-      if(!diff) return;
-      p.price = next.price; p.name = next.name; p.size = next.size; p.img = next.img; p.look = next.look;
-      p.breakfast = next.breakfast; p.daypart = next.daypart;
-      p.oos = next.oos; p.hidden = next.hidden;
-      p.customize = next.customize; p.meal = next.meal; p.kind = next.kind; p.sizeIds = next.sizeIds;
-      if(sf) p[sf] = next[sf];
       changed = true;
     });
     if(changed){
@@ -24961,9 +24799,9 @@ CATS.forEach(function(cat){
    If the worker is unreachable (or not set up yet), the fetch fails silently
    and the page keeps using the baked-in menu — the app never goes dead
    because the backend is down. The baked-in PRODUCTS stay in the page as
-   the fallback. Firebase overrides (/snackdash-menu,
-   /snackdash-fastfood-overrides) are still applied client-side over whatever
-   menu is loaded, exactly as before, and they always win.
+   the fallback. There are no Firebase menu overrides anymore — the central
+   menu is the menu. (Scan-added items, including gas station items, still
+   come from Firebase, and the testMode flag still lives there.)
    Food Lion is fetched lazily (first Food Lion page view, or first search,
    or the 5-minute poll once it has been loaded) because it is ~5.5 MB; the
    small stores load on page load. The worker sends Cache-Control max-age=300
@@ -24991,17 +24829,20 @@ function menuApiReplaceStore(store, items){
     var p = PRODUCTS[i];
     if(menuApiBuiltinIds[p.id] && menuApiStoreOf(p) === store) PRODUCTS.splice(i, 1);
   }
+  var existingIds = {};
+  PRODUCTS.forEach(function(p){ existingIds[p.id] = true; });
   items.forEach(function(it){
     if(!it || typeof it.id !== "string") return;
+    if(existingIds[it.id]) return; // already in the menu via scan-added items — never show it twice
     PRODUCTS.push(it);
     menuApiBuiltinIds[it.id] = true;
     MENU_BASE[it.id] = {price: it.price, aisle: (typeof it.aisle === "number" ? it.aisle : null), oos: !!it.oos};
   });
-  /* The API data is the new base; re-apply the Firebase overrides over it
-     so a manual edit still wins, then re-render. */
+  /* The API data is the new base; re-render. (There are no Firebase
+     menu overrides anymore — the central menu IS the menu.) Scan-added
+     items that fetchAddedItems already pushed are skipped here so an item
+     that reached the central menu is never shown twice. */
   menuDataRev++;
-  fetchMenuOverrides();
-  fetchFastFoodOverrides();
   update();
 }
 function menuApiFetchStore(store){
@@ -25028,9 +24869,7 @@ function menuApiPoll(){
      pulled in until the customer actually views it or searches). */
   Object.keys(menuApiVersions).forEach(function(s){ menuApiFetchStore(s); });
 }
-fetchMenuOverrides(); // Driver Portal menu edits (price / aisle / stock) override the built-in menu
-fetchAddedItems(); // Scan-to-add items from the Driver Portal
-fetchFastFoodOverrides(); // Driver Portal fast food edits (price / photo / breakfast / etc.) override the built-in fast food items
+fetchAddedItems(); // Scan-to-add items from the Driver Portal (incl. gas station items, Firebase-only)
 /* Central menu API: load the small stores now (Food Lion loads lazily, on
    first Food Lion view or first search, because it is ~5.5 MB). If the
    worker is not up yet the fetches fail silently and the baked-in menu
@@ -25046,9 +24885,7 @@ checkAvailability();
 checkTestModeFlag();
 setInterval(checkAvailability, 5000);
 setInterval(checkTestModeFlag, 5000);
-setInterval(fetchMenuOverrides, 60000);
 setInterval(fetchAddedItems, 60000);
-setInterval(fetchFastFoodOverrides, 60000);
 lastGateSig = gateSignature();
 setInterval(applyGating, 30000); // time gating flips with the clock while the page is open
 /* Back-to-top button (customer portal, Dec 6 2026): one global fixed button
