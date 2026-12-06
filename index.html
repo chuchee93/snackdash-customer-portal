@@ -4,9 +4,11 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<link rel="icon" href="data:," />
+<link rel="icon" type="image/png" sizes="180x180" href="apple-touch-icon.png" />
 <link rel="manifest" href="manifest.webmanifest" />
-<link rel="apple-touch-icon" href="logo.png" />
+<meta name="apple-mobile-web-app-title" content="Carolina Dasher" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
 <title>Carolina Dasher Customer Portal — Clinton, NC</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -786,7 +788,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer><div class="wrap">Carolina Dasher Customer Portal · Independent delivery service run by Nick in Clinton, NC. Carolina Dasher is not affiliated with Walmart and is not Walmart Spark. Walmart items are shopped at Walmart Supercenter #2580 · 1415 Sunset Ave, Clinton, NC 28328 · Open daily 6 AM–11 PM. Fast food is picked up at each restaurant; gas station items at Han-Dee Hugo's, 926 Sunset Ave. Card payments are authorized when you order and charged only if Nick accepts; Venmo is paid after he accepts (total, tip included, filled in for you). <span style="opacity:.65">· Customer build Dec 6, 2026 — Carolina Dasher · menu from Cloudflare, no Firebase overrides</span></div></footer>
+<footer><div class="wrap">Carolina Dasher Customer Portal · Independent delivery service run by Nick in Clinton, NC. Carolina Dasher is not affiliated with Walmart and is not Walmart Spark. Walmart items are shopped at Walmart Supercenter #2580 · 1415 Sunset Ave, Clinton, NC 28328 · Open daily 6 AM–11 PM. Fast food is picked up at each restaurant; gas station items at Han-Dee Hugo's, 926 Sunset Ave. Card payments are authorized when you order and charged only if Nick accepts; Venmo is paid after he accepts (total, tip included, filled in for you). <span style="opacity:.65">· Customer build Dec 6, 2026 — Carolina Dasher · labeled app icons · menu from Cloudflare, no Firebase overrides</span></div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -21123,7 +21125,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-06-03";
+var MENU_VERSION = "cust-2026-12-06-04";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
