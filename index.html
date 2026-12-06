@@ -237,6 +237,8 @@ section{padding:28px 0}
 .cart-line{display:flex;justify-content:space-between;gap:12px;border-bottom:1px solid var(--line);padding-bottom:10px}
 .cart-line b{display:block}
 .cart-line span{color:var(--muted);font-weight:700;font-size:13px}
+/* v54: per-item customer note (nick, Dec 6 2026) — a compact "Add a note" field under each cart line; the note rides on the order item to Nick's shopping list. */
+.cart-note{width:100%;box-sizing:border-box;margin-top:6px;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:13px;font-family:inherit;color:var(--ink)}
 .totals{display:grid;gap:7px;font-weight:700}
 .totals div{display:flex;justify-content:space-between;gap:12px}
 .totals .grand{border-top:2px solid var(--line);padding-top:10px;margin-top:4px;font-family:"Archivo";font-size:20px;font-weight:900}
@@ -814,7 +816,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 6, 2026 · Version cust-2026-12-06-10</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 6, 2026 · Version cust-2026-12-06-11</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -21153,7 +21155,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-06-10";
+var MENU_VERSION = "cust-2026-12-06-11";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -22316,7 +22318,7 @@ function calc(){
   Object.keys(cart).forEach(function(k){
     var ln = cart[k]; var p = prodById(ln.id); if(!p || p.oos) return;
     var unit = lineUnitPrice(ln); if(unit == null) return;
-    sub += unit*ln.qty; count += ln.qty; lines.push({p:p, qty:ln.qty, unit:unit, label:lineLabel(ln), detail:lineDetail(ln), opts:ln.opts});
+    sub += unit*ln.qty; count += ln.qty; lines.push({key:k, p:p, qty:ln.qty, unit:unit, label:lineLabel(ln), detail:lineDetail(ln), opts:ln.opts, note:(ln.note||"")});
   });
   // Auto delivery fee: measured from the pickup store -> delivery pin (see the fee engine
   // below) — set before the customer pays, saved on the order as feeType
@@ -22423,7 +22425,8 @@ function update(){
   var cl = byId("cartLines");
   if(!c.lines.length){ cl.innerHTML = '<p class="disclaimer">Your order is empty. Pick a store tab at the top, set a quantity, and tap <strong>Add to Cart</strong> on any item.</p>'; }
   else{
-    cl.innerHTML = c.lines.map(function(l){ return '<div class="cart-line"><div><b>'+escapeHtml(l.label)+'</b>'+(l.detail?'<span class="line-detail">'+escapeHtml(l.detail)+'</span>':'')+'<span>'+l.qty+' × '+money(l.unit)+'</span></div><div><b>'+money(l.unit*l.qty)+'</b></div></div>'; }).join("");
+    /* v54: per-item note field under each cart line — one short optional note per item (cap 140 chars). The value is stored on the cart line by the delegated input listener below; this render only reads it, so typing never loses focus. */
+    cl.innerHTML = c.lines.map(function(l){ return '<div class="cart-line"><div style="flex:1;min-width:0"><b>'+escapeHtml(l.label)+'</b>'+(l.detail?'<span class="line-detail">'+escapeHtml(l.detail)+'</span>':'')+'<span>'+l.qty+' × '+money(l.unit)+'</span><input type="text" class="cart-note" maxlength="140" data-note-key="'+escapeHtml(l.key).replace(/"/g,"&quot;")+'" placeholder="Add a note for Nick — e.g. if they have the green bag that works too" value="'+escapeHtml(l.note||"").replace(/"/g,"&quot;")+'"></div><div><b>'+money(l.unit*l.qty)+'</b></div></div>'; }).join("");
   }
 }
 
@@ -22543,6 +22546,13 @@ byId("paySeg").querySelectorAll("button").forEach(function(b){ b.addEventListene
 byId("testHostedLink").addEventListener("click", function(e){ e.preventDefault(); stripeForceHostedCheckout = true; update(); showToast("Stripe's page will open for this order — tap Request Order to pay there."); });
 byId("tipCustom").addEventListener("input", function(){ var v = parseFloat(byId("tipCustom").value); customTip = (!isNaN(v) && byId("tipCustom").value!=="") ? Math.max(0, v) : null; update(); });
 ["custName","custPhone","custAddr","custNotes"].forEach(function(id){ var el=byId(id); if(el) el.addEventListener("input", update); });
+/* v54: per-item cart notes (nick, Dec 6 2026) — typing in a note field stores it on the cart line (cap 140 chars) and NOTHING else: no update() call, so the cart never re-renders under the customer's fingers and focus is never lost. The note is read back at order creation below. */
+byId("cartLines").addEventListener("input", function(e){
+  var t = e.target;
+  if(!t || !t.getAttribute || t.getAttribute("data-note-key") == null) return;
+  var k = t.getAttribute("data-note-key");
+  if(cart[k]) cart[k].note = (t.value || "").slice(0, 140);
+});
 var blTimer = null;
 function scheduleBlockedCheck(){ if(blTimer) clearTimeout(blTimer); blTimer = setTimeout(function(){ checkBlocked().then(function(){ update(); }); }, 500); }
 byId("custAddr").addEventListener("input", function(){ isBlocked = false; scheduleBlockedCheck(); invalidateFee(); scheduleFeeCheck(); });
@@ -22880,9 +22890,9 @@ function orderItemsHtml(order){
       subLine = '<div class="line-detail">Substitute: ' + escapeHtml(sub.subName || "Nick's pick") + ' ' + money(sub.subPrice) + diffTxt + '</div>';
     }
     if(it.refunded){
-      return '<div class="cart-line"><div><b><span style="text-decoration:line-through">'+escapeHtml(it.name)+'</span><span class="refunded-badge">Refunded</span></b>'+(it.detail?'<span class="line-detail">'+escapeHtml(it.detail)+'</span>':'')+'<span style="text-decoration:line-through">'+it.qty+' × '+money(Number(it.price)||0)+'</span></div><div><b style="text-decoration:line-through">'+money((Number(it.price)||0)*it.qty)+'</b></div></div>';
+      return '<div class="cart-line"><div><b><span style="text-decoration:line-through">'+escapeHtml(it.name)+'</span><span class="refunded-badge">Refunded</span></b>'+(it.detail?'<span class="line-detail">'+escapeHtml(it.detail)+'</span>':'')+(it.note?'<span class="line-detail">Note for Nick: '+escapeHtml(it.note)+'</span>':'')+'<span style="text-decoration:line-through">'+it.qty+' × '+money(Number(it.price)||0)+'</span></div><div><b style="text-decoration:line-through">'+money((Number(it.price)||0)*it.qty)+'</b></div></div>';
     }
-    return '<div class="cart-line"><div><b>'+escapeHtml(it.name)+'</b>'+(it.detail?'<span class="line-detail">'+escapeHtml(it.detail)+'</span>':'')+subLine+'<span>'+it.qty+' × '+money(unit)+'</span></div><div><b>'+money(unit*it.qty)+'</b></div></div>';
+    return '<div class="cart-line"><div><b>'+escapeHtml(it.name)+'</b>'+(it.detail?'<span class="line-detail">'+escapeHtml(it.detail)+'</span>':'')+subLine+(it.note?'<span class="line-detail">Note for Nick: '+escapeHtml(it.note)+'</span>':'')+'<span>'+it.qty+' × '+money(unit)+'</span></div><div><b>'+money(unit*it.qty)+'</b></div></div>';
   }).join("");
   // nick, Dec 5 2026: when every item is refunded the fee and tip zero
   // out too (same rule as the driver portal's itemTotals), so the fee
@@ -25198,7 +25208,7 @@ byId("reqBtn").addEventListener("click", async function(e){
   }
   var orderId = genOrderId();
   var order = {
-    items: c.lines.map(function(l){ return {id:l.p.id, name:l.label, qty:l.qty, price:l.unit, aisle:(typeof l.p.aisle === "number" ? l.p.aisle : null), detail:(l.detail||null), custom:((l.opts && l.opts.custom && l.opts.custom.length) ? l.opts.custom.slice() : null)}; }),
+    items: c.lines.map(function(l){ return {id:l.p.id, name:l.label, qty:l.qty, price:l.unit, aisle:(typeof l.p.aisle === "number" ? l.p.aisle : null), detail:(l.detail||null), note:(((l.note||"").trim()) ? (l.note||"").trim().slice(0,140) : null), custom:((l.opts && l.opts.custom && l.opts.custom.length) ? l.opts.custom.slice() : null)}; }),
     subtotal: Math.round(c.sub*100)/100,
     fee: Math.round(c.fee*100)/100,
     distanceMiles: feeState.miles,
