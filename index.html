@@ -760,6 +760,11 @@ body .pg.pg-hidden{display:none !important}
             <p class="disclaimer" style="margin:0 0 8px">Nick took this photo when your order was delivered.</p>
             <img id="dropoffPhotoImg" alt="Your delivered order" style="width:100%;border-radius:12px;display:block">
           </div>
+          <div id="receiptPhotoBox" style="display:none;margin-top:14px">
+            <h4 style="margin:0 0 6px;font-family:Archivo">🧾 Your receipt</h4>
+            <p class="disclaimer" style="margin:0 0 8px">Nick scanned this receipt when he picked up your order — the paper copy is in your bag.</p>
+            <img id="receiptPhotoImg" alt="Your order receipt" style="width:100%;border-radius:12px;display:block">
+          </div>
           <div id="proofBox" style="display:none;margin-top:14px">
             <h4 style="margin:0 0 6px;font-family:Archivo">✅ Delivery record</h4>
             <p class="disclaimer" style="margin:0 0 8px" id="proofText"></p>
@@ -816,7 +821,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 7, 2026 · Version cust-2026-12-07-01</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 7, 2026 · Version cust-2026-12-07-02</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -24985,6 +24990,8 @@ function renderDeclinedNotice(){
   var lb = byId("liveTrackBox"); if(lb) lb.style.display = "none";
   var pb = byId("dropoffPhotoBox"); if(pb) pb.style.display = "none";
   var pi = byId("dropoffPhotoImg"); if(pi) pi.removeAttribute("src");
+  var rb = byId("receiptPhotoBox"); if(rb) rb.style.display = "none"; // v75
+  var ri = byId("receiptPhotoImg"); if(ri) ri.removeAttribute("src"); // v75
   var pr = byId("proofBox"); if(pr) pr.style.display = "none";
   var pri = byId("proofItems"); if(pri) pri.innerHTML = "";
   var pr2 = byId("statusPayRow"); if(pr2) pr2.style.display = "none";
@@ -25563,6 +25570,7 @@ function renderMyStatus(){
     else paidNote.textContent = "Payment confirmed — Nick is shopping your order. He'll deliver it to you once he's done at " + orderStoreShort(myOrder) + ".";
   }
   updateDropoffPhoto();
+  updateReceiptPhoto(); // v75: fast-food receipt photo on the landing page
   updateLiveTracking();
   // Live chat engages ONLY once the order is accepted — never before.
   chatShow(chatActive());
@@ -27090,6 +27098,25 @@ function updateDropoffPhoto(){
     img.removeAttribute("src");
   }
 }
+// v75 (nick, Dec 7 2026): fast-food receipt photo — the driver scans the
+// receipt at pickup and the photo shows on the customer's order landing
+// page next to the drop-off photo, like the drop-off photo. It is NOT
+// sent as a chat message. Reads ffReceiptPhotoDataUrl from the live
+// order; the completed-order path reads the same field from the history
+// record inside showProof.
+function updateReceiptPhoto(){
+  var box = byId("receiptPhotoBox"), img = byId("receiptPhotoImg");
+  if(!box || !img) return;
+  img.onerror = function(){ box.style.display = "none"; }; // bad load never shows a broken image
+  var src = (myOrder && myOrder.status === "accepted") ? dropoffPhotoSrc(myOrder.ffReceiptPhotoDataUrl) : null;
+  if(src){
+    if(img.getAttribute("src") !== src) img.setAttribute("src", src);
+    box.style.display = "block";
+  } else {
+    box.style.display = "none";
+    img.removeAttribute("src");
+  }
+}
 function showProof(h){
   var box = byId("proofBox"); if(!box) return;
   var txt = [];
@@ -27114,6 +27141,17 @@ function showProof(h){
     if(pbox) pbox.style.display = "none";
     if(img) img.removeAttribute("src");
     byId("proofText").textContent += " · No delivery photo is attached to this order — contact Nick if you need one.";
+  }
+  // v75: fast-food receipt photo from the history record — shown next to
+  // the drop-off photo on the customer's order page.
+  var rsrc = dropoffPhotoSrc(h.ffReceiptPhotoDataUrl);
+  var rbox = byId("receiptPhotoBox"), rimg = byId("receiptPhotoImg");
+  if(rsrc && rbox && rimg){
+    rimg.onerror = function(){ rbox.style.display = "none"; };
+    rimg.setAttribute("src", rsrc); rbox.style.display = "block";
+  } else {
+    if(rbox) rbox.style.display = "none";
+    if(rimg) rimg.removeAttribute("src");
   }
 }
 function updateLiveTracking(){
