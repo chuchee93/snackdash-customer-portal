@@ -816,7 +816,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 6, 2026 · Version cust-2026-12-06-11</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 7, 2026 · Version cust-2026-12-07-01</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -25576,6 +25576,10 @@ function renderMyStatus(){
   // while queued/pending and disappears once accepted (Venmo Pay Now
   // takes over; card orders are already authorized).
   update();
+  // BUG 1 (nick, Dec 7 2026): a status re-render (poll, ETA, sub picker)
+  // can shift the page while the customer is typing in the chat. If the
+  // input is focused, re-anchor it into view so it never scrolls away.
+  chatAnchorInput();
 }
 /* ================= Live chat with Nick =================
    One thread per order at /snackdash-chats/{orderId}/messages
@@ -25617,7 +25621,14 @@ function chatRender(){
      below. A first paint reads scrollTop 0, so "near bottom" is meaningless
      there — trust the sticky flag instead (default: pinned). A user who
      scrolled up keeps their exact spot (distance from the bottom is
-     preserved) and is never yanked to the bottom — or the top. */
+     preserved) and is never yanked to the bottom — or the top.
+     BUG 1 (nick, Dec 7 2026): while the customer is TYPING in the chat,
+     a re-render (new message, typing indicator) yanked the view away
+     from the input. While composing, the message list is left exactly
+     where it is — no scrollTop change at all. Auto-scroll to the newest
+     message happens only when a message arrives AND the user is already
+     at the bottom AND is not composing. */
+  var composing = chatComposing();
   var nearBottom = chatPainted ? (box.scrollHeight - box.scrollTop - box.clientHeight) < 60 : chatStick;
   var distBottom = chatPainted ? (box.scrollHeight - box.scrollTop) : chatDistBottom;
   var h = "";
@@ -25633,9 +25644,28 @@ function chatRender(){
   chatPainted = true;
   var fresh = chatTypingDriverAt && (Date.now() - chatTypingDriverAt) < 8000;
   byId("chatTyping").innerHTML = fresh ? 'Nick is typing<span class="dots"><i></i><i></i><i></i></span>' : "";
-  if(nearBottom) box.scrollTop = box.scrollHeight;
+  if(composing){
+    // Typing: leave the message list exactly where it is, then re-anchor
+    // the input into view (re-renders above it can shift the page and
+    // push the input off-screen — block:"nearest" only scrolls if it
+    // drifted out of view, and scrolls minimally).
+    chatAnchorInput();
+  } else if(nearBottom) box.scrollTop = box.scrollHeight;
   else box.scrollTop = Math.max(0, box.scrollHeight - distBottom);
   chatStick = nearBottom;
+}
+/* BUG 1 (nick, Dec 7 2026): "composing" = the chat input has focus (the
+   customer is typing or dictating). While composing, no render may move
+   the message list or the page away from the input. */
+function chatComposing(){
+  var inp = byId("chatInput");
+  return !!(inp && document.activeElement === inp);
+}
+function chatAnchorInput(){
+  var inp = byId("chatInput");
+  if(inp && document.activeElement === inp){
+    try{ inp.scrollIntoView({block:"nearest"}); }catch(e){}
+  }
 }
 function chatGet(){
   if(!myOrderId) return Promise.resolve(false);
@@ -27122,12 +27152,27 @@ function pollMyOrder(){
 }
 // The order is gone from the store. It may have been completed and moved
 // to /snackdash-history (proof) — check there before showing a decline.
+// BUG 3 (nick, Dec 7 2026): a TEST order completed by the driver is DELETED
+// from the live list with NO history record ("no tax record saved"), so
+// "gone + no history" did NOT mean declined — but this fell through to
+// showDeclinedWiped() and the customer saw DECLINED $0.00 for an order
+// that was actually delivered. An order that was already ACCEPTED and in
+// delivery when it disappears was completed, not declined. Only an order
+// that was never accepted (still pending/queued) reads as declined here.
 function handleOrderGone(){
   historyGet(myOrderId).then(function(h){
     if(h){
       myOrder = Object.assign({}, myOrder, {status: "completed"});
       renderMyStatus();
       showProof(h);
+      stopStatusPolling();
+    } else if(myOrder && myOrder.status === "accepted"){
+      // Accepted order vanished with no history record = the driver
+      // completed a test order (node deleted, no tax record). Show
+      // Completed with the real totals from the last known order —
+      // never Declined, never $0.00.
+      myOrder = Object.assign({}, myOrder, {status: "completed"});
+      renderMyStatus();
       stopStatusPolling();
     } else {
       // Declined: nothing was charged, so the fee and the total read $0.00 —
