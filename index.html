@@ -827,7 +827,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-09</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-10</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -25022,7 +25022,17 @@ function orderItemsHtml(order){
       } else if(diff != null){
         diffTxt = " — same price as the original";
       }
-      subLine = '<div class="line-detail">Substitute: ' + escapeHtml(sub.subName || "Nick's pick") + ' ' + money(sub.subPrice) + diffTxt + '</div>';
+      subLine = '<div class="line-detail">' + escapeHtml(it.name) + ' \u2192 Substitute: ' + escapeHtml(sub.subName || "Nick's pick") + ' ' + money(sub.subPrice) + diffTxt + '</div>';
+    }
+    /* cust-2026-12-08-10: a driver-added substitute awaiting the
+       customer's answer shows original \u2192 substitute in the summary
+       (priced only once accepted + verified, never before). */
+    if(!isSub && sub && sub.status === "driver-sub" && sub.subName){
+      var _pick10 = (typeof subMyPick === "function") ? subMyPick(i) : null;
+      var _state10 = (_pick10 && _pick10.kind === "refund") ? "you declined — Nick will refund the original"
+        : (_pick10 && _pick10.menuId && _pick10.menuId === sub.menuId) ? "you accepted — Nick will grab it"
+        : "accept or decline it below";
+      subLine = '<div class="line-detail">' + escapeHtml(it.name) + ' \u2192 Substitute added by Nick: ' + escapeHtml(sub.subName) + ' ' + money(Number(sub.subPrice) || 0) + ' — ' + _state10 + '</div>';
     }
     if((order.ffRemovedItems||{})[i]){
       return '<div class="cart-line"><div><b><span style="text-decoration:line-through">'+escapeHtml(it.name)+'</span><span class="refunded-badge">Removed by Nick</span></b><span style="text-decoration:line-through">'+it.qty+' × '+money(Number(it.price)||0)+'</span></div><div><b style="text-decoration:line-through">'+money((Number(it.price)||0)*it.qty)+'</b></div></div>';
@@ -25921,7 +25931,7 @@ function chatGet(){
   ]).then(function(res){
     var msgs = res[0], typing = res[1];
     var arr = [];
-    if(msgs && typeof msgs === "object") Object.keys(msgs).forEach(function(k){ var m = msgs[k]||{}; arr.push({ id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", subPick: m.subPick||null, subPrice: (typeof m.subPrice === "number" ? m.subPrice : null), ffAddPay: m.ffAddPay||null, createdAt: m.createdAt||0 }); });
+    if(msgs && typeof msgs === "object") Object.keys(msgs).forEach(function(k){ var m = msgs[k]||{}; arr.push({ id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", subPick: m.subPick||null, subPrice: (typeof m.subPrice === "number" ? m.subPrice : null), subOffer: m.subOffer||null, ffAddPay: m.ffAddPay||null, createdAt: m.createdAt||0 }); });
     arr.sort(function(a,b){ return ((+a.createdAt||0) - (+b.createdAt||0)) || (String(a.id) < String(b.id) ? -1 : 1); });
     var key = arr.map(function(m){ return m.id + ":" + m.createdAt; }).join("|");
     if(key !== chatLastKey){
@@ -25933,7 +25943,7 @@ function chatGet(){
       if(freshDriver.length && !chatBoxVisible()) chatChime();
       chatLastKey = key; chatMsgs = arr; chatRender();
       renderSubPicker(); // v52: new substitute photos / picks refresh the picker
-      if(arr.some(function(m){ return !!m.ffAddPay; })) renderMyStatus(); // added-item payment status in the summary
+      if(arr.some(function(m){ return !!m.ffAddPay || !!m.subOffer; })) renderMyStatus(); // added-item / substitution status in the summary
     }
     var dt = typing && typing.driver;
     var at = (dt && dt.typing) ? (+dt.updatedAt||0) : 0;
@@ -26011,7 +26021,7 @@ function subOosItems(){
   var out = [];
   myOrder.items.forEach(function(it, i){
     var s = subs[i];
-    if(s && (s.status === "oos" || s.status === "picked")) out.push({ idx: i, it: it });
+    if(s && (s.status === "oos" || s.status === "picked" || s.status === "driver-sub")) out.push({ idx: i, it: it });
   });
   return out;
 }
@@ -26070,7 +26080,7 @@ function subPickSend(idx, opt){
        it for the price-difference refund when he scans it — and, for
        a more-expensive substitute, the top-up that covers the
        difference (method, amount, paid/pending state). */
-    subPick: { idx: idx, kind: opt.kind, name: opt.name, menuId: opt.menuId || "", barcode: opt.barcode || "", photo: "", price: (typeof opt.price === "number" ? opt.price : null), topUp: (opt.topUp && typeof opt.topUp === "object" ? opt.topUp : null) } };
+    subPick: { idx: idx, kind: opt.kind, name: opt.name, menuId: opt.menuId || "", barcode: opt.barcode || "", photo: opt.photo || "", price: (typeof opt.price === "number" ? opt.price : null), topUp: (opt.topUp && typeof opt.topUp === "object" ? opt.topUp : null) } };
   // A photo pick carries the photo once, in the message's img field (same
   // as any photo message) — not duplicated inside subPick.
   if(opt.kind === "photo" && opt.photo) body.img = opt.photo;
@@ -26090,7 +26100,8 @@ function renderSubPicker(){
     var photos = allPhotos.filter(function(ph){ return typeof ph.price === "number" && isFinite(ph.price); });
     var similar = subSimilarItems(e.it);
     var pick = subMyPick(e.idx);
-    sigParts.push(e.idx + ":" + photos.length + "/" + allPhotos.length + ":" + similar.length + ":" + (pick ? pick.kind + "|" + pick.name + "|" + (pick.topUp ? pick.topUp.status || "" : "") : "-") + ":" + (subTopUpPrompt && subTopUpPrompt.idx === e.idx ? "topup" : ""));
+    var _drv10 = ((myOrder.substitutes || {})[e.idx] || {});
+    sigParts.push(e.idx + ":" + photos.length + "/" + allPhotos.length + ":" + similar.length + ":" + (pick ? pick.kind + "|" + pick.name + "|" + (pick.menuId || "") + "|" + (pick.topUp ? pick.topUp.status || "" : "") : "-") + ":" + (subTopUpPrompt && subTopUpPrompt.idx === e.idx ? "topup" : "") + ":drv" + (_drv10.status === "driver-sub" ? (_drv10.menuId || "") + "@" + (_drv10.subAt || "") : "-"));
   });
   var sig = sigParts.join(";");
   if(sig === subPickerSig) return; // nothing changed — don't rebuild under the customer's finger
@@ -26110,8 +26121,25 @@ function renderSubPicker(){
     var pick = subMyPick(idx);
     h += '<div class="sub-picker"><h4>Out of stock: ' + escapeHtml(it.name) + '</h4>'
       + '<p class="disclaimer" style="margin:0">Nick couldn\'t find this one — pick a substitute and he\'ll grab it, or ask for a refund instead.</p>';
-    if(!allPhotos.length) h += '<p class="sub-wait">Nick is looking for a substitute — he\'ll send you a photo here when he finds one.</p>';
-    photos.forEach(function(ph){
+    /* cust-2026-12-08-10: Nick added a substitute from the store
+       menu — show original \u2192 substitute with photo/price to accept,
+       or decline for a refund of the original below. */
+    var drvSub = ((myOrder.substitutes || {})[idx] || {});
+    var hasDrvSub = drvSub.status === "driver-sub" && drvSub.subName;
+    if(hasDrvSub){
+      var drvPrice = Number(drvSub.subPrice) || 0;
+      var drvMore = drvPrice - origUnit;
+      var drvPicked = pick && pick.kind !== "refund" && pick.menuId && pick.menuId === drvSub.menuId;
+      h += '<button type="button" class="sub-opt' + (drvPicked ? " picked" : "") + (drvMore > 0.001 ? " pricey" : "") + '" data-subpick-idx="' + idx + '" data-subpick-kind="menu" data-subpick-menuid="' + escapeHtml(drvSub.menuId || "") + '" data-subpick-name="' + escapeHtml(drvSub.subName) + '" data-subpick-price="' + drvPrice + '" data-subpick-photo="' + escapeHtml(drvSub.subImg || "") + '">'
+        + (drvSub.subImg ? '<img src="' + escapeHtml(drvSub.subImg) + '" alt="Substitute Nick added">' : '')
+        + '<span><span class="sub-name">' + escapeHtml(it.name) + ' \u2192 ' + escapeHtml(drvSub.subName) + '</span><br><span class="sub-meta">' + escapeHtml(drvSub.subSize || "") + (drvSub.subSize ? ' · ' : '') + money(drvPrice)
+        + (drvMore > 0.001 ? ' · <span class="sub-more">+' + money(drvMore * (+it.qty || 1)) + ' more — pay only the difference</span>'
+          : drvMore < -0.001 ? ' · ' + money(-drvMore * (+it.qty || 1)) + ' less — difference refunded to you'
+          : ' · same price — no extra charge')
+        + '</span></span>' + (drvPicked ? '<span class="sub-picked-badge">✓ Accepted</span>' : '') + '</button>';
+    }
+    if(!allPhotos.length && !hasDrvSub) h += '<p class="sub-wait">Nick is looking for a substitute — he\'ll send you a photo here when he finds one.</p>';
+    (hasDrvSub ? [] : photos).forEach(function(ph){
       var isPicked = pick && pick.kind === "photo" && pick.photo === ph.photo;
       var more = ph.price - origUnit;
       var pricey = more > 0.001;
@@ -26120,7 +26148,7 @@ function renderSubPicker(){
         + '<span><span class="sub-name">Nick\'s suggestion</span><br><span class="sub-meta">' + money(ph.price) + (pricey ? ' · <span class="sub-more">+' + money(more) + ' more — pay the difference</span>' : ' · Tap to pick this one') + '</span></span>'
         + (isPicked ? '<span class="sub-picked-badge">✓ Picked</span>' : '') + '</button>';
     });
-    if(similar.length){
+    if(similar.length && !hasDrvSub){
       h += '<p class="disclaimer" style="margin:10px 0 0;font-weight:700">Similar items from the store:</p>';
       similar.forEach(function(p){
         var isPicked = pick && pick.kind === "menu" && pick.menuId === p.id;
@@ -26135,7 +26163,7 @@ function renderSubPicker(){
     }
     var refundPicked = pick && pick.kind === "refund";
     h += '<button type="button" class="sub-opt' + (refundPicked ? " picked" : "") + '" data-subpick-idx="' + idx + '" data-subpick-kind="refund" data-subpick-name="' + escapeHtml(it.name) + '">'
-      + '<span><span class="sub-name">Refund instead</span><br><span class="sub-meta">No substitute — get this item refunded</span></span>'
+      + '<span><span class="sub-name">' + (hasDrvSub ? 'Decline — refund instead' : 'Refund instead') + '</span><br><span class="sub-meta">No substitute — get this item refunded</span></span>'
       + (refundPicked ? '<span class="sub-picked-badge">✓ Picked</span>' : '') + '</button>';
     if(pick){
       /* v53: a cheaper pick shows the saving; a more-expensive pick
@@ -26200,8 +26228,13 @@ byId("subPickerBox").addEventListener("click", function(e){
     opt.price = (typeof msg.subPrice === "number" ? msg.subPrice : null);
   } else if(kind === "menu"){
     opt.menuId = t.getAttribute("data-subpick-menuid") || "";
+    opt.photo = t.getAttribute("data-subpick-photo") || "";
     var mp = prodById(opt.menuId);
-    opt.price = mp ? (Number(mp.price) || 0) : null;
+    /* Driver-added substitutes (gas/fast-food ids may not be in this
+       page's menu) carry their price on the button itself. */
+    var attrPrice = t.getAttribute("data-subpick-price");
+    opt.price = mp ? (Number(mp.price) || 0) : (attrPrice != null && attrPrice !== "" ? Number(attrPrice) : null);
+    if(mp && !opt.photo) opt.photo = mp.img || "";
   }
   /* v53 (revised): a MORE-EXPENSIVE pick does not send yet — it opens
      the top-up prompt. The pick only confirms once the difference is
@@ -26257,6 +26290,14 @@ function subTopUpSendPick(topUp){
 }
 function subTopUpPayStripe(){
   var tp = subTopUpPrompt; if(!tp || !myOrderId) return;
+  /* cust-2026-12-08-10: test substitute top-ups are SIMULATED
+     in-portal — never a real card, never the worker (same rule as
+     test added-item top-ups). */
+  if(typeof ffAddIsTestOrder === "function" && ffAddIsTestOrder(myOrder)){
+    subTopUpSendPick({ method: "stripe", amountCents: tp.diffCents, status: "paid", sessionId: null, alreadyCaptured: true, simulated: true });
+    showToast("TEST substitute top-up simulated — no real money moved. Nick will grab that substitute.");
+    return;
+  }
   if(!(tp.diffCents >= 50 && tp.diffCents <= 100000)){
     subTopUpStatus("The difference is under $0.50 — Stripe can't take that little, please use Venmo.");
     return;
@@ -26298,6 +26339,11 @@ function subTopUpPayStripe(){
 }
 function subTopUpPayVenmo(){
   var tp = subTopUpPrompt; if(!tp || !myOrderId) return;
+  if(typeof ffAddIsTestOrder === "function" && ffAddIsTestOrder(myOrder)){
+    subTopUpSendPick({ method: "venmo", amountCents: tp.diffCents, status: "paid", sessionId: null, alreadyCaptured: true, simulated: true });
+    showToast("TEST substitute top-up simulated — no real money moved. Nick will grab that substitute.");
+    return;
+  }
   /* Venmo fallback: the existing Venmo link with ONLY the difference.
      The pick goes out at once as top-up "pending" — the driver
      confirms it from the substitute screen when the deposit lands. */
