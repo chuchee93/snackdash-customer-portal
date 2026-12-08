@@ -838,7 +838,7 @@ body .pg.pg-hidden{display:none !important}
             <h4>✅ Pay Now — unlocked</h4>
             <p class="disclaimer" id="statusPayNote" style="margin:0 0 10px;font-size:17px;font-weight:800">Nick accepted your order.</p>
             <div class="cta-row" style="margin-top:0">
-              <a class="btn btn-venmo" id="venmoBtn" href="https://venmo.com/u/Carolina_Dasher" target="_blank" rel="noopener">Check out with Venmo</a>
+              <a class="btn btn-venmo" id="venmoBtn" href="https://venmo.com/u/chuchee93" target="_blank" rel="noopener">Check out with Venmo</a>
             </div>
             <p class="pay-disclaimer" style="margin:10px 0 0"><strong>How paying works:</strong> Carolina Dasher is only the door that takes you to the place where you pay. Square payments happen on Square's page and Venmo payments on Venmo's page — Carolina Dasher never sees or keeps your card number. Your name, address, and phone number are only used to bring your order to you and are erased when the order is done. Tax records keep only the date, items, amounts, delivery fee, tip, miles, and payment method.</p>
             </div>
@@ -874,7 +874,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-21</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-22</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -23562,7 +23562,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-08-21";
+var MENU_VERSION = "cust-2026-12-08-22";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -25033,16 +25033,22 @@ function calc(){
   // variable (set on every keystroke), not from the DOM input — the
   // input can be recreated by a re-render and lose a typed value.
   var tip = (sub===0) ? 0 : ((customTip != null && !isNaN(customTip)) ? customTip : tipAmount);
-  /* Square processing gross-up (nick, Dec 8 2026): Square's payment-link
-     fee (3.3% + 30c) is added for Square orders only, so Nick nets the
-     full intended amount. Add-on is ceiled to the cent:
-     (0.033*baseTotal + 0.30) / 0.967. Shown as its own summary line,
-     "Square payment fee" — never the formula. Venmo: no add-on. */
+  /* Processing gross-up (nick, Dec 8 2026): the payment fee is added so
+     Nick nets the full intended amount. Square payment-link fee
+     3.3% + 30c: (0.033*baseTotal + 0.30) / 0.967. Venmo business-profile
+     fee 1.9% + 10c: (0.019*baseTotal + 0.10) / 0.981. Add-on ceiled to
+     the cent, shown as its own summary line ("Square payment fee" /
+     "Venmo payment fee") — never the formula. */
   var baseTotal = sub + baseFee + tip;
-  var processingFee = (paymentMethod === "square" && sub > 0 && feeState.status === "ready")
-    ? Math.ceil(((0.033 * baseTotal + 0.30) / 0.967) * 100) / 100 : 0;
+  var squareProcessingFee = 0, venmoProcessingFee = 0;
+  if(sub > 0 && feeState.status === "ready"){
+    if(paymentMethod === "square") squareProcessingFee = Math.ceil(((0.033 * baseTotal + 0.30) / 0.967) * 100) / 100;
+    else if(paymentMethod === "venmo") venmoProcessingFee = Math.ceil(((0.019 * baseTotal + 0.10) / 0.981) * 100) / 100;
+  }
+  var processingFee = Math.round((squareProcessingFee + venmoProcessingFee) * 100) / 100;
+  var processingLabel = paymentMethod === "venmo" ? "Venmo payment fee" : "Square payment fee";
   var fee = Math.round((baseFee + processingFee) * 100) / 100;
-  return {sub:sub, count:count, lines:lines, fee:fee, baseFee:baseFee, processingFee:processingFee, miles:(feeState.status === "ready" ? feeState.miles : null), tip:tip, total:Math.round((baseTotal + processingFee)*100)/100, over:(feeState.status === "toofar")};
+  return {sub:sub, count:count, lines:lines, fee:fee, baseFee:baseFee, processingFee:processingFee, processingLabel:processingLabel, squareProcessingFee:squareProcessingFee, venmoProcessingFee:venmoProcessingFee, miles:(feeState.status === "ready" ? feeState.miles : null), tip:tip, total:Math.round((baseTotal + processingFee)*100)/100, over:(feeState.status === "toofar")};
 }
 
 function update(){
@@ -25154,7 +25160,7 @@ function update(){
       + '<div class="totals" style="margin-top:8px">'
       + '<div><span>Items subtotal</span><span>'+money(c.sub)+'</span></div>'
       + '<div><span>Service fee / Delivery'+(c.miles ? ' ('+c.miles.toFixed(1)+' mi)' : '')+'</span><span>'+(feeState.status === "ready" ? money(c.baseFee) : "—")+'</span></div>'
-      + (c.processingFee > 0 ? '<div><span>Square payment fee</span><span>'+money(c.processingFee)+'</span></div>' : '')
+      + (c.processingFee > 0 ? '<div><span>'+c.processingLabel+'</span><span>'+money(c.processingFee)+'</span></div>' : '')
       + '<div><span>Tip</span><span>'+money(c.tip)+'</span></div>'
       + '<div class="grand"><span>Total</span><span>'+money(c.total)+'</span></div></div>';
   }
@@ -25181,7 +25187,7 @@ function buildSummary(orderIdForSummary){
   out.push("");
   out.push("Items subtotal: " + money(c.sub));
   out.push("Service fee / Delivery: " + money(c.baseFee) + (c.miles ? " (" + c.miles.toFixed(1) + " miles from " + sumStore.short + ")" : ""));
-  if(c.processingFee > 0) out.push("Square payment fee: " + money(c.processingFee));
+  if(c.processingFee > 0) out.push(c.processingLabel + ": " + money(c.processingFee));
   out.push("Tip: " + money(c.tip));
   out.push("Payment method: " + (paymentMethod === "square" ? "Square (enter exact total after Nick accepts)" : "Venmo (paid after Nick accepts)"));
   out.push("TOTAL TO PAY: " + money(c.total));
@@ -25729,12 +25735,14 @@ function orderItemsHtml(order){
   var allRef = orderAllRefunded(order) && ffDisp.acct.totalCents <= 0;
   var fee = allRef ? 0 : (Number(order.fee)||0);
   var sqFee = allRef ? 0 : Math.min(Math.max(Number(order.squareProcessingFee)||0, 0), fee);
-  var baseFeeDisp = Math.round((fee - sqFee)*100)/100;
+  var vnFee = allRef ? 0 : Math.min(Math.max(Number(order.venmoProcessingFee)||0, 0), Math.max(fee - sqFee, 0));
+  var baseFeeDisp = Math.round((fee - sqFee - vnFee)*100)/100;
   var tip = allRef ? 0 : (Number(order.tip)||0);
   rows += '<div class="totals" style="margin-top:8px">'
     + '<div><span>Items subtotal</span><span>'+money(ffDisp.subtotal)+'</span></div>'
     + '<div><span>Service fee / Delivery</span><span>'+money(baseFeeDisp)+'</span></div>'
     + (sqFee > 0 ? '<div><span>Square payment fee</span><span>'+money(sqFee)+'</span></div>' : '')
+    + (vnFee > 0 ? '<div><span>Venmo payment fee</span><span>'+money(vnFee)+'</span></div>' : '')
     + '<div><span>Tip</span><span>'+money(tip)+'</span></div>'
     + (((Number(order.refundedTotal)||0) > 0) ? '<div class="refunded-line"><span>Refunded</span><span>−'+money(Number(order.refundedTotal)||0)+'</span></div>' + refundTimingNote(order) : '')
     + (((Number(order.subDiffTotal)||0) > 0) ? '<div class="refunded-line"><span>Substitute savings refunded</span><span>−'+money(Number(order.subDiffTotal)||0)+'</span></div>' : '')
@@ -26028,7 +26036,7 @@ function renderMyStatus(){
       pb.style.background = "#111"; pb.style.borderColor = "#111"; pb.onclick = null;
       if(payNoteEl) payNoteEl.textContent = "Nick accepted your order. Tap Pay with Square and enter this exact total in Square: " + money(subAmountStillDue(myOrder)) + ". Nick will confirm the payment before shopping.";
     } else {
-      pb.setAttribute("href", "https://venmo.com/Carolina_Dasher?txn=pay&amount=" + subAmountStillDue(myOrder).toFixed(2) + "&note=" + encodeURIComponent("Carolina Dasher Order " + myOrderId));
+      pb.setAttribute("href", "https://venmo.com/chuchee93?txn=pay&amount=" + subAmountStillDue(myOrder).toFixed(2) + "&note=" + encodeURIComponent("Carolina Dasher Order " + myOrderId));
       pb.setAttribute("target", "_blank");
       pb.textContent = "Check out with Venmo — " + money(subAmountStillDue(myOrder));
       pb.style.background = ""; pb.style.borderColor = ""; pb.onclick = null;
@@ -26521,7 +26529,7 @@ function subTopUpPayVenmo(){
   /* Venmo fallback: the existing Venmo link with ONLY the difference.
      The pick goes out at once as top-up "pending" — the driver
      confirms it from the substitute screen when the deposit lands. */
-  var href = "https://venmo.com/Carolina_Dasher?txn=pay&amount=" + (tp.diffCents/100).toFixed(2) + "&note=" + encodeURIComponent("Carolina Dasher top-up Order " + myOrderId + " — " + tp.name);
+  var href = "https://venmo.com/chuchee93?txn=pay&amount=" + (tp.diffCents/100).toFixed(2) + "&note=" + encodeURIComponent("Carolina Dasher top-up Order " + myOrderId + " — " + tp.name);
   try{ window.open(href, "_blank"); }catch(e){}
   subTopUpSendPick({ method: "venmo", amountCents: tp.diffCents, status: "pending" });
   showToast("Top-up sent to Venmo — Nick will confirm it once the deposit lands.");
@@ -26579,7 +26587,7 @@ function ffAddPayVenmo(){
   var due = ffAddAllocations();
   if(due.amountCents <= 0) return;
   if(!ffAddIsTestOrder(myOrder)){
-    var href = "https://venmo.com/Carolina_Dasher?txn=pay&amount=" + (due.amountCents/100).toFixed(2)
+    var href = "https://venmo.com/chuchee93?txn=pay&amount=" + (due.amountCents/100).toFixed(2)
       + "&note=" + encodeURIComponent("Carolina Dasher added-item top-up Order " + myOrderId);
     try{ window.open(href, "_blank"); }catch(e){}
   }
@@ -26664,7 +26672,7 @@ function sendExtraTip(){
     return;
   }
   if(method === "venmo"){
-    var href = "https://venmo.com/Carolina_Dasher?txn=pay&amount=" + (cents/100).toFixed(2)
+    var href = "https://venmo.com/chuchee93?txn=pay&amount=" + (cents/100).toFixed(2)
       + "&note=" + encodeURIComponent("Carolina Dasher tip Order " + myOrderId);
     try{ window.open(href, "_blank"); }catch(e){}
     extraTipSendChat({ paymentId: "venmo-tip-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
@@ -27973,7 +27981,7 @@ function handleOrderGone(){
       // of calling the order declined.
       var snap = completedSnapRead();
       if(snap && snap.orderId === myOrderId){
-        myOrder = {status:"completed", items:snap.items || [], ffAddedItems:snap.ffAddedItems || null, ffRemovedItems:snap.ffRemovedItems || null, subtotal:snap.subtotal, fee:snap.fee, baseDeliveryFee:snap.baseDeliveryFee, squareProcessingFee:snap.squareProcessingFee, tip:snap.tip, total:snap.total, paymentMethod:snap.paymentMethod, refundedItems:snap.refundedItems || null, refundedTotal:snap.refundedTotal, substitutes:snap.substitutes || null, subDiffTotal:snap.subDiffTotal, subTopUpTotal:snap.subTopUpTotal, ffAddedTotalCents:snap.ffAddedTotalCents, ffAddedPaidCents:snap.ffAddedPaidCents, ffAddedDueCents:snap.ffAddedDueCents, store:snap.store || null, storeName:snap.storeName || null, distanceMiles:snap.distanceMiles, deliveryStep:snap.deliveryStep || null, shoppingStatus:snap.shoppingStatus || null, paymentConfirmed:!!snap.paymentConfirmed, isTest:!!snap.isTest, deliveredAt:snap.deliveredAt, custAddr:snap.custAddr, custPhone:snap.custPhone, deliveryPhotoDataUrl:snap.deliveryPhotoDataUrl, ffReceiptPhotoDataUrl:snap.ffReceiptPhotoDataUrl};
+        myOrder = {status:"completed", items:snap.items || [], ffAddedItems:snap.ffAddedItems || null, ffRemovedItems:snap.ffRemovedItems || null, subtotal:snap.subtotal, fee:snap.fee, baseDeliveryFee:snap.baseDeliveryFee, squareProcessingFee:snap.squareProcessingFee, venmoProcessingFee:snap.venmoProcessingFee, tip:snap.tip, total:snap.total, paymentMethod:snap.paymentMethod, refundedItems:snap.refundedItems || null, refundedTotal:snap.refundedTotal, substitutes:snap.substitutes || null, subDiffTotal:snap.subDiffTotal, subTopUpTotal:snap.subTopUpTotal, ffAddedTotalCents:snap.ffAddedTotalCents, ffAddedPaidCents:snap.ffAddedPaidCents, ffAddedDueCents:snap.ffAddedDueCents, store:snap.store || null, storeName:snap.storeName || null, distanceMiles:snap.distanceMiles, deliveryStep:snap.deliveryStep || null, shoppingStatus:snap.shoppingStatus || null, paymentConfirmed:!!snap.paymentConfirmed, isTest:!!snap.isTest, deliveredAt:snap.deliveredAt, custAddr:snap.custAddr, custPhone:snap.custPhone, deliveryPhotoDataUrl:snap.deliveryPhotoDataUrl, ffReceiptPhotoDataUrl:snap.ffReceiptPhotoDataUrl};
         renderMyStatus();
         showProof(snap);
         stopStatusPolling();
@@ -28106,7 +28114,8 @@ byId("reqBtn").addEventListener("click", async function(e){
     subtotal: Math.round(c.sub*100)/100,
     fee: Math.round(c.fee*100)/100,
     baseDeliveryFee: Math.round(c.baseFee*100)/100,
-    squareProcessingFee: Math.round(c.processingFee*100)/100,
+    squareProcessingFee: Math.round(c.squareProcessingFee*100)/100,
+    venmoProcessingFee: Math.round(c.venmoProcessingFee*100)/100,
     distanceMiles: feeState.miles,
     feeType: "auto",
     // STORE (nick, Dec 8 2026): the store comes from the CURRENT cart, never
