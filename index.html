@@ -12,6 +12,7 @@
 <meta name="theme-color" content="#01193D" />
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
 <title>Carolina Dasher Customer Portal — Clinton, NC</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap" rel="stylesheet">
@@ -411,6 +412,12 @@ body .pg.pg-hidden{display:none !important}
   .hero h1{font-size:clamp(28px,5vw,40px)}
   .wrap{padding-left:calc(18px + env(safe-area-inset-left,0px));padding-right:calc(18px + env(safe-area-inset-right,0px))}
 }
+#custIdModal{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:300;padding:16px;overflow:auto;color:#fff}
+#custIdModal[hidden]{display:none}
+#custIdResult{text-align:center;padding:18px 0 6px}
+#custIdResultCircle{width:150px;height:150px;margin:10px auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:88px;font-weight:900;line-height:1}
+#custIdResultCircle.pass{border:8px solid #22c55e;color:#22c55e;box-shadow:0 0 32px rgba(34,197,94,.45)}
+#custIdResultCircle.fail{border:8px solid #ef4444;color:#ef4444;box-shadow:0 0 32px rgba(239,68,68,.45)}
 </style>
 </head>
 <body>
@@ -842,10 +849,23 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-12</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-13</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
+<div id="custIdModal" hidden role="dialog" aria-modal="true" aria-label="ID age check">
+  <div style="max-width:560px;margin:0 auto">
+    <h2>Scan your ID — age check</h2>
+    <p id="custIdCat" style="color:#c8d3e0">Scan the barcode on the back of your ID before adding this item. Nothing from your ID is stored — only pass/fail. Nick will scan it again at drop-off.</p>
+    <div style="position:relative;background:#000;border-radius:12px;overflow:hidden;min-height:240px"><div id="custIdReader"></div><div id="custIdCrosshair" style="position:absolute;inset:12% 6%;pointer-events:none;border:3px solid rgba(255,255,255,.85);border-radius:14px"></div></div>
+    <div id="custIdResult" hidden><div id="custIdResultCircle"></div><div id="custIdResultText" style="font-size:22px;font-weight:900;text-align:center"></div><p id="custIdResultSub" style="color:#c8d3e0;text-align:center"></p></div>
+    <p id="custIdErr" style="color:#fca5a5;font-weight:700"></p>
+    <div style="margin-top:10px;display:flex;gap:10px">
+      <button type="button" id="custIdAgainBtn" style="flex:1">Scan again</button>
+      <button type="button" id="custIdCloseBtn" style="flex:1">Cancel</button>
+    </div>
+  </div>
+</div>
 
 <!-- Firebase Auth SDK (compat) — Auth ONLY. RTDB stays plain REST fetch(). -->
 <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
@@ -23515,7 +23535,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-08-12";
+var MENU_VERSION = "cust-2026-12-08-13";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -23667,10 +23687,20 @@ function optsKey(opts){
 }
 function lineKey(id, opts){ return id + "|" + optsKey(opts); }
 function qtyForProduct(id){ var n = 0; Object.keys(cart).forEach(function(k){ if(cart[k].id === id) n += cart[k].qty; }); return n; }
-function addLine(id, opts){
+function addLine(id, opts){ return addLineQty(id, opts, 1); }
+function addLineQty(id, opts, qty){
+  /* cust-13 ID gate (nick): restricted item cannot enter cart until
+     customer ID scan passes at its required age. */
+  var _p = prodById(id), _r = _p ? restrictedForItem(_p) : null;
+  if(_r && !(_custIdPass.pass && _custIdPass.requiredAge >= _r.requiredAge)){
+    if(!_custIdPending) _custIdPending = {id:id, opts:opts || {}, qty:qty || 1};
+    openCustIdScanner(_r);
+    return false;
+  }
   var k = lineKey(id, opts);
   if(!cart[k]) cart[k] = {id:id, qty:0, opts:opts || {}};
-  cart[k].qty += 1;
+  cart[k].qty += (qty || 1);
+  return true;
 }
 function decLine(id){
   // Prefer removing a plain (unconfigured) line, then a line matching the card's current size, else any line for the item.
@@ -23904,9 +23934,7 @@ function wireFavs(root){
       var p = prodById(f.id); if(!p) return;
       if(isGated(p)){ gateToastFor(p.store, daypartOf(p)); return; }
       if(lineUnitPrice({id:f.id, opts:f.opts || {}}) == null){ showToast("Price confirmed in store — Nick checks it at the store"); return; }
-      addLine(f.id, f.opts || {});
-      update();
-      showToast("Added to your cart");
+      if(addLine(f.id, f.opts || {})){ update(); showToast("Added to your cart"); }
     });
   });
 }
@@ -24401,8 +24429,7 @@ function wireDetail(el){
   el.querySelectorAll("[data-dqty]").forEach(function(b){ b.addEventListener("click", function(){ dv.qty = Math.max(1, Math.min(20, dv.qty + parseInt(b.getAttribute("data-dqty"), 10))); renderDetail(); }); });
   el.querySelectorAll("[data-dadd]").forEach(function(b){ b.addEventListener("click", function(){
     var unit = detailUnitPrice(); if(unit == null || isGated(p)) return;
-    for(var i=0;i<dv.qty;i++) addLine(p.id, detailOpts());
-    update(); closeDetail(); showToast("Added to your cart");
+    if(addLineQty(p.id, detailOpts(), dv.qty)){ update(); closeDetail(); showToast("Added to your cart"); }
   }); });
   el.querySelectorAll("[data-dmeal]").forEach(function(b){ b.addEventListener("click", function(){ dv.mealMode = b.getAttribute("data-dmeal"); renderDetail(); }); });
   el.querySelectorAll("[data-dfry]").forEach(function(b){ b.addEventListener("click", function(){ var v = b.getAttribute("data-dfry"); if(v === "none") dv.st.noFry = true; else if(v === "include") dv.st.noFry = false; else { dv.st.noFry = false; dv.st.frySize = v; } renderDetail(); }); });
@@ -24474,6 +24501,141 @@ function restrictedForItem(it){
   return null;
 }
 function ageBadgeHtml(p){ var r = restrictedForItem(p); return r ? '<span class="oos-tag" style="background:#b91c1c">' + r.requiredAge + '+ · ID required</span>' : ''; }
+/* cust-13 customer ID gate (nick): scan BEFORE adding restricted
+   items and again re-checked at checkout. Driver re-scans at
+   drop-off (second, independent gate). Privacy: AAMVA payload parsed
+   in memory and discarded — only pass/fail + required age +
+   category + timestamp are kept/sent. Never ID number/name/DOB. */
+var _custIdPass = { pass:false, requiredAge:0, category:"", checkedAt:null };
+var _custIdPending = null;
+var _custIdScan = { requiredAge:21, category:"", html5:null, lastAt:0, stream:null };
+function _custAamvaDate(v){
+  v = String(v || "").replace(/\D/g, "");
+  if(v.length !== 8) return null;
+  var y,m,d;
+  if(/^(19|20)\d{2}/.test(v)){ y=+v.slice(0,4); m=+v.slice(4,6); d=+v.slice(6,8); }
+  else { m=+v.slice(0,2); d=+v.slice(2,4); y=+v.slice(4,8); }
+  var dt = new Date(y,m-1,d);
+  if(dt.getFullYear()!==y || dt.getMonth()!==m-1 || dt.getDate()!==d) return null;
+  return dt;
+}
+function verifyCustIdPayload(payload, requiredAge, now){
+  var fail = function(reason){ return { pass:false, requiredAge:requiredAge, reason:reason }; };
+  try{
+    var text = String(payload || "");
+    if(text.indexOf("ANSI")===-1 && text.indexOf("DBB")===-1) return fail("unparseable");
+    var dobM = text.match(/DBB(\d{8})/), expM = text.match(/DBA(\d{8})/);
+    if(!dobM || !expM) return fail("unparseable");
+    var dob=_custAamvaDate(dobM[1]), exp=_custAamvaDate(expM[1]);
+    if(!dob || !exp) return fail("unparseable");
+    var today = now ? new Date(now) : new Date(); today.setHours(0,0,0,0);
+    if(exp < today) return fail("expired");
+    var age = today.getFullYear()-dob.getFullYear();
+    var md = today.getMonth()-dob.getMonth();
+    if(md<0 || (md===0 && today.getDate()<dob.getDate())) age--;
+    if(age<0 || age>130) return fail("unparseable");
+    if(age<requiredAge) return fail("underage");
+    return { pass:true, requiredAge:requiredAge, reason:"ok" };
+  }catch(e){ return fail("unparseable"); }
+}
+function custRestrictedNeeded(lines){
+  var best=null;
+  (lines||[]).forEach(function(l){ var r=restrictedForItem(l.p||l); if(r && (!best || r.requiredAge>best.requiredAge)) best=r; });
+  return best;
+}
+function custIdGateOk(lines){
+  var need = custRestrictedNeeded(lines);
+  return !need || (_custIdPass.pass && _custIdPass.requiredAge >= need.requiredAge);
+}
+function _custIdShowResult(res){
+  var box=byId("custIdResult"), circle=byId("custIdResultCircle"), txt=byId("custIdResultText"), sub=byId("custIdResultSub"), ch=byId("custIdCrosshair");
+  box.hidden=false;
+  circle.className = res.pass ? "pass" : "fail";
+  circle.textContent = res.pass ? "\u2713" : "\u2715";
+  txt.textContent = res.pass ? ("PASS — " + res.requiredAge + "+ verified")
+    : res.reason==="expired" ? "FAIL — ID expired"
+    : res.reason==="underage" ? ("FAIL — under " + res.requiredAge)
+    : "FAIL — could not read ID";
+  sub.textContent = res.pass ? "Item added. Nick will scan your ID again at drop-off."
+    : "This item was not added. You must pass the ID check to buy it.";
+  if(ch) ch.style.borderColor = res.pass ? "#22c55e" : "#ef4444";
+  window.__custIdCheckLog = window.__custIdCheckLog || [];
+  window.__custIdCheckLog.push({pass:res.pass, requiredAge:res.requiredAge, reason:res.reason, t:Date.now()});
+  if(res.pass){
+    _custIdPass = { pass:true, requiredAge:res.requiredAge, category:_custIdScan.category||"", checkedAt:Date.now() };
+    var pend=_custIdPending; _custIdPending=null;
+    stopCustIdScanner();
+    setTimeout(function(){
+      byId("custIdModal").hidden=true;
+      if(pend && addLineQty(pend.id, pend.opts, pend.qty)){ cartQtyOnlyUpdate=true; lastQtyTouchedId=pend.id; update(); showToast("Added to your cart"); }
+      else update();
+    }, 900);
+  } else {
+    _custIdPending=null;
+    stopCustIdScanner();
+    update();
+  }
+}
+function _custIdOnPayload(text){
+  var now=Date.now();
+  if(now-_custIdScan.lastAt<2500) return;
+  _custIdScan.lastAt=now;
+  var res=verifyCustIdPayload(text,_custIdScan.requiredAge);
+  text=null;
+  _custIdShowResult(res);
+}
+function stopCustIdScanner(){
+  if(_custIdScan.html5){ try{ var p=_custIdScan.html5.stop(); if(p&&p.catch)p.catch(function(){}); }catch(e){} _custIdScan.html5=null; }
+  if(_custIdScan.stream){ try{ _custIdScan.stream.getTracks().forEach(function(t){t.stop();}); }catch(e){} _custIdScan.stream=null; }
+  var r=byId("custIdReader"); if(r) r.innerHTML="";
+}
+function startCustIdScanner(){
+  stopCustIdScanner();
+  byId("custIdResult").hidden=true;
+  var ch=byId("custIdCrosshair"); if(ch) ch.style.borderColor="rgba(255,255,255,.85)";
+  byId("custIdErr").textContent="";
+  if(window.Html5Qrcode){
+    _custIdScan.html5=new Html5Qrcode("custIdReader");
+    var cfg={fps:12,qrbox:function(vw,vh){return{width:Math.floor(vw*0.94),height:Math.floor(vh*0.62)};},
+      aspectRatio:1.777778,disableFlip:false,
+      experimentalFeatures:{useBarCodeDetectorIfSupported:true},
+      videoConstraints:{facingMode:"environment",width:{ideal:1920},height:{ideal:1080}},
+      formatsToSupport:[Html5QrcodeSupportedFormats.PDF_417]};
+    _custIdScan.html5.start({facingMode:"environment"},cfg,_custIdOnPayload,function(){}).catch(function(e){
+      byId("custIdErr").textContent="Camera could not start: "+(e&&e.message?e.message:e)+" — the item was not added.";
+    });
+  } else if(window.BarcodeDetector){
+    try{
+      var det=new BarcodeDetector({formats:["pdf417"]});
+      var video=document.createElement("video");
+      video.setAttribute("playsinline",""); video.style.width="100%";
+      byId("custIdReader").appendChild(video);
+      navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1920},height:{ideal:1080}}}).then(function(stream){
+        _custIdScan.stream=stream; video.srcObject=stream; video.play();
+        var tick=function(){
+          if(byId("custIdModal").hidden){ stopCustIdScanner(); return; }
+          det.detect(video).then(function(codes){ if(codes.length)_custIdOnPayload(codes[0].rawValue); })
+            .catch(function(){}).then(function(){ if(!byId("custIdModal").hidden) requestAnimationFrame(tick); });
+        };
+        tick();
+      }).catch(function(e){ byId("custIdErr").textContent="Camera error: "+e.message+" — the item was not added."; });
+    }catch(e){ byId("custIdErr").textContent="Scanner library did not load — the item was not added."; }
+  } else {
+    byId("custIdErr").textContent="Scanner library did not load — the item was not added.";
+  }
+}
+function openCustIdScanner(r){
+  _custIdScan.requiredAge=r.requiredAge; _custIdScan.category=r.category||"";
+  byId("custIdCat").textContent="This is a "+r.requiredAge+"+ item ("+(r.category||"restricted")+"). Scan the barcode on the back of your ID before adding it. Nothing from your ID is stored — only pass/fail. Nick will scan it again at drop-off.";
+  byId("custIdModal").hidden=false;
+  startCustIdScanner();
+}
+function closeCustIdScanner(){
+  stopCustIdScanner();
+  byId("custIdModal").hidden=true;
+  if(_custIdPending){ _custIdPending=null; showToast("ID check cancelled — item not added"); }
+}
+
 function cardHtml(p, cat){
   var qty = qtyForProduct(p.id);
   var st = getCardState(p);
@@ -24634,8 +24796,8 @@ function renderMenu(){
     }
     // wire buttons
     if(cat.key !== "foodlion"){ // BUG 2 fix: Food Lion buttons use delegation (see init below), not per-button listeners
-    grid.querySelectorAll("[data-add]").forEach(function(b){ b.addEventListener("click", function(){ var id=b.getAttribute("data-add"); var prod = prodById(id); if(!prod) return; var st2 = getCardState(prod); var opts = {}; if(prod.sizeIds) opts.size = st2.size; if(st2.custom && st2.custom.length) opts.custom = st2.custom.slice(); if(lineUnitPrice({id:id, opts:opts}) == null) return; addLine(id, opts); cartQtyOnlyUpdate=true; lastQtyTouchedId=id; update(); showToast("Added to your cart"); }); });
-    grid.querySelectorAll("[data-inc]").forEach(function(b){ b.addEventListener("click", function(){ var id=b.getAttribute("data-inc"); var prod = prodById(id); if(!prod) return; var st2 = getCardState(prod); var opts = {}; if(prod.sizeIds) opts.size = st2.size; if(st2.custom && st2.custom.length) opts.custom = st2.custom.slice(); if(lineUnitPrice({id:id, opts:opts}) == null) return; addLine(id, opts); cartQtyOnlyUpdate=true; lastQtyTouchedId=id; update(); }); });
+    grid.querySelectorAll("[data-add]").forEach(function(b){ b.addEventListener("click", function(){ var id=b.getAttribute("data-add"); var prod = prodById(id); if(!prod) return; var st2 = getCardState(prod); var opts = {}; if(prod.sizeIds) opts.size = st2.size; if(st2.custom && st2.custom.length) opts.custom = st2.custom.slice(); if(lineUnitPrice({id:id, opts:opts}) == null) return; if(addLine(id, opts)){ cartQtyOnlyUpdate=true; lastQtyTouchedId=id; update(); showToast("Added to your cart"); } }); });
+    grid.querySelectorAll("[data-inc]").forEach(function(b){ b.addEventListener("click", function(){ var id=b.getAttribute("data-inc"); var prod = prodById(id); if(!prod) return; var st2 = getCardState(prod); var opts = {}; if(prod.sizeIds) opts.size = st2.size; if(st2.custom && st2.custom.length) opts.custom = st2.custom.slice(); if(lineUnitPrice({id:id, opts:opts}) == null) return; if(addLine(id, opts)){ cartQtyOnlyUpdate=true; lastQtyTouchedId=id; update(); } }); });
     grid.querySelectorAll("[data-dec]").forEach(function(b){ b.addEventListener("click", function(){ var id=b.getAttribute("data-dec"); decLine(id); cartQtyOnlyUpdate=true; lastQtyTouchedId=id; update(); }); });
     grid.querySelectorAll("[data-size]").forEach(function(b){ b.addEventListener("click", function(){ var parts=b.getAttribute("data-size").split("|"); var st2=getCardState(prodById(parts[0])); st2.size=parts[1]; update(); }); });
     grid.querySelectorAll("[data-frysize]").forEach(function(b){ b.addEventListener("click", function(){ var parts=b.getAttribute("data-frysize").split("|"); var st2=getCardState(prodById(parts[0])); st2.frySize=parts[1]; st2.noFry=false; update(); }); });
@@ -24645,7 +24807,7 @@ function renderMenu(){
     grid.querySelectorAll("[data-drinksize]").forEach(function(b){ b.addEventListener("click", function(){ var parts=b.getAttribute("data-drinksize").split("|"); var st2=getCardState(prodById(parts[0])); st2.drinkSize=parts[1]; st2.noDrink=false; update(); }); });
     grid.querySelectorAll("[data-nodrink]").forEach(function(b){ b.addEventListener("click", function(){ var st2=getCardState(prodById(b.getAttribute("data-nodrink"))); st2.noDrink=!st2.noDrink; update(); }); });
     grid.querySelectorAll("[data-custom]").forEach(function(b){ b.addEventListener("click", function(){ var parts=b.getAttribute("data-custom").split("|"); var st2=getCardState(prodById(parts[0])); var ix=st2.custom.indexOf(parts[1]); if(ix>-1) st2.custom.splice(ix,1); else st2.custom.push(parts[1]); update(); }); });
-    grid.querySelectorAll("[data-addmeal]").forEach(function(b){ b.addEventListener("click", function(){ var id=b.getAttribute("data-addmeal"); var prod=prodById(id); if(!prod||!prod.meal) return; var st2=getCardState(prod); var mo={mealId:prod.meal.mealId, frySize:st2.frySize, noFry:st2.noFry, drinkId:st2.drinkId, drinkSize:st2.drinkSize, noDrink:st2.noDrink}; var opts={meal:mo}; if(st2.custom&&st2.custom.length) opts.custom=st2.custom.slice(); if(lineUnitPrice({id:id,opts:opts})==null) return; addLine(id, opts); cartQtyOnlyUpdate=true; lastQtyTouchedId=id; update(); showToast("Meal added to your cart"); }); });
+    grid.querySelectorAll("[data-addmeal]").forEach(function(b){ b.addEventListener("click", function(){ var id=b.getAttribute("data-addmeal"); var prod=prodById(id); if(!prod||!prod.meal) return; var st2=getCardState(prod); var mo={mealId:prod.meal.mealId, frySize:st2.frySize, noFry:st2.noFry, drinkId:st2.drinkId, drinkSize:st2.drinkSize, noDrink:st2.noDrink}; var opts={meal:mo}; if(st2.custom&&st2.custom.length) opts.custom=st2.custom.slice(); if(lineUnitPrice({id:id,opts:opts})==null) return; if(addLine(id, opts)){ cartQtyOnlyUpdate=true; lastQtyTouchedId=id; update(); showToast("Meal added to your cart"); } }); });
     }
   });
   lastGridKey = gridKey();
@@ -24696,10 +24858,10 @@ document.querySelectorAll("[data-nav]").forEach(function(b){
   }
   flGrid.addEventListener("click", function(e){
     var b = flBtn(e.target); if(!b) return;
-    if(b.hasAttribute("data-add")){ var id=b.getAttribute("data-add"); var prod = prodById(id); if(!prod) return; var st2 = getCardState(prod); var opts = {}; if(prod.sizeIds) opts.size = st2.size; if(st2.custom && st2.custom.length) opts.custom = st2.custom.slice(); if(lineUnitPrice({id:id, opts:opts}) == null) return; addLine(id, opts); cartQtyOnlyUpdate=true; lastQtyTouchedId=id; update(); showToast("Added to your cart"); return; }
-    if(b.hasAttribute("data-inc")){ var id2=b.getAttribute("data-inc"); var prod2 = prodById(id2); if(!prod2) return; var st3 = getCardState(prod2); var opts2 = {}; if(prod2.sizeIds) opts2.size = st3.size; if(st3.custom && st3.custom.length) opts2.custom = st3.custom.slice(); if(lineUnitPrice({id:id2, opts:opts2}) == null) return; addLine(id2, opts2); cartQtyOnlyUpdate=true; lastQtyTouchedId=id2; update(); return; }
+    if(b.hasAttribute("data-add")){ var id=b.getAttribute("data-add"); var prod = prodById(id); if(!prod) return; var st2 = getCardState(prod); var opts = {}; if(prod.sizeIds) opts.size = st2.size; if(st2.custom && st2.custom.length) opts.custom = st2.custom.slice(); if(lineUnitPrice({id:id, opts:opts}) == null) return; if(addLine(id, opts)){ cartQtyOnlyUpdate=true; lastQtyTouchedId=id; update(); showToast("Added to your cart"); } return; }
+    if(b.hasAttribute("data-inc")){ var id2=b.getAttribute("data-inc"); var prod2 = prodById(id2); if(!prod2) return; var st3 = getCardState(prod2); var opts2 = {}; if(prod2.sizeIds) opts2.size = st3.size; if(st3.custom && st3.custom.length) opts2.custom = st3.custom.slice(); if(lineUnitPrice({id:id2, opts:opts2}) == null) return; if(addLine(id2, opts2)){ cartQtyOnlyUpdate=true; lastQtyTouchedId=id2; update(); } return; }
     if(b.hasAttribute("data-dec")){ var id3=b.getAttribute("data-dec"); decLine(id3); cartQtyOnlyUpdate=true; lastQtyTouchedId=id3; update(); return; }
-    if(b.hasAttribute("data-addmeal")){ var id4=b.getAttribute("data-addmeal"); var prod4=prodById(id4); if(!prod4||!prod4.meal) return; var st4=getCardState(prod4); var mo={mealId:prod4.meal.mealId, frySize:st4.frySize, noFry:st4.noFry, drinkId:st4.drinkId, drinkSize:st4.drinkSize, noDrink:st4.noDrink}; var opts4={meal:mo}; if(st4.custom&&st4.custom.length) opts4.custom=st4.custom.slice(); if(lineUnitPrice({id:id4,opts:opts4})==null) return; addLine(id4, opts4); cartQtyOnlyUpdate=true; lastQtyTouchedId=id4; update(); showToast("Meal added to your cart"); return; }
+    if(b.hasAttribute("data-addmeal")){ var id4=b.getAttribute("data-addmeal"); var prod4=prodById(id4); if(!prod4||!prod4.meal) return; var st4=getCardState(prod4); var mo={mealId:prod4.meal.mealId, frySize:st4.frySize, noFry:st4.noFry, drinkId:st4.drinkId, drinkSize:st4.drinkSize, noDrink:st4.noDrink}; var opts4={meal:mo}; if(st4.custom&&st4.custom.length) opts4.custom=st4.custom.slice(); if(lineUnitPrice({id:id4,opts:opts4})==null) return; if(addLine(id4, opts4)){ cartQtyOnlyUpdate=true; lastQtyTouchedId=id4; update(); showToast("Meal added to your cart"); } return; }
     if(b.hasAttribute("data-size")){ var parts=b.getAttribute("data-size").split("|"); var st5=getCardState(prodById(parts[0])); st5.size=parts[1]; update(); return; }
     if(b.hasAttribute("data-frysize")){ var parts2=b.getAttribute("data-frysize").split("|"); var st6=getCardState(prodById(parts2[0])); st6.frySize=parts2[1]; st6.noFry=false; update(); return; }
     if(b.hasAttribute("data-nofry")){ var st7=getCardState(prodById(b.getAttribute("data-nofry"))); st7.noFry=!st7.noFry; update(); return; }
@@ -24836,6 +24998,7 @@ function update(){
     else if(feeState.status === "toofar"){ reqBtn.disabled = true; reqBtn.style.opacity = ".6"; reqBtn.textContent = "No delivery to this address"; }
     else if(feeState.status === "unplaceable"){ reqBtn.disabled = true; reqBtn.style.opacity = ".6"; reqBtn.textContent = "Enter a valid delivery address"; }
     else if(feeState.status === "error"){ reqBtn.disabled = true; reqBtn.style.opacity = ".6"; reqBtn.textContent = "Delivery fee unavailable — try again"; }
+    else if(!custIdGateOk(c.lines)){ reqBtn.disabled = true; reqBtn.style.opacity = ".6"; reqBtn.textContent = "ID check required — " + custRestrictedNeeded(c.lines).requiredAge + "+"; }
     else if(feeState.status !== "ready"){ reqBtn.disabled = true; reqBtn.style.opacity = ".6"; reqBtn.textContent = "Request Order"; }
     else if(!phoneOk){ reqBtn.disabled = true; reqBtn.style.opacity = ".6"; reqBtn.textContent = "Add your phone number"; }
     else { reqBtn.disabled = false; reqBtn.style.opacity = "1"; reqBtn.textContent = (paymentMethod === "stripe") ? (stripeUseTest() ? (stripeForceHostedCheckout ? "Request Order — Pay on Stripe's page" : "Request Order — Pay with test card") : "Request Order — Pay by Card") : "Request Order"; }
@@ -24846,7 +25009,7 @@ function update(){
   else{
     /* v54: per-item note field under each cart line — one short optional note per item (cap 140 chars). The value is stored on the cart line by the delegated input listener below; this render only reads it, so typing never loses focus. */
     var _restrCart = null; c.lines.forEach(function(l){ var r = restrictedForItem(l.p); if(r && (!_restrCart || r.requiredAge > _restrCart.requiredAge)) _restrCart = r; });
-    cl.innerHTML = (_restrCart ? '<p class="disclaimer" style="background:#fef2f2;border:2px solid #b91c1c;border-radius:12px;padding:10px 12px;font-weight:800;color:#b91c1c">🪪 ID required: this order has ' + _restrCart.requiredAge + '+ items (' + _restrCart.category + '). Nick will scan your ID at drop-off — have it ready.</p>' : '')
+    cl.innerHTML = (_restrCart ? '<p class="disclaimer" style="background:#fef2f2;border:2px solid #b91c1c;border-radius:12px;padding:10px 12px;font-weight:800;color:#b91c1c">🪪 ID required: this order has ' + _restrCart.requiredAge + '+ items (' + _restrCart.category + '). Your ID was checked to add it, and Nick will scan it again at drop-off — have it ready.</p>' : '')
       + c.lines.map(function(l){ var _rb = restrictedForItem(l.p); return '<div class="cart-line"><div style="flex:1;min-width:0"><b>'+escapeHtml(l.label)+'</b>'+(_rb ? ' <span style="background:#b91c1c;color:#fff;border-radius:8px;padding:1px 7px;font-size:12px;font-weight:900">' + _rb.requiredAge + '+</span>' : '')+(l.detail?'<span class="line-detail">'+escapeHtml(l.detail)+'</span>':'')+'<span>'+l.qty+' × '+money(l.unit)+'</span><input type="text" class="cart-note" maxlength="140" data-note-key="'+escapeHtml(l.key).replace(/"/g,"&quot;")+'" placeholder="customer note for nick" value="'+escapeHtml(l.note||"").replace(/"/g,"&quot;")+'"></div><div><b>'+money(l.unit*l.qty)+'</b></div></div>'; }).join("");
   }
 }
@@ -28218,6 +28381,8 @@ function restoreMyOrder(){
   startStatusPolling();
 }
 
+byId("custIdCloseBtn").addEventListener("click", closeCustIdScanner);
+byId("custIdAgainBtn").addEventListener("click", function(){ _custIdScan.lastAt=0; startCustIdScanner(); });
 byId("reqBtn").addEventListener("click", async function(e){
   e.preventDefault();
   if(sendingOrder) return;
@@ -28230,6 +28395,13 @@ byId("reqBtn").addEventListener("click", async function(e){
   if(isBlocked){ showToast("We're sorry — delivery isn't available for this address right now."); return; }
   var c = calc();
   if(!c.lines.length){ showToast("Add at least one item first"); return; }
+  /* cust-13 checkout re-check: restricted items need matching pass */
+  if(!custIdGateOk(c.lines)){
+    var _need = custRestrictedNeeded(c.lines);
+    showToast("ID check required: scan your ID (" + _need.requiredAge + "+) before placing this order.");
+    openCustIdScanner(_need);
+    return;
+  }
   var errBox = byId("submitError");
   var missing = [];
   if(!(byId("custName").value||"").trim()) missing.push("your name");
@@ -28286,6 +28458,7 @@ byId("reqBtn").addEventListener("click", async function(e){
     tip: Math.round(c.tip*100)/100,
     total: Math.round(c.total*100)/100,
     paymentMethod: paymentMethod,
+    customerIdCheck: (_custIdPass.pass ? { pass:true, requiredAge:_custIdPass.requiredAge, category:_custIdPass.category||"", checkedAt:_custIdPass.checkedAt } : null), /* cust-13 pass/fail only; driver idCheck is the separate drop-off re-scan */
     // TWO-CHANNEL (nick, Dec 5 2026): single source of truth for
     // "is this a test transaction?" — set ONCE here at order creation
     // from the test=1 tag (?test=1 URL, or the driver-portal Test Mode
