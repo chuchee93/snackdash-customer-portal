@@ -190,12 +190,14 @@ section{padding:28px 0}
 /* item detail overlay */
 .detail-overlay{position:fixed;inset:0;z-index:80;background:rgba(16,36,62,.55);overflow-y:auto;-webkit-overflow-scrolling:touch}
 .detail-sheet{max-width:640px;margin:0 auto;background:var(--bg);min-height:100%;padding:0 0 40px}
+/* (nick, Dec 8 2026): on desktop the detail sheet is a centered card, not a full-height page — the top (close/star row) must stay on screen. */
+@media (min-width:700px){.detail-sheet{margin:16px auto;min-height:0;border-radius:20px;overflow:hidden}}
 .detail-top{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 0}
 .detail-close{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;width:44px;height:44px;font-size:20px;font-weight:900;cursor:pointer}
 .detail-star{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;width:44px;height:44px;font-size:22px;font-weight:900;cursor:pointer}
 .detail-star.faved{color:#b7791f;border-color:var(--amber);background:var(--amber-soft)}
 .detail-hero{padding:10px 16px 0}
-.detail-hero img{width:100%;max-height:300px;object-fit:contain;background:#fff;border-radius:20px;border:1px solid var(--line)}
+.detail-hero img{width:100%;max-height:220px;object-fit:contain;background:#fff;border-radius:20px;border:1px solid var(--line)}
 .detail-body{padding:14px 16px 0;display:grid;gap:12px}
 .detail-body h3{font-family:"Archivo";font-size:24px;margin:0;line-height:1.15}
 .detail-price{font-family:"Archivo";font-size:22px;font-weight:900}
@@ -266,7 +268,12 @@ footer{padding:26px 0 90px;color:var(--muted);font-weight:600}
 .busy-banner{background:#DE0202;color:#fff;font-weight:800;padding:14px 0;text-align:center;font-size:16px}
 .status-panel{margin-top:16px;border:2px solid var(--brand);border-radius:14px;padding:16px;background:var(--bg)}
 .chat-box{margin-top:14px;border:2px solid var(--line);border-radius:14px;padding:14px;background:var(--card)}
-.chat-msgs{max-height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px;background-color:#0f2447;background-image:var(--chat-bg-img,repeating-linear-gradient(135deg,rgba(222,2,2,.12) 0 14px,transparent 14px 28px),linear-gradient(180deg,#12294d,#0b1c38));background-size:cover;background-position:center;border-radius:10px;padding:10px}
+.chat-msgs{max-height:520px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px;background-color:#0f2447;background-image:var(--chat-bg-img,repeating-linear-gradient(135deg,rgba(222,2,2,.12) 0 14px,transparent 14px 28px),linear-gradient(180deg,#12294d,#0b1c38));background-size:cover;background-position:center;border-radius:10px;padding:10px}
+/* (nick, Dec 8 2026): the chat was capped at 260px — way too small to read.
+   Desktop gets ~double (520px); small screens get a viewport-relative
+   height so the messages stay open and usable on a phone. The input row
+   and Send button below it are untouched. */
+@media (max-width:700px){.chat-msgs{max-height:58vh}}
 /* Chat background (v51): the branded default is the navy + faint red
    diagonal pattern above. A custom photo overrides it through the single
    clearly-named variable --chat-bg-img (set by chatBgGet() from the
@@ -330,7 +337,7 @@ footer{padding:26px 0 90px;color:var(--muted);font-weight:600}
 .live-overlay{position:absolute;inset:0;pointer-events:none;z-index:10}
 .live-overlay svg{display:block}
 .live-pin{position:absolute;width:18px;height:18px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.45);transform:translate(-50%,-50%);pointer-events:none;z-index:20}
-.live-pin-walmart{background:#01193D}
+.live-pin-store{background:#01193D}
 .live-pin-cust{background:#01193D}
 .driver-dot{position:absolute;z-index:20}
 .driver-arrow{position:absolute;left:50%;top:-13px;width:0;height:0;margin-left:-6px;border-left:6px solid transparent;border-right:6px solid transparent;border-bottom:11px solid #01193D;filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
@@ -783,7 +790,7 @@ body .pg.pg-hidden{display:none !important}
           </div>
           <div class="paynow-box" id="statusPaidRow" style="display:none">
             <h4>✅ Payment confirmed</h4>
-            <p class="disclaimer" id="statusPaidNote" style="margin:0">Payment confirmed — Nick is shopping your order. He'll deliver it to you once he's done at Walmart.</p>
+            <p class="disclaimer" id="statusPaidNote" style="margin:0">Payment confirmed — Nick is shopping your order. He'll deliver it to you once he's done.</p>
           </div>
           <div class="cta-row">
             <button class="btn btn-outline" id="newOrderBtn">Start a New Order</button>
@@ -821,7 +828,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 7, 2026 · Version cust-2026-12-07-02</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-01</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -23797,6 +23804,10 @@ function openDetail(id, optsPreset){
   }
   renderDetail();
   byId("itemDetail").style.display = "block";
+  /* (nick, Dec 8 2026): the overlay keeps scrollTop across display:none
+     toggles, so reopening showed it already scrolled with the close/star
+     row cut off above the viewport. Always start at the top. */
+  byId("itemDetail").scrollTop = 0;
   document.body.style.overflow = "hidden";
 }
 function closeDetail(){ byId("itemDetail").style.display = "none"; document.body.style.overflow = ""; detailView = null; }
@@ -24342,6 +24353,19 @@ function calc(){
 }
 
 function update(){
+  /* FEE/STORE STALENESS (nick, Dec 8 2026): the fee was measured from the
+     cart's store at check time. If the cart's store changes afterwards
+     (fee checked with a Walmart cart, then McDonald's items added), the
+     ready fee belongs to the wrong store — same treatment as an address
+     edit: drop back to idle so Request Order stays locked until a fresh
+     check passes for the current cart's store, and re-check automatically
+     (the check is automatic on address change; there is no check button).
+     Only ready/toofar carry a store; checking/error/unplaceable/idle are
+     already locked, and a checking fee has no store yet. */
+  if((feeState.status === "ready" || feeState.status === "toofar") && feeState.store && feeState.store !== cartStoreKey()){
+    feeState = {status:"idle", miles:null, fee:null, forAddr:""};
+    scheduleFeeCheck();
+  }
   var skipRender = false;
   if(cartQtyOnlyUpdate){
     cartQtyOnlyUpdate = false;
@@ -24436,7 +24460,7 @@ function update(){
   if(!c.lines.length){ cl.innerHTML = '<p class="disclaimer">Your order is empty. Pick a store tab at the top, set a quantity, and tap <strong>Add to Cart</strong> on any item.</p>'; }
   else{
     /* v54: per-item note field under each cart line — one short optional note per item (cap 140 chars). The value is stored on the cart line by the delegated input listener below; this render only reads it, so typing never loses focus. */
-    cl.innerHTML = c.lines.map(function(l){ return '<div class="cart-line"><div style="flex:1;min-width:0"><b>'+escapeHtml(l.label)+'</b>'+(l.detail?'<span class="line-detail">'+escapeHtml(l.detail)+'</span>':'')+'<span>'+l.qty+' × '+money(l.unit)+'</span><input type="text" class="cart-note" maxlength="140" data-note-key="'+escapeHtml(l.key).replace(/"/g,"&quot;")+'" placeholder="Add a note for Nick — e.g. if they have the green bag that works too" value="'+escapeHtml(l.note||"").replace(/"/g,"&quot;")+'"></div><div><b>'+money(l.unit*l.qty)+'</b></div></div>'; }).join("");
+    cl.innerHTML = c.lines.map(function(l){ return '<div class="cart-line"><div style="flex:1;min-width:0"><b>'+escapeHtml(l.label)+'</b>'+(l.detail?'<span class="line-detail">'+escapeHtml(l.detail)+'</span>':'')+'<span>'+l.qty+' × '+money(l.unit)+'</span><input type="text" class="cart-note" maxlength="140" data-note-key="'+escapeHtml(l.key).replace(/"/g,"&quot;")+'" placeholder="customer note for nick" value="'+escapeHtml(l.note||"").replace(/"/g,"&quot;")+'"></div><div><b>'+money(l.unit*l.qty)+'</b></div></div>'; }).join("");
   }
 }
 
@@ -25009,9 +25033,10 @@ function showDeclinedWiped(reason){
   declinedWasStripe = !!(myOrder && myOrder.paymentMethod === "stripe");
   declinedWasCaptured = !!(myOrder && myOrder.paymentCaptured);
   stopStatusPolling(); stopChatPolling(); teardownLiveTracking();
-  chatMsgs = []; chatLastKey = ""; chatTypingDriverAt = 0;
+  chatMsgs = []; chatLastKey = null; chatTypingDriverAt = 0;
   var cm = byId("chatMsgs"); if(cm) cm.innerHTML = "";
   proofShownFor = null;
+  completedSnapClear(); // completed-order snapshot ends with the order (nick, Dec 8 2026)
   try{ localStorage.removeItem("snackdash-my-order"); }catch(e){}
   try{ sessionStorage.setItem(DECLINED_FLAG, "1"); }catch(e){}
   try{ if(declinedReason) sessionStorage.setItem(DECLINED_REASON_FLAG, declinedReason); else sessionStorage.removeItem(DECLINED_REASON_FLAG); }catch(e){}
@@ -25462,6 +25487,7 @@ function stripePlaceAuthorizedOrder(draft, v, authRetried){
     return;
   }
   order.uid = authUser.uid;
+  completedSnapClear(); // a new order replaces any completed snapshot (nick, Dec 8 2026)
   myOrderId = draft.orderId;
   myOrder = order;
   try{ localStorage.setItem("snackdash-my-order", draft.orderId); }catch(err){}
@@ -25598,7 +25624,11 @@ function renderMyStatus(){
    reads and writes ONLY their own order's chat (rules v6). */
 var CHAT_URL_BASE = "https://snackdash-1d4da-default-rtdb.firebaseio.com/snackdash-chats/";
 var CHAT_MAX = 500;
-var chatTimer = null, chatMsgs = [], chatLastKey = "", chatTypingDriverAt = 0,
+/* chatLastKey starts null (nick, Dec 8 2026): with 0 messages the first
+   poll's key is "" — which EQUALLED the old "" init, so chatRender()
+   never ran and the box stayed a dark bar with no "No messages yet".
+   null differs from every key, so the first poll always renders. */
+var chatTimer = null, chatMsgs = [], chatLastKey = null, chatTypingDriverAt = 0,
     chatTypingSentAt = 0, chatTypingClearTimer = null,
     chatStick = true, chatPainted = false, chatDistBottom = 0;
     // chatStick: pin to the newest message unless the user scrolled up to
@@ -26121,7 +26151,7 @@ setInterval(function(){ if(chatActive()) chatBgGet(); }, 60000);
 
 /* ================= Live delivery tracking (tile map) =================
    Once Nick accepts an order, the customer can watch him on a map in
-   their order status: a moving driver dot, the route, a Walmart #2580 pin
+   their order status: a moving driver dot, the route, a pickup-store pin
    and their own delivery-address pin, plus an ETA. The dot reads Nick's
    position every 20 seconds and glides smoothly between updates so it
    feels live.
@@ -26129,7 +26159,7 @@ setInterval(function(){ if(chatActive()) chatBgGet(); }, 60000);
      little square pictures stitched together, no WebGL — so it paints
      on any phone. Tiles load once per area and are cached. The map is
      STATIC for the customer: no pinch, drag, wheel zoom or Recenter —
-     the view auto-fits the whole trip (Walmart -> delivery address)
+     the view auto-fits the whole trip (pickup store -> delivery address)
      and stays fitted, so the customer just watches the dot travel the
      blue path. The camera only ever moves when the route changes (a
      new leg) or the map gains a size.
@@ -26159,12 +26189,12 @@ setInterval(function(){ if(chatActive()) chatBgGet(); }, 60000);
      ahead stays drawn. If the dot can't be matched to the route (GPS
      wobble, parked off the road), the full route stays drawn instead. */
 var WALMART_POS = {lng:-78.3520072, lat:34.9883263}; // Walmart Supercenter #2580, Clinton NC
-/* ---- Legs: leg 1 = heading to Walmart, leg 2 = heading to the customer.
+/* ---- Legs: leg 1 = heading to the pickup store, leg 2 = heading to the customer.
    The delivery step flips the leg, same as the Driver Portal navigator.
-   Leg 1 covers everything before Nick has arrived at Walmart (no step
+   Leg 1 covers everything before Nick has arrived at the store (no step
    yet); leg 2 starts once he has arrived at the store (arrived_at_store)
    or any later step (paid, on the way). The destination pin is green and
-   there is only ever one of it: Walmart on leg 1, the customer on leg 2. */
+   there is only ever one of it: the pickup store on leg 1, the customer on leg 2. */
 function liveIsLeg2(){
   var st = (myOrder && myOrder.deliveryStep) || "";
   if(!st || st === "None" || st === "heading_to_store") return false;
@@ -26215,7 +26245,7 @@ var liveTimer = null, liveToken = null, liveTokenPromise = null,
     liveTiles = {},
     liveMapBuilt = false, liveMapEl = null, liveTileLayer = null,
     liveOverlay = null, liveRoutePoly = null, liveHousePoly = null,
-    liveWalmartEl = null, liveCustEl = null, liveDotEl = null, liveDotArrow = null,
+    livePickupEl = null, liveCustEl = null, liveDotEl = null, liveDotArrow = null,
     liveDotPos = null, liveDotFrom = null, liveDotTo = null, liveDotT0 = 0,
     liveDotHeading = 0, liveDotHasHeading = false,
     liveRaf = null, liveDirty = false, liveFitted = false, liveFitWasFallback = false,
@@ -26706,13 +26736,13 @@ function liveRenderRoute(){
   if(!liveRoutePoly || !liveCam) return;
   liveUpdateRoutePoly();
   // Exactly one green destination pin, and it is never the driver's spot:
-  // Walmart on leg 1, the customer address on leg 2. The other pin stays
+  // the pickup store on leg 1, the customer address on leg 2. The other pin stays
   // hidden so the map can never show two destination dots again.
   var leg2 = liveIsLeg2();
   var dest = liveDest();
-  if(liveWalmartEl) liveWalmartEl.style.display = leg2 ? "none" : "block";
+  if(livePickupEl) livePickupEl.style.display = leg2 ? "none" : "block";
   if(liveCustEl) liveCustEl.style.display = (leg2 && dest) ? "block" : "none";
-  if(liveWalmartEl && !leg2){ var _pp2 = livePickupPos(); livePositionEl(liveWalmartEl, _pp2.lng, _pp2.lat); liveWalmartEl.title = livePickupStoreShort() + " — your order starts here"; }
+  if(livePickupEl && !leg2){ var _pp2 = livePickupPos(); livePositionEl(livePickupEl, _pp2.lng, _pp2.lat); livePickupEl.title = livePickupStoreShort() + " — your order starts here"; }
   if(liveCustEl && leg2 && dest) livePositionEl(liveCustEl, dest.lng, dest.lat);
   /* Red glowing house outline, from the order's pinFootprint (already the
      footprint Nick's pin touches — the Driver Portal hit-tested it). */
@@ -26807,7 +26837,7 @@ function liveMaybeRefitAfterGainSize(){
 /* ---- Tile map: gestures (pinch zoom, twist rotate, drag pan) ---- */
 /* ---- Tile map: gestures — NONE. The customer live map is static: no
    pinch zoom, no twist rotate, no drag pan, no wheel zoom, no Recenter.
-   The view auto-fits the whole trip (Walmart -> delivery address) and
+   The view auto-fits the whole trip (pickup store -> delivery address) and
    stays fitted; the customer just watches the dot travel the blue path.
    Only liveFitRoute ever moves the camera (new route/leg, size gain). */
 function liveAttachGestures(){
@@ -26896,10 +26926,10 @@ function liveBuildMap(){
   svg.appendChild(liveHousePoly);
   liveOverlay.appendChild(svg);
   el.appendChild(liveOverlay);
-  liveWalmartEl = document.createElement("div");
-  liveWalmartEl.className = "live-pin live-pin-walmart";
-  liveWalmartEl.title = "Pickup store — your order starts here";
-  el.appendChild(liveWalmartEl);
+  livePickupEl = document.createElement("div");
+  livePickupEl.className = "live-pin live-pin-store";
+  livePickupEl.title = "Pickup store — your order starts here";
+  el.appendChild(livePickupEl);
   liveCustEl = document.createElement("div");
   liveCustEl.className = "live-pin live-pin-cust";
   liveCustEl.title = "Your delivery address";
@@ -26952,8 +26982,8 @@ function liveTick(){
   Promise.all(jobs).then(function(res){
     if(orderId !== myOrderId || !myOrder || myOrder.status !== "accepted" || !myOrder.paymentConfirmed) return; // order changed mid-flight
     var loc = res[0];
-    // Leg 1: Nick is heading TO Walmart, so the route and the green pin
-    // point at Walmart — never at the customer address (on this order the
+    // Leg 1: Nick is heading TO the pickup store, so the route and the green pin
+    // point at the store — never at the customer address (on this order the
     // customer address geocodes ~26 m from where Nick is parked, which is
     // why the old code drew a 3-metre route hidden under the dots and put
     // the green pin on top of the blue driver dot).
@@ -27043,7 +27073,7 @@ function teardownLiveTracking(){
   if(liveFitObserver){ liveFitObserver.disconnect(); liveFitObserver = null; }
   if(liveMapEl){ liveMapEl.innerHTML = ""; }
   liveMapEl = null; liveTileLayer = null; liveOverlay = null; liveRoutePoly = null; liveHousePoly = null;
-  liveWalmartEl = null; liveCustEl = null; liveDotEl = null; liveDotArrow = null;
+  livePickupEl = null; liveCustEl = null; liveDotEl = null; liveDotArrow = null;
   liveTiles = {};
   liveMapBuilt = false;
   liveCustGeo = null; liveCustGeoFor = null; liveFitted = false; liveFitWasFallback = false;
@@ -27089,7 +27119,7 @@ function updateDropoffPhoto(){
   var box = byId("dropoffPhotoBox"), img = byId("dropoffPhotoImg");
   if(!box || !img) return;
   img.onerror = function(){ box.style.display = "none"; }; // bad origin / denied load never shows a broken image
-  var src = (myOrder && myOrder.status === "accepted") ? dropoffPhotoSrc(myOrder.deliveryPhotoDataUrl || myOrder.dropoffPhotoUrl) : null;
+  var src = (myOrder && (myOrder.status === "accepted" || myOrder.status === "completed")) ? dropoffPhotoSrc(myOrder.deliveryPhotoDataUrl || myOrder.dropoffPhotoUrl) : null;
   if(src){
     if(img.getAttribute("src") !== src) img.setAttribute("src", src);
     box.style.display = "block";
@@ -27108,7 +27138,7 @@ function updateReceiptPhoto(){
   var box = byId("receiptPhotoBox"), img = byId("receiptPhotoImg");
   if(!box || !img) return;
   img.onerror = function(){ box.style.display = "none"; }; // bad load never shows a broken image
-  var src = (myOrder && myOrder.status === "accepted") ? dropoffPhotoSrc(myOrder.ffReceiptPhotoDataUrl) : null;
+  var src = (myOrder && (myOrder.status === "accepted" || myOrder.status === "completed")) ? dropoffPhotoSrc(myOrder.ffReceiptPhotoDataUrl) : null;
   if(src){
     if(img.getAttribute("src") !== src) img.setAttribute("src", src);
     box.style.display = "block";
@@ -27173,8 +27203,11 @@ function pollMyOrder(){
       // from the customer side; only the declined notice stays.
       if(o.status === "declined" || isFullyRefunded(o)){ showDeclinedWiped(o.declineReason || null); return; }
       myOrder = o;
+      // Completed-order snapshot: keep the photos the moment they arrive
+      // on an accepted order, so a fast complete can't outrun the 15s poll.
+      if(o.status === "accepted" && (o.deliveryPhotoDataUrl || o.ffReceiptPhotoDataUrl)) completedSnapSave(o);
       renderMyStatus();
-      if(o.status === "completed" && !proofShownFor){ proofShownFor = myOrderId; historyGet(myOrderId).then(function(h){ if(h) showProof(h); }); }
+      if(o.status === "completed" && !proofShownFor){ proofShownFor = myOrderId; completedSnapSave(o); historyGet(myOrderId).then(function(h){ if(h) showProof(h); }); }
       if(o.status === "completed") stopStatusPolling();
     } else {
       handleOrderGone();
@@ -27188,6 +27221,34 @@ function pollMyOrder(){
     if(e && (e.status === 401 || e.status === 403)) handleOrderGone();
   });
 }
+/* COMPLETED-ORDER SNAPSHOT (nick, Dec 8 2026): when an order completes,
+   the Firebase record is deleted, so the receipt + drop-off photos vanish
+   from the order summary. Snapshot the completed summary (items, totals,
+   both photos) into sessionStorage the moment completion is observed —
+   or the moment the photos arrive on an accepted order — and keep
+   rendering the summary from that snapshot until the customer starts a
+   new order (cleared then) or closes the tab (sessionStorage clears
+   itself). Only orders that reached accepted/paid are snapshotted; a
+   declined order clears the view as today. The snapshot is the
+   customer's own order only. */
+var COMPLETED_SNAP_KEY = "snackdash-completed-order";
+function completedSnapSave(o){
+  if(!o || !myOrderId) return;
+  try{
+    sessionStorage.setItem(COMPLETED_SNAP_KEY, JSON.stringify({
+      orderId: myOrderId, items: o.items || [], subtotal: o.subtotal, fee: o.fee,
+      tip: o.tip, total: o.total, paymentMethod: o.paymentMethod,
+      deliveredAt: o.deliveredAt || null,
+      custAddr: o.custAddr || null, custPhone: o.custPhone || null,
+      deliveryPhotoDataUrl: o.deliveryPhotoDataUrl || null,
+      ffReceiptPhotoDataUrl: o.ffReceiptPhotoDataUrl || null
+    }));
+  }catch(e){ /* storage full/blocked: photos just won't survive a reload */ }
+}
+function completedSnapRead(){
+  try{ var s = sessionStorage.getItem(COMPLETED_SNAP_KEY); return s ? JSON.parse(s) : null; }catch(e){ return null; }
+}
+function completedSnapClear(){ try{ sessionStorage.removeItem(COMPLETED_SNAP_KEY); }catch(e){} }
 // The order is gone from the store. It may have been completed and moved
 // to /snackdash-history (proof) — check there before showing a decline.
 // BUG 3 (nick, Dec 7 2026): a TEST order completed by the driver is DELETED
@@ -27201,6 +27262,7 @@ function handleOrderGone(){
   historyGet(myOrderId).then(function(h){
     if(h){
       myOrder = Object.assign({}, myOrder, {status: "completed"});
+      completedSnapSave(Object.assign({}, myOrder, h, {status: "completed"}));
       renderMyStatus();
       showProof(h);
       stopStatusPolling();
@@ -27210,13 +27272,26 @@ function handleOrderGone(){
       // Completed with the real totals from the last known order —
       // never Declined, never $0.00.
       myOrder = Object.assign({}, myOrder, {status: "completed"});
+      completedSnapSave(myOrder);
       renderMyStatus();
       stopStatusPolling();
     } else {
-      // Declined: nothing was charged, so the fee and the total read $0.00 —
-      // and the order is wiped from the customer side; only the declined
-      // notice stays.
-      showDeclinedWiped();
+      // Reload after a completed order: the live record is gone and
+      // there is no history row, but the snapshot taken at completion
+      // still has the summary + both photos — render from it instead
+      // of calling the order declined.
+      var snap = completedSnapRead();
+      if(snap && snap.orderId === myOrderId){
+        myOrder = {status:"completed", items:snap.items || [], subtotal:snap.subtotal, fee:snap.fee, tip:snap.tip, total:snap.total, paymentMethod:snap.paymentMethod, deliveredAt:snap.deliveredAt, custAddr:snap.custAddr, custPhone:snap.custPhone, deliveryPhotoDataUrl:snap.deliveryPhotoDataUrl, ffReceiptPhotoDataUrl:snap.ffReceiptPhotoDataUrl};
+        renderMyStatus();
+        showProof(snap);
+        stopStatusPolling();
+      } else {
+        // Declined: nothing was charged, so the fee and the total read $0.00 —
+        // and the order is wiped from the customer side; only the declined
+        // notice stays.
+        showDeclinedWiped();
+      }
     }
   });
 }
@@ -27301,8 +27376,11 @@ byId("reqBtn").addEventListener("click", async function(e){
     fee: Math.round(c.fee*100)/100,
     distanceMiles: feeState.miles,
     feeType: "auto",
-    store: (feeState.store || cartStoreKey()),
-    storeName: ((STORES[feeState.store || cartStoreKey()]||STORES.walmart).name),
+    // STORE (nick, Dec 8 2026): the store comes from the CURRENT cart, never
+    // from feeState — a fee checked with a Walmart cart, then a McDonald's
+    // cart added, wrote store "walmart" and routed Nick to Walmart (SD-G8P5FB).
+    store: cartStoreKey(),
+    storeName: ((STORES[cartStoreKey()]||STORES.walmart).name),
     custName: (byId("custName").value || "").trim(),
     custPhone: (byId("custPhone").value || "").trim(),
     custAddr: addrNow,
@@ -27348,6 +27426,7 @@ byId("reqBtn").addEventListener("click", async function(e){
   // into the queue now, and Nick's accept unlocks the Venmo button.
   // Ordering stays open while Nick is on a delivery (the order queues);
   // only offline blocks it, checked above.
+  completedSnapClear(); // a new order replaces any completed snapshot (nick, Dec 8 2026)
   myOrderId = orderId;
   myOrder = order;
   try{ localStorage.setItem("snackdash-my-order", orderId); }catch(err){}
@@ -27373,12 +27452,13 @@ byId("newOrderBtn").addEventListener("click", function(){
   stopStatusPolling();
   teardownLiveTracking();
   stopChatPolling();
-  chatMsgs = []; chatLastKey = ""; chatTypingDriverAt = 0;
+  chatMsgs = []; chatLastKey = null; chatTypingDriverAt = 0;
   chatStick = true; chatPainted = false; chatDistBottom = 0;
   chatShow(false);
   myOrderId = null;
   myOrder = null;
   proofShownFor = null;
+  completedSnapClear(); // completed-order snapshot ends with the order (nick, Dec 8 2026)
   try{ localStorage.removeItem("snackdash-my-order"); }catch(e){}
   try{ sessionStorage.removeItem(DECLINED_FLAG); }catch(e){}
   declinedWiped = false;
@@ -27398,12 +27478,13 @@ byId("clearBtn").addEventListener("click", function(){
     // left to do is start a new order. (Same reset as Start a New Order.)
     sendingOrder = false;
     stopStatusPolling(); stopChatPolling(); teardownLiveTracking();
-    chatMsgs = []; chatLastKey = ""; chatTypingDriverAt = 0;
+    chatMsgs = []; chatLastKey = null; chatTypingDriverAt = 0;
     chatStick = true; chatPainted = false; chatDistBottom = 0;
     chatShow(false);
     myOrderId = null;
     myOrder = null;
     proofShownFor = null;
+    completedSnapClear(); // completed-order snapshot ends with the order (nick, Dec 8 2026)
     try{ localStorage.removeItem("snackdash-my-order"); }catch(e){}
     try{ sessionStorage.removeItem(DECLINED_FLAG); }catch(e){}
     try{ sessionStorage.removeItem(DECLINED_REASON_FLAG); }catch(e){}
