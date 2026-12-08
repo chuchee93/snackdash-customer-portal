@@ -876,7 +876,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-23</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-24</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -23564,7 +23564,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-08-23";
+var MENU_VERSION = "cust-2026-12-08-24";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -28375,6 +28375,76 @@ setInterval(applyGating, 30000); // time gating flips with the clock while the p
   syncTopBtn();
 })();
 menuDataPrepCust().then(function(){ update(); showPage((location.hash || "").replace("#/","") || "landing", true); });
+/* Auto-update (Dec 8 2026): a home-screen web app can keep running an old
+   cached copy. Fetch this page fresh (cache-busting query + no-store;
+   Range keeps it to the head of the file where the build stamp lives),
+   compare the served build to MENU_VERSION, and if newer reload silently
+   with a cache-bust param — only when nothing would be lost: cart is
+   in-memory only (not persisted), so defer while the cart has items, an
+   order is pending/queued/accepted, checkout/chat fields hold typed text,
+   or the customer is typing. Held updates apply automatically once safe
+   (15s tick). sessionStorage guard stops reload loops. No visible UI. */
+(function(){
+  var checkAt = 0, pending = "";
+  function verKey(v){ var m = String(v||"").match(/cust-(\d{4})-(\d{2})-(\d{2})-(\d+)/); return m ? (+m[1])*1000000 + (+m[2])*10000 + (+m[3])*100 + (+m[4]) : 0; }
+  function safe(){
+    try{
+      if(typeof cart !== "undefined" && cart && Object.keys(cart).length) return false;
+      if(typeof myOrderId !== "undefined" && myOrderId && typeof myOrder !== "undefined" && myOrder){
+        var s = myOrder.status;
+        if(s === "pending" || s === "queued" || s === "accepted") return false;
+      }
+      var ids = ["custName","custAddr","custPhone","custNotes","tipCustom","chatInput","extraTipAmount"];
+      for(var i = 0; i < ids.length; i++){ var el = byId(ids[i]); if(el && String(el.value||"").trim()) return false; }
+      var ae = document.activeElement;
+      if(ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA")) return false;
+      return true;
+    }catch(e){ return false; }
+  }
+  function reloadTo(served){
+    try{
+      var key = "snackdash-cust-autoupdate", prev = null;
+      try{ prev = JSON.parse(sessionStorage.getItem(key) || "null"); }catch(e){}
+      if(prev && prev.v === served && (Date.now() - (prev.at || 0)) < 600000) return false;
+      try{ sessionStorage.setItem(key, JSON.stringify({ v: served, at: Date.now() })); }catch(e){}
+      var u = new URL(location.href);
+      u.searchParams.set("_cb", String(Date.now()));
+      u.searchParams.set("_upd", served);
+      var go = window.__autoUpdateNavigate || function(url){ location.replace(url); };
+      go(u.toString());
+      return true;
+    }catch(e){ return false; }
+  }
+  function maybe(){ if(pending && safe()) reloadTo(pending); }
+  function check(){
+    try{
+      var now = Date.now();
+      if(now - checkAt < 60000) return;
+      checkAt = now;
+      var running = verKey(typeof MENU_VERSION !== "undefined" ? MENU_VERSION : "");
+      if(!running) return;
+      var ctl = null, to = null;
+      try{ ctl = new AbortController(); to = setTimeout(function(){ try{ ctl.abort(); }catch(e){} }, 15000); }catch(e){}
+      var url = location.href.split("#")[0].split("?")[0] + "?_cb=" + now;
+      var opts = { cache: "no-store", headers: { "Range": "bytes=0-524287" } };
+      if(ctl) opts.signal = ctl.signal;
+      fetch(url, opts).then(function(r){
+        if(to) clearTimeout(to);
+        if(!r || !(r.ok || r.status === 206)) return null;
+        return r.text();
+      }).then(function(txt){
+        if(!txt) return;
+        var m = txt.match(/Version (cust-\d{4}-\d{2}-\d{2}-\d+)/) || txt.match(/MENU_VERSION = "(cust-[^"]+)"/);
+        if(m && verKey(m[1]) > running){ pending = m[1]; maybe(); }
+      }).catch(function(){});
+    }catch(e){}
+  }
+  window.__autoUpdate = { check: check, safe: safe, pending: function(){ return pending; }, setPending: function(v){ pending = v; }, maybe: maybe, reload: reloadTo };
+  setTimeout(check, 8000);
+  setInterval(check, 300000);
+  setInterval(maybe, 15000);
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden) check(); });
+})();
 </script>
   <div id="itemDetail" class="detail-overlay" style="display:none"></div>
 </body>
