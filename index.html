@@ -828,7 +828,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-01</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-02</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -23001,7 +23001,18 @@ var STORES = {
   foodlion:{name:"Food Lion — 347 North Blvd", short:"Food Lion", lat:35.017187, lng:-78.330093}
 };
 function storeForCat(catKey){ var st = null; CATS.forEach(function(c){ if(c.key===catKey) st = c.store; }); return st || "walmart"; }
-function storeOfProduct(p){ if(!p) return "walmart"; if(p.store) return p.store; return storeForCat(p.cat); }
+function storeOfProduct(p){
+  if(!p) return "walmart";
+  /* STORE LINK (nick, Dec 8 2026): bucket stores are not real STORES keys —
+     an item filed under "fastfood" or "gas" resolves through its category,
+     so a stray API/scan item can never route a McDonald's cart to Walmart
+     (SD-HGSV3S, SD-KJ8TY3, SD-M5CB3R all wrote store "fastfood" and fell
+     back to Walmart). menuApiReplaceStore normalizes at load; this is the
+     safety net for any other path that files an item under a bucket. */
+  if(p.store === "fastfood" || p.store === "gas") return storeForCat(p.cat);
+  if(p.store) return p.store;
+  return storeForCat(p.cat);
+}
 function cartStoreKey(){
   var keys = {};
   Object.keys(cart).forEach(function(k){
@@ -27558,6 +27569,16 @@ function menuApiReplaceStore(store, items){
   items.forEach(function(it){
     if(!it || typeof it.id !== "string") return;
     if(existingIds[it.id]) return; // already in the menu via scan-added items — never show it twice
+    /* STORE LINK (nick, Dec 8 2026): the menu API serves fast-food items
+       with store "fastfood" (the bucket name, not the chain), so a cart of
+       API-loaded McDonald's items resolved to store "fastfood" — and STORES
+       has no "fastfood" key, so the fee was measured from Walmart and the
+       order was written store "fastfood" / storeName "Walmart Supercenter
+       #2580" (SD-HGSV3S, SD-KJ8TY3, SD-M5CB3R). File each item under its
+       own chain here, at load time. Same for gas: the STORES key for
+       Han-Dee Hugo's is "hotspot", not "gas". */
+    if(FF_CHAINS.indexOf(it.cat) >= 0) it.store = it.cat;
+    else if(it.store === "gas" || it.cat === "gas") it.store = "hotspot";
     PRODUCTS.push(it);
     menuApiBuiltinIds[it.id] = true;
     MENU_BASE[it.id] = {price: it.price, aisle: (typeof it.aisle === "number" ? it.aisle : null), oos: !!it.oos};
