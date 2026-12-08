@@ -874,7 +874,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-17</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-18</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -23562,7 +23562,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-08-17";
+var MENU_VERSION = "cust-2026-12-08-18";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -25028,12 +25028,21 @@ function calc(){
   // Auto delivery fee: measured from the pickup store -> delivery pin (see the fee engine
   // below) — set before the customer pays, saved on the order as feeType
   // "auto". The formula is never shown; only miles + fee amount.
-  var fee = (feeState.status === "ready") ? feeState.fee : 0;
+  var baseFee = (feeState.status === "ready") ? feeState.fee : 0;
   // TIP FIX (nick, Dec 5 2026): read the tip from the stored customTip
   // variable (set on every keystroke), not from the DOM input — the
   // input can be recreated by a re-render and lose a typed value.
   var tip = (sub===0) ? 0 : ((customTip != null && !isNaN(customTip)) ? customTip : tipAmount);
-  return {sub:sub, count:count, lines:lines, fee:fee, miles:(feeState.status === "ready" ? feeState.miles : null), tip:tip, total:sub+fee+tip, over:(feeState.status === "toofar")};
+  /* Square processing gross-up (nick, Dec 8 2026): Square's payment-link
+     fee (3.3% + 30c) is included in the delivery fee for Square orders
+     only, so Nick nets the full intended amount. Add-on is ceiled to the
+     cent: (0.033*baseTotal + 0.30) / 0.967. Customers see only miles +
+     the combined fee — never the formula. Venmo: no add-on. */
+  var baseTotal = sub + baseFee + tip;
+  var processingFee = (paymentMethod === "square" && sub > 0 && feeState.status === "ready")
+    ? Math.ceil(((0.033 * baseTotal + 0.30) / 0.967) * 100) / 100 : 0;
+  var fee = Math.round((baseFee + processingFee) * 100) / 100;
+  return {sub:sub, count:count, lines:lines, fee:fee, baseFee:baseFee, processingFee:processingFee, miles:(feeState.status === "ready" ? feeState.miles : null), tip:tip, total:Math.round((baseTotal + processingFee)*100)/100, over:(feeState.status === "toofar")};
 }
 
 function update(){
@@ -27954,7 +27963,7 @@ function handleOrderGone(){
       // of calling the order declined.
       var snap = completedSnapRead();
       if(snap && snap.orderId === myOrderId){
-        myOrder = {status:"completed", items:snap.items || [], ffAddedItems:snap.ffAddedItems || null, ffRemovedItems:snap.ffRemovedItems || null, subtotal:snap.subtotal, fee:snap.fee, tip:snap.tip, total:snap.total, paymentMethod:snap.paymentMethod, refundedItems:snap.refundedItems || null, refundedTotal:snap.refundedTotal, substitutes:snap.substitutes || null, subDiffTotal:snap.subDiffTotal, subTopUpTotal:snap.subTopUpTotal, ffAddedTotalCents:snap.ffAddedTotalCents, ffAddedPaidCents:snap.ffAddedPaidCents, ffAddedDueCents:snap.ffAddedDueCents, store:snap.store || null, storeName:snap.storeName || null, distanceMiles:snap.distanceMiles, deliveryStep:snap.deliveryStep || null, shoppingStatus:snap.shoppingStatus || null, paymentConfirmed:!!snap.paymentConfirmed, isTest:!!snap.isTest, deliveredAt:snap.deliveredAt, custAddr:snap.custAddr, custPhone:snap.custPhone, deliveryPhotoDataUrl:snap.deliveryPhotoDataUrl, ffReceiptPhotoDataUrl:snap.ffReceiptPhotoDataUrl};
+        myOrder = {status:"completed", items:snap.items || [], ffAddedItems:snap.ffAddedItems || null, ffRemovedItems:snap.ffRemovedItems || null, subtotal:snap.subtotal, fee:snap.fee, baseDeliveryFee:snap.baseDeliveryFee, squareProcessingFee:snap.squareProcessingFee, tip:snap.tip, total:snap.total, paymentMethod:snap.paymentMethod, refundedItems:snap.refundedItems || null, refundedTotal:snap.refundedTotal, substitutes:snap.substitutes || null, subDiffTotal:snap.subDiffTotal, subTopUpTotal:snap.subTopUpTotal, ffAddedTotalCents:snap.ffAddedTotalCents, ffAddedPaidCents:snap.ffAddedPaidCents, ffAddedDueCents:snap.ffAddedDueCents, store:snap.store || null, storeName:snap.storeName || null, distanceMiles:snap.distanceMiles, deliveryStep:snap.deliveryStep || null, shoppingStatus:snap.shoppingStatus || null, paymentConfirmed:!!snap.paymentConfirmed, isTest:!!snap.isTest, deliveredAt:snap.deliveredAt, custAddr:snap.custAddr, custPhone:snap.custPhone, deliveryPhotoDataUrl:snap.deliveryPhotoDataUrl, ffReceiptPhotoDataUrl:snap.ffReceiptPhotoDataUrl};
         renderMyStatus();
         showProof(snap);
         stopStatusPolling();
@@ -28086,6 +28095,8 @@ byId("reqBtn").addEventListener("click", async function(e){
     items: c.lines.map(function(l){ var _r = restrictedForItem(l.p); return {id:l.p.id, name:l.label, qty:l.qty, price:l.unit, requiredAge:(_r ? _r.requiredAge : null), restrictedCategory:(_r ? _r.category : null), aisle:(typeof l.p.aisle === "number" ? l.p.aisle : null), detail:(l.detail||null), note:(((l.note||"").trim()) ? (l.note||"").trim().slice(0,140) : null), custom:((l.opts && l.opts.custom && l.opts.custom.length) ? l.opts.custom.slice() : null)}; }),
     subtotal: Math.round(c.sub*100)/100,
     fee: Math.round(c.fee*100)/100,
+    baseDeliveryFee: Math.round(c.baseFee*100)/100,
+    squareProcessingFee: Math.round(c.processingFee*100)/100,
     distanceMiles: feeState.miles,
     feeType: "auto",
     // STORE (nick, Dec 8 2026): the store comes from the CURRENT cart, never
