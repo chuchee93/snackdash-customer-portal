@@ -827,7 +827,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-08</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-09</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -25667,12 +25667,12 @@ function stripePlaceAuthorizedOrder(draft, v, authRetried){
   });
 }
 
-/* Progress tags (nick, Dec 8 2026): Arrived / Shopping / Paid /
+/* Progress tags (nick, Dec 8 2026): Arrived / At Store / Paid /
    On-delivery / Delivered on the customer order summary, reflecting
    the driver's furthest step. Derived from existing order fields;
    later fields imply earlier stages, and the furthest stage seen for
    an order is remembered so stale polls never regress the tags. */
-var PROGRESS_STAGES = ["Arrived", "Shopping", "Paid", "On-delivery", "Delivered"];
+var PROGRESS_STAGES = ["Arrived", "At Store", "Paid", "On-delivery", "Delivered"];
 function progressStage(o){
   if(!o) return -1;
   var idx = -1;
@@ -25701,11 +25701,11 @@ function renderProgressTags(){
   var idx = progressStage(myOrder);
   box.innerHTML = PROGRESS_STAGES.map(function(label, i){
     var style = "font-size:10px;font-weight:800;padding:2px 6px;border-radius:999px;border:1px solid var(--line);white-space:nowrap;";
-    /* cust-2026-12-08-06 (nick): a completed order's Delivered tag is
-       green with a check like every earlier stage, not plain/current. */
-    var doneStage = i < idx || (i === idx && idx === PROGRESS_STAGES.length - 1);
+    /* cust-2026-12-08-09 (nick): every stage reached — including the
+       current one — is green with a check; unreached stages stay plain.
+       No blue current-stage state. */
+    var doneStage = i <= idx;
     if(doneStage) style += "background:#14532d;color:#fff;border-color:#14532d;";
-    else if(i === idx) style += "background:var(--brand);color:#fff;border-color:var(--brand);";
     else style += "color:var(--muted);opacity:.55;";
     return '<span style="' + style + '">' + (doneStage ? "✓ " : "") + label + '</span>';
   }).join("");
