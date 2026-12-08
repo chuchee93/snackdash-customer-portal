@@ -26340,6 +26340,28 @@ function ffAddSendPayment(pay){
     .then(function(r){ if(!r.ok) throw new Error("send failed"); chatPoll(); return true; })
     .catch(function(){ showToast("Payment recorded here but the message to Nick didn't send — please message him in chat."); return false; });
 }
+/* cust-2026-12-08-07 (nick): the added-item card button showed
+   "Stripe checkout isn't set up yet" on a configured Stripe setup —
+   that message was the catch-all for ANY fetch failure (transient
+   network / rate-limit / 5xx), with no retry. Retry transient
+   failures, and only ever show an honest try-again message. */
+function ffAddStripeFetch(url, body, attempt){
+  attempt = attempt || 0;
+  return fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    .then(function(r){
+      if(r.ok) return r.json();
+      if((r.status === 429 || r.status >= 500) && attempt < 2)
+        return new Promise(function(res){ setTimeout(res, attempt === 0 ? 1000 : 2500); })
+          .then(function(){ return ffAddStripeFetch(url, body, attempt + 1); });
+      throw new Error("HTTP " + r.status);
+    })
+    .catch(function(e){
+      if(attempt < 2 && !(e && /^HTTP 4/.test(e.message || "")))
+        return new Promise(function(res){ setTimeout(res, attempt === 0 ? 1000 : 2500); })
+          .then(function(){ return ffAddStripeFetch(url, body, attempt + 1); });
+      throw e;
+    });
+}
 function ffAddPayStripe(){
   if(!myOrder || !myOrderId) return;
   var due = ffAddAllocations();
@@ -26349,8 +26371,7 @@ function ffAddPayStripe(){
   var worker = isTest ? "https://snackdash-testpayment.92jbfp5pff.workers.dev" : "https://snackdash-payments.92jbfp5pff.workers.dev";
   var body = { orderId: myOrderId, amountCents: due.amountCents };
   if(isTest){
-    fetch(worker + "/test-authorize", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-      .then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    ffAddStripeFetch(worker + "/test-authorize", body)
       .then(function(v){
         if(!v || !v.paid || (v.paymentIntentStatus !== "requires_capture" && v.paymentIntentStatus !== "succeeded") || !v.paymentIntentId || !stripeSessionIdOk(v.sessionId) || v.amountCents !== due.amountCents){
           ffAddPayStatus("That card payment didn't go through — nothing was charged."); return;
@@ -26360,19 +26381,18 @@ function ffAddPayStripe(){
           status: "paid", alreadyCaptured: v.paymentIntentStatus === "succeeded" });
         showToast("Added-item top-up paid — Nick can head your way.");
       })
-      .catch(function(){ ffAddPayStatus("Stripe checkout isn't set up yet — please message Nick."); });
+      .catch(function(){ ffAddPayStatus("Card checkout didn't start — please tap the button to try again."); });
     return;
   }
   body.successUrl = "https://chuchee93.github.io/snackdash-customer-portal/?stripe=success&session_id={CHECKOUT_SESSION_ID}";
   body.cancelUrl = "https://chuchee93.github.io/snackdash-customer-portal/?stripe=cancelled";
-  fetch(worker + "/create-checkout-session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
-    .then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+  ffAddStripeFetch(worker + "/create-checkout-session", body)
     .then(function(j){
       if(!j || typeof j.url !== "string" || !stripeSessionIdOk(j.sessionId)) throw new Error("bad session");
       ffAddSavePending({ orderId: myOrderId, amountCents: due.amountCents, allocations: due.allocations, sessionId: j.sessionId });
       window.location.href = j.url;
     })
-    .catch(function(){ ffAddPayStatus("Stripe checkout isn't set up yet — please message Nick."); });
+    .catch(function(){ ffAddPayStatus("Card checkout didn't start — please tap the button to try again."); });
 }
 function stripeHandleFfAddReturn(pending){
   stripeReturnHandled = true;
