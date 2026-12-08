@@ -510,7 +510,9 @@ body .pg.pg-hidden{display:none !important}
         <ul>
           <li><strong>From $3:</strong> every delivery starts at $3.</li>
           <li><strong>Based on distance:</strong> the fee goes up with the miles from the store to your door, up to 30 miles.</li>
-          
+          <li><strong>Beyond 3 miles:</strong> anything beyond 3 miles is an additional 75 cents per mile.</li>
+          <li><strong>Payment method fees:</strong> payment method fees apply with both Square payment and Venmo payment. Each one is shown as its own line in your checkout summary — &ldquo;Square payment fee&rdquo; or &ldquo;Venmo payment fee.&rdquo;</li>
+
           <li><strong>Maximum delivery range: 30 miles</strong> from the store your order is picked up at. Beyond 30 miles, delivery is not available and the service can't be used.</li>
           <li>The fee covers Nick's time, gas, and the trip — it's separate from the cost of your items.</li>
         </ul>
@@ -874,7 +876,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-22</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-23</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -23562,7 +23564,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-08-22";
+var MENU_VERSION = "cust-2026-12-08-23";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
