@@ -874,7 +874,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-18</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-19</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -23562,7 +23562,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-08-18";
+var MENU_VERSION = "cust-2026-12-08-19";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -25034,10 +25034,10 @@ function calc(){
   // input can be recreated by a re-render and lose a typed value.
   var tip = (sub===0) ? 0 : ((customTip != null && !isNaN(customTip)) ? customTip : tipAmount);
   /* Square processing gross-up (nick, Dec 8 2026): Square's payment-link
-     fee (3.3% + 30c) is included in the delivery fee for Square orders
-     only, so Nick nets the full intended amount. Add-on is ceiled to the
-     cent: (0.033*baseTotal + 0.30) / 0.967. Customers see only miles +
-     the combined fee — never the formula. Venmo: no add-on. */
+     fee (3.3% + 30c) is added for Square orders only, so Nick nets the
+     full intended amount. Add-on is ceiled to the cent:
+     (0.033*baseTotal + 0.30) / 0.967. Shown as its own summary line,
+     "Square payment fee" — never the formula. Venmo: no add-on. */
   var baseTotal = sub + baseFee + tip;
   var processingFee = (paymentMethod === "square" && sub > 0 && feeState.status === "ready")
     ? Math.ceil(((0.033 * baseTotal + 0.30) / 0.967) * 100) / 100 : 0;
@@ -25150,7 +25150,13 @@ function update(){
     /* v54: per-item note field under each cart line — one short optional note per item (cap 140 chars). The value is stored on the cart line by the delegated input listener below; this render only reads it, so typing never loses focus. */
     var _restrCart = null; c.lines.forEach(function(l){ var r = restrictedForItem(l.p); if(r && (!_restrCart || r.requiredAge > _restrCart.requiredAge)) _restrCart = r; });
     cl.innerHTML = (_restrCart ? '<p class="disclaimer" style="background:#fef2f2;border:2px solid #b91c1c;border-radius:12px;padding:10px 12px;font-weight:800;color:#b91c1c">🪪 ID required: this order has ' + _restrCart.requiredAge + '+ items (' + _restrCart.category + '). Your ID was checked to add it, and Nick will scan it again at drop-off — have it ready.</p>' : '')
-      + c.lines.map(function(l){ var _rb = restrictedForItem(l.p); return '<div class="cart-line"><div style="flex:1;min-width:0"><b>'+escapeHtml(l.label)+'</b>'+(_rb ? ' <span style="background:#b91c1c;color:#fff;border-radius:8px;padding:1px 7px;font-size:12px;font-weight:900">' + _rb.requiredAge + '+</span>' : '')+(l.detail?'<span class="line-detail">'+escapeHtml(l.detail)+'</span>':'')+'<span>'+l.qty+' × '+money(l.unit)+'</span><input type="text" class="cart-note" maxlength="140" data-note-key="'+escapeHtml(l.key).replace(/"/g,"&quot;")+'" placeholder="customer note for nick" value="'+escapeHtml(l.note||"").replace(/"/g,"&quot;")+'"></div><div><b>'+money(l.unit*l.qty)+'</b></div></div>'; }).join("");
+      + c.lines.map(function(l){ var _rb = restrictedForItem(l.p); return '<div class="cart-line"><div style="flex:1;min-width:0"><b>'+escapeHtml(l.label)+'</b>'+(_rb ? ' <span style="background:#b91c1c;color:#fff;border-radius:8px;padding:1px 7px;font-size:12px;font-weight:900">' + _rb.requiredAge + '+</span>' : '')+(l.detail?'<span class="line-detail">'+escapeHtml(l.detail)+'</span>':'')+'<span>'+l.qty+' × '+money(l.unit)+'</span><input type="text" class="cart-note" maxlength="140" data-note-key="'+escapeHtml(l.key).replace(/"/g,"&quot;")+'" placeholder="customer note for nick" value="'+escapeHtml(l.note||"").replace(/"/g,"&quot;")+'"></div><div><b>'+money(l.unit*l.qty)+'</b></div></div>'; }).join("")
+      + '<div class="totals" style="margin-top:8px">'
+      + '<div><span>Items subtotal</span><span>'+money(c.sub)+'</span></div>'
+      + '<div><span>Service fee / Delivery'+(c.miles ? ' ('+c.miles.toFixed(1)+' mi)' : '')+'</span><span>'+(feeState.status === "ready" ? money(c.baseFee) : "—")+'</span></div>'
+      + (c.processingFee > 0 ? '<div><span>Square payment fee</span><span>'+money(c.processingFee)+'</span></div>' : '')
+      + '<div><span>Tip</span><span>'+money(c.tip)+'</span></div>'
+      + '<div class="grand"><span>Total</span><span>'+money(c.total)+'</span></div></div>';
   }
 }
 
@@ -25174,7 +25180,8 @@ function buildSummary(orderIdForSummary){
   sorted.forEach(function(l){ out.push("- "+(l.p.aisle ? "Aisle "+l.p.aisle : "Aisle unconfirmed")+": "+l.label+((l.opts && l.opts.meal) ? "" : " ("+l.p.size+")")+(l.detail ? " — "+l.detail : "")+" x"+l.qty+" — "+money(l.unit*l.qty)); });
   out.push("");
   out.push("Items subtotal: " + money(c.sub));
-  out.push("Service fee / Delivery: " + money(c.fee) + (c.miles ? " (" + c.miles.toFixed(1) + " miles from " + sumStore.short + ")" : ""));
+  out.push("Service fee / Delivery: " + money(c.baseFee) + (c.miles ? " (" + c.miles.toFixed(1) + " miles from " + sumStore.short + ")" : ""));
+  if(c.processingFee > 0) out.push("Square payment fee: " + money(c.processingFee));
   out.push("Tip: " + money(c.tip));
   out.push("Payment method: " + (paymentMethod === "square" ? "Square (enter exact total after Nick accepts)" : "Venmo (paid after Nick accepts)"));
   out.push("TOTAL TO PAY: " + money(c.total));
@@ -25721,10 +25728,13 @@ function orderItemsHtml(order){
   // cheaper substitute shrinks the subtotal below the refunded total).
   var allRef = orderAllRefunded(order) && ffDisp.acct.totalCents <= 0;
   var fee = allRef ? 0 : (Number(order.fee)||0);
+  var sqFee = allRef ? 0 : Math.min(Math.max(Number(order.squareProcessingFee)||0, 0), fee);
+  var baseFeeDisp = Math.round((fee - sqFee)*100)/100;
   var tip = allRef ? 0 : (Number(order.tip)||0);
   rows += '<div class="totals" style="margin-top:8px">'
     + '<div><span>Items subtotal</span><span>'+money(ffDisp.subtotal)+'</span></div>'
-    + '<div><span>Service fee / Delivery</span><span>'+money(fee)+'</span></div>'
+    + '<div><span>Service fee / Delivery</span><span>'+money(baseFeeDisp)+'</span></div>'
+    + (sqFee > 0 ? '<div><span>Square payment fee</span><span>'+money(sqFee)+'</span></div>' : '')
     + '<div><span>Tip</span><span>'+money(tip)+'</span></div>'
     + (((Number(order.refundedTotal)||0) > 0) ? '<div class="refunded-line"><span>Refunded</span><span>−'+money(Number(order.refundedTotal)||0)+'</span></div>' + refundTimingNote(order) : '')
     + (((Number(order.subDiffTotal)||0) > 0) ? '<div class="refunded-line"><span>Substitute savings refunded</span><span>−'+money(Number(order.subDiffTotal)||0)+'</span></div>' : '')
