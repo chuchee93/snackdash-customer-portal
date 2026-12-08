@@ -269,19 +269,19 @@ footer{padding:26px 0 90px;color:var(--muted);font-weight:600}
 .busy-banner{background:#DE0202;color:#fff;font-weight:800;padding:14px 0;text-align:center;font-size:16px}
 .status-panel{position:relative;margin-top:16px;border:2px solid var(--brand);border-radius:14px;padding:16px;background:var(--bg)}
 .chat-box{margin-top:14px;border:2px solid var(--line);border-radius:14px;padding:14px;background:var(--card)}
-.chat-msgs{max-height:520px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:4px 2px;background-color:#0f2447;background-image:var(--chat-bg-img,repeating-linear-gradient(135deg,rgba(222,2,2,.12) 0 14px,transparent 14px 28px),linear-gradient(180deg,#12294d,#0b1c38));background-size:cover;background-position:center;border-radius:10px;padding:10px}
-/* (nick, Dec 8 2026): the chat was capped at 260px — way too small to read.
-   Desktop gets ~double (520px); small screens get a viewport-relative
-   height so the messages stay open and usable on a phone. The input row
-   and Send button below it are untouched. */
-@media (max-width:700px){.chat-msgs{max-height:58vh}}
+.chat-msgs{max-height:500px;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;display:flex;flex-direction:column;gap:8px;padding:4px 2px;background-color:#0f2447;background-image:var(--chat-bg-img,repeating-linear-gradient(135deg,rgba(222,2,2,.12) 0 14px,transparent 14px 28px),linear-gradient(180deg,#12294d,#0b1c38));background-size:cover;background-position:center;border-radius:10px;padding:10px}
+/* (nick, Dec 8 2026): chat size — first enlarged from 260px so it was
+   readable, then capped around the 4-message screenshot size (~500px
+   desktop, 58vh on phones) so a long thread scrolls INSIDE the box
+   instead of growing the page. Input + Send stay below the capped box. */
+@media (max-width:700px){.chat-msgs{max-height:min(58vh,500px)}}
 /* Chat background (v51): the branded default is the navy + faint red
    diagonal pattern above. A custom photo overrides it through the single
    clearly-named variable --chat-bg-img (set by chatBgGet() from the
    /snackdash-menu/chatBackground value, the same node the driver portal
    writes); removing the variable restores this default. */
 .chat-empty{color:var(--muted);font-size:14px;text-align:center;padding:10px 0;font-weight:600}
-.chat-msg{max-width:82%;padding:9px 12px;border-radius:16px;font-size:15px;line-height:1.4;word-wrap:break-word;white-space:pre-wrap}
+.chat-msg{flex:0 0 auto;max-width:82%;padding:9px 12px;border-radius:16px;font-size:15px;line-height:1.4;word-wrap:break-word;white-space:pre-wrap}
 .chat-msg .ts{display:block;font-size:11px;opacity:.65;margin-top:3px;font-weight:600}
 .chat-msg.mine{align-self:flex-end;background:#2563EB;color:#fff;border-bottom-right-radius:4px}
 .chat-msg.theirs{align-self:flex-start;background:#DE0202;color:#fff;border-bottom-left-radius:4px}
@@ -825,7 +825,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-05</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-06</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -24907,6 +24907,87 @@ function refundTimingNote(order){
   }
   return '<div style="color:#888;font-size:12px;padding:2px 0">' + txt + '</div>';
 }
+
+/* v86/cust-2026-12-08-06 (nick): driver-added pickup items are charged
+   as a top-up. Accounting merges the order record's per-entry payments
+   (driver-written, authoritative) with this customer's structured
+   ffAddPay chat messages (instant status before the driver records
+   them), deduped by paymentId so nothing is ever counted twice.
+   Legacy ffAddedItems with no payments count as unpaid/due. */
+function ffAddedAccounting(order){
+  var byId = {}, total = 0, paid = 0, pending = 0, authorized = 0, balance = 0, payable = 0, refunded = 0, manualRefund = 0;
+  var added = (order && order.ffAddedItems) || {};
+  var chatPays = {};
+  if(typeof chatMsgs !== "undefined" && chatMsgs && order && (!order.orderId || !myOrderId || order.orderId === myOrderId)){
+    chatMsgs.forEach(function(m){
+      var pay = m && m.sender === "customer" ? m.ffAddPay : null;
+      if(!pay || !pay.paymentId || !pay.allocations) return;
+      Object.keys(pay.allocations).forEach(function(addId){
+        chatPays[addId] = chatPays[addId] || {};
+        if(!chatPays[addId][pay.paymentId]) chatPays[addId][pay.paymentId] = {
+          method: pay.method || "stripe",
+          amountCents: Math.max(0, Math.round(+pay.allocations[addId] || 0)),
+          status: pay.method === "venmo" ? "pending" : (pay.alreadyCaptured ? "paid" : "authorized")
+        };
+      });
+    });
+  }
+  Object.keys(added).forEach(function(addId){
+    var it = added[addId] || {};
+    var entryTotal = it.removed ? 0 : Math.max(0, Math.round((Number(it.price)||0) * (+it.qty||1) * 100));
+    var pays = {};
+    Object.keys(chatPays[addId] || {}).forEach(function(pid){ pays[pid] = chatPays[addId][pid]; });
+    Object.keys(it.payments || {}).forEach(function(pid){ pays[pid] = it.payments[pid]; }); // order record wins
+    var ePaid = 0, ePending = 0, eAuth = 0, eRefunded = 0, eManual = 0;
+    Object.keys(pays).forEach(function(pid){
+      var amt = Math.max(0, Math.round(+pays[pid].amountCents || 0));
+      if(pays[pid].status === "paid") ePaid += amt;
+      else if(pays[pid].status === "pending") ePending += amt;
+      else if(pays[pid].status === "authorized") eAuth += amt;
+      else if(pays[pid].status === "refunded") eRefunded += amt;
+      else if(pays[pid].status === "manual-refund") eManual += amt;
+    });
+    if(!it.removed){
+      ePaid = Math.min(ePaid, entryTotal);
+      var eBalance = Math.max(0, entryTotal - ePaid);
+      var ePayable = Math.max(0, eBalance - ePending - eAuth);
+      byId[addId] = { totalCents: entryTotal, paidCents: ePaid, pendingCents: ePending,
+        authorizedCents: eAuth, balanceCents: eBalance, payableCents: ePayable,
+        refundedCents: eRefunded, manualRefundCents: eManual };
+      total += entryTotal; paid += ePaid; pending += ePending; authorized += eAuth;
+      balance += eBalance; payable += ePayable;
+    } else {
+      byId[addId] = { totalCents: 0, paidCents: 0, pendingCents: 0, authorizedCents: 0,
+        balanceCents: 0, payableCents: 0, refundedCents: eRefunded, manualRefundCents: eManual };
+    }
+    refunded += eRefunded; manualRefund += eManual;
+  });
+  return { byId: byId, totalCents: total, paidCents: paid, pendingCents: pending,
+    authorizedCents: authorized, balanceCents: balance, payableCents: payable,
+    refundedCents: refunded, manualRefundCents: manualRefund };
+}
+function ffAddStatusText(order, addId){
+  var a = ffAddedAccounting(order).byId[addId];
+  if(!a) return "";
+  var it = ((order && order.ffAddedItems) || {})[addId] || {};
+  if(it.removed){
+    if(a.manualRefundCents > 0) return "Venmo refund owed " + money(a.manualRefundCents/100) + " — Nick will send it back manually";
+    if(a.refundedCents > 0) return "Top-up refunded " + money(a.refundedCents/100);
+    return "No charge";
+  }
+  if(a.balanceCents <= 0 && a.totalCents > 0) return "Top-up paid";
+  if(a.authorizedCents > 0 && a.payableCents <= 0) return "Card payment confirming…";
+  if(a.pendingCents > 0 && a.payableCents <= 0) return "Venmo sent — waiting for Nick to confirm";
+  return money(a.balanceCents/100) + " due";
+}
+function ffDisplayTotals(order){
+  var a = ffAddedAccounting(order);
+  var storedIncluded = (typeof order.ffAddedTotalCents === "number") ? order.ffAddedTotalCents : 0;
+  var delta = (a.totalCents - storedIncluded) / 100;
+  return { acct: a,
+    subtotal: Math.round(((Number(order.subtotal)||0) + delta) * 100) / 100,
+    total: Math.round(((Number(order.total)||0) + delta) * 100) / 100 };
+}
 function orderItemsHtml(order){
   if(!order || !order.items) return "";
   var rows = order.items.map(function(it, i){
@@ -24954,14 +25035,16 @@ function orderItemsHtml(order){
     }
     return '<div class="cart-line"><div><b>'+escapeHtml(it.name)+'</b>'+(it.detail?'<span class="line-detail">'+escapeHtml(it.detail)+'</span>':'')+subLine+(it.note?'<span class="line-detail">Note for Nick: '+escapeHtml(it.note)+'</span>':'')+'<span>'+it.qty+' × '+money(unit)+'</span></div><div><b>'+money(unit*it.qty)+'</b></div></div>';
   }).join("");
-  /* v83: driver-added pickup items (e.g. the coffee asked for in chat)
-     show in the customer summary at menu price. The paid total below
-     is NOT changed — added lines are a record, not a new charge. */
+  /* v83 added lines; cust-2026-12-08-06: they are CHARGED — included
+     in the subtotal/total below, with per-item top-up status. Removed
+     added items drop out of the math. */
   var ffAdded = order.ffAddedItems || {};
+  var ffDisp = ffDisplayTotals(order);
   rows += Object.keys(ffAdded).sort(function(a,b){ return (+ffAdded[a].addedAt||0) - (+ffAdded[b].addedAt||0); }).map(function(k){
     var it = ffAdded[k], qty = +it.qty || 1, price = Number(it.price) || 0;
-    if(it.removed) return '<div class="cart-line"><div><b><span style="text-decoration:line-through">'+escapeHtml(it.name)+'</span><span class="refunded-badge">Removed by Nick</span></b><span style="text-decoration:line-through">'+qty+' × '+money(price)+'</span></div><div><b style="text-decoration:line-through">'+money(price*qty)+'</b></div></div>';
-    return '<div class="cart-line"><div><b>'+escapeHtml(it.name)+'</b><span class="line-detail">Added by Nick at pickup</span><span>'+qty+' × '+money(price)+'</span></div><div><b>'+money(price*qty)+'</b></div></div>';
+    var status = ffAddStatusText(order, k);
+    if(it.removed) return '<div class="cart-line"><div><b><span style="text-decoration:line-through">'+escapeHtml(it.name)+'</span><span class="refunded-badge">Removed by Nick</span></b><span class="line-detail">'+escapeHtml(status)+'</span><span style="text-decoration:line-through">'+qty+' × '+money(price)+'</span></div><div><b style="text-decoration:line-through">'+money(price*qty)+'</b></div></div>';
+    return '<div class="cart-line"><div><b>'+escapeHtml(it.name)+'</b><span class="line-detail">Added by Nick at pickup · '+escapeHtml(status)+'</span><span>'+qty+' × '+money(price)+'</span></div><div><b>'+money(price*qty)+'</b></div></div>';
   }).join("");
   // nick, Dec 5 2026: when every item is refunded the fee and tip zero
   // out too (same rule as the driver portal's itemTotals), so the fee
@@ -24969,17 +25052,41 @@ function orderItemsHtml(order){
   // is read per item from the refundedItems map when the order carries
   // it (v53: the totals comparison alone would false-positive once a
   // cheaper substitute shrinks the subtotal below the refunded total).
-  var allRef = orderAllRefunded(order);
+  var allRef = orderAllRefunded(order) && ffDisp.acct.totalCents <= 0;
   var fee = allRef ? 0 : (Number(order.fee)||0);
   var tip = allRef ? 0 : (Number(order.tip)||0);
   rows += '<div class="totals" style="margin-top:8px">'
-    + '<div><span>Items subtotal</span><span>'+money(Number(order.subtotal)||0)+'</span></div>'
+    + '<div><span>Items subtotal</span><span>'+money(ffDisp.subtotal)+'</span></div>'
     + '<div><span>Service fee / Delivery</span><span>'+money(fee)+'</span></div>'
     + '<div><span>Tip</span><span>'+money(tip)+'</span></div>'
     + (((Number(order.refundedTotal)||0) > 0) ? '<div class="refunded-line"><span>Refunded</span><span>−'+money(Number(order.refundedTotal)||0)+'</span></div>' + refundTimingNote(order) : '')
     + (((Number(order.subDiffTotal)||0) > 0) ? '<div class="refunded-line"><span>Substitute savings refunded</span><span>−'+money(Number(order.subDiffTotal)||0)+'</span></div>' : '')
     + (((Number(order.subTopUpTotal)||0) > 0) ? '<div class="refunded-line"><span>Substitute top-up paid</span><span>+'+money(Number(order.subTopUpTotal)||0)+'</span></div>' : '')
-    + '<div class="grand"><span>Total</span><span>'+money(Number(order.total)||0)+'</span></div></div>';
+    + '<div class="grand"><span>Total</span><span>'+money(ffDisp.total)+'</span></div></div>';
+  if(ffDisp.acct.totalCents > 0 || ffDisp.acct.refundedCents > 0 || ffDisp.acct.manualRefundCents > 0){
+    if(ffDisp.acct.manualRefundCents > 0)
+      rows += '<div style="color:#b45309;font-size:13px;font-weight:700;padding:4px 0">Added-item Venmo refund owed: ' + money(ffDisp.acct.manualRefundCents/100) + ' — Nick will send it back manually.</div>';
+    else if(ffDisp.acct.balanceCents > 0 && order.status !== "accepted")
+      rows += '<div style="color:#b45309;font-size:13px;font-weight:700;padding:4px 0">Added-item top-up still due: ' + money(ffDisp.acct.balanceCents/100) + '.</div>';
+    else if(ffDisp.acct.paidCents > 0 && ffDisp.acct.balanceCents <= 0)
+      rows += '<div style="color:#166534;font-size:13px;font-weight:700;padding:4px 0">Added-item top-up paid: ' + money(ffDisp.acct.paidCents/100) + '.</div>';
+  }
+  if(order.status === "accepted" && ffDisp.acct.balanceCents > 0){
+    rows += '<div class="sub-topup" id="ffAddPayBox"><h4>Added item' + (Object.keys(ffAdded).filter(function(k){ return !ffAdded[k].removed; }).length > 1 ? 's' : '') + ' — ' + money(ffDisp.acct.balanceCents/100) + ' due</h4>'
+      + '<p class="disclaimer" style="margin:0">Nick added item(s) at pickup. This top-up covers only the added item(s) — no extra delivery fee. Nick heads your way once it is paid.</p>';
+    if(ffDisp.acct.payableCents > 0){
+      var useVenmo = order.paymentMethod !== "stripe" || ffDisp.acct.payableCents < 50;
+      rows += '<div class="sub-topup-btns"><button type="button" class="' + (useVenmo ? 'sub-topup-venmo' : 'sub-topup-stripe') + '" data-ffadd-pay="' + (useVenmo ? 'venmo' : 'stripe') + '">'
+        + (order.isTest && useVenmo ? 'TEST — Simulate Venmo top-up — ' : useVenmo ? 'Pay added item(s) with Venmo — ' : 'Pay added item(s) by card — ')
+        + money(ffDisp.acct.payableCents/100) + '</button></div>'
+        + (order.paymentMethod === "stripe" && ffDisp.acct.payableCents < 50 ? '<p class="sub-topup-status">Under $0.50, so this one goes through Venmo.</p>' : '');
+    } else {
+      rows += '<p class="sub-topup-status">' + (ffDisp.acct.pendingCents > 0
+        ? 'Venmo top-up sent — waiting for Nick to confirm it. No need to pay again.'
+        : 'Card top-up confirming — no need to pay again.') + '</p>';
+    }
+    rows += '<p class="sub-topup-status" id="ffAddPayStatus"></p></div>';
+  }
   return rows;
 }
 
@@ -24989,6 +25096,7 @@ function orderItemsHtml(order){
    because a confirmed cheaper substitute shrinks the subtotal, so a
    part-refunded order could otherwise look fully refunded. */
 function orderAllRefunded(o){
+  if(o && ffAddedAccounting(o).totalCents > 0) return false;
   if(!o || !o.items || !o.items.length) return false;
   if(o.refundedItems && typeof o.refundedItems === "object"){
     return o.items.every(function(it, i){ return !!o.refundedItems[i]; });
@@ -25016,7 +25124,8 @@ function subTopUpsPaidTotal(o){
 }
 function subAmountStillDue(o){
   if(!o) return 0;
-  return Math.max(0, Math.round(((Number(o.total)||0) - subTopUpsPaidTotal(o))*100)/100);
+  var disp = ffDisplayTotals(o);
+  return Math.max(0, Math.round((disp.total - subTopUpsPaidTotal(o) - disp.acct.totalCents/100)*100)/100);
 }
 
 function isFullyRefunded(o){
@@ -25369,6 +25478,11 @@ function stripeHandleReturn(){
     stripeDraftClear();
     /* v53 (revised): a cancelled top-up clears the pending record —
        the pick was never sent, so the substitute stays unconfirmed. */
+    if(ffAddLoadPending()){
+      ffAddClearPending();
+      showToast("Added-item top-up cancelled — nothing was charged.");
+      return;
+    }
     if(subTopUpLoadPending()){
       subTopUpClearPending();
       showToast("Top-up cancelled — the substitute wasn't confirmed.");
@@ -25386,6 +25500,8 @@ function stripeHandleReturn(){
     /* v53 (revised): a top-up return has no draft — the order already
        exists. The pending top-up (saved before the redirect) is
        verified the same way, and only then is the pick sent. */
+    var pendingFfAdd = ffAddLoadPending();
+    if(pendingFfAdd){ stripeHandleFfAddReturn(pendingFfAdd); return; }
     var pendingTopUp = subTopUpLoadPending();
     if(pendingTopUp) stripeHandleTopUpReturn(pendingTopUp);
     return;
@@ -25582,10 +25698,13 @@ function renderProgressTags(){
   var idx = progressStage(myOrder);
   box.innerHTML = PROGRESS_STAGES.map(function(label, i){
     var style = "font-size:10px;font-weight:800;padding:2px 6px;border-radius:999px;border:1px solid var(--line);white-space:nowrap;";
-    if(i < idx) style += "background:#14532d;color:#fff;border-color:#14532d;";
+    /* cust-2026-12-08-06 (nick): a completed order's Delivered tag is
+       green with a check like every earlier stage, not plain/current. */
+    var doneStage = i < idx || (i === idx && idx === PROGRESS_STAGES.length - 1);
+    if(doneStage) style += "background:#14532d;color:#fff;border-color:#14532d;";
     else if(i === idx) style += "background:var(--brand);color:#fff;border-color:var(--brand);";
     else style += "color:var(--muted);opacity:.55;";
-    return '<span style="' + style + '">' + (i < idx ? "✓ " : "") + label + '</span>';
+    return '<span style="' + style + '">' + (doneStage ? "✓ " : "") + label + '</span>';
   }).join("");
 }
 function renderMyStatus(){
@@ -25604,6 +25723,7 @@ function renderMyStatus(){
   }
   renderProgressTags();
   byId("statusItems").innerHTML = myOrder ? orderItemsHtml(myOrder) : "";
+  bindFfAddPayButtons();
   var sc2 = byId("statusContact");
   if(sc2){
     if(myOrder && (myOrder.custAddr || myOrder.custPhone)){
@@ -25743,8 +25863,8 @@ function chatRender(){
      message happens only when a message arrives AND the user is already
      at the bottom AND is not composing. */
   var composing = chatComposing();
+  var prevScrollTop = box.scrollTop;
   var nearBottom = chatPainted ? (box.scrollHeight - box.scrollTop - box.clientHeight) < 60 : chatStick;
-  var distBottom = chatPainted ? (box.scrollHeight - box.scrollTop) : chatDistBottom;
   var h = "";
   if(!chatMsgs.length) h = '<div class="chat-empty">No messages yet — say hello, or ask Nick anything about this order.</div>';
   chatMsgs.forEach(function(m){
@@ -25759,13 +25879,13 @@ function chatRender(){
   var fresh = chatTypingDriverAt && (Date.now() - chatTypingDriverAt) < 8000;
   byId("chatTyping").innerHTML = fresh ? 'Nick is typing<span class="dots"><i></i><i></i><i></i></span>' : "";
   if(composing){
-    // Typing: leave the message list exactly where it is, then re-anchor
-    // the input into view (re-renders above it can shift the page and
-    // push the input off-screen — block:"nearest" only scrolls if it
-    // drifted out of view, and scrolls minimally).
+    // Typing: innerHTML reset scrollTop to 0 — restore the exact spot
+    // (cust-2026-12-08-06), then re-anchor the input into view only if
+    // it drifted off-screen while actively typing.
+    box.scrollTop = prevScrollTop;
     chatAnchorInput();
   } else if(nearBottom) box.scrollTop = box.scrollHeight;
-  else box.scrollTop = Math.max(0, box.scrollHeight - distBottom);
+  else box.scrollTop = prevScrollTop; // reading history: never yank; newest is one scroll down
   chatStick = nearBottom;
 }
 /* BUG 1 (nick, Dec 7 2026): "composing" = the chat input has focus (the
@@ -25798,7 +25918,7 @@ function chatGet(){
   ]).then(function(res){
     var msgs = res[0], typing = res[1];
     var arr = [];
-    if(msgs && typeof msgs === "object") Object.keys(msgs).forEach(function(k){ var m = msgs[k]||{}; arr.push({ id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", subPick: m.subPick||null, subPrice: (typeof m.subPrice === "number" ? m.subPrice : null), createdAt: m.createdAt||0 }); });
+    if(msgs && typeof msgs === "object") Object.keys(msgs).forEach(function(k){ var m = msgs[k]||{}; arr.push({ id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", subPick: m.subPick||null, subPrice: (typeof m.subPrice === "number" ? m.subPrice : null), ffAddPay: m.ffAddPay||null, createdAt: m.createdAt||0 }); });
     arr.sort(function(a,b){ return ((+a.createdAt||0) - (+b.createdAt||0)) || (String(a.id) < String(b.id) ? -1 : 1); });
     var key = arr.map(function(m){ return m.id + ":" + m.createdAt; }).join("|");
     if(key !== chatLastKey){
@@ -25810,6 +25930,7 @@ function chatGet(){
       if(freshDriver.length && !chatBoxVisible()) chatChime();
       chatLastKey = key; chatMsgs = arr; chatRender();
       renderSubPicker(); // v52: new substitute photos / picks refresh the picker
+      if(arr.some(function(m){ return !!m.ffAddPay; })) renderMyStatus(); // added-item payment status in the summary
     }
     var dt = typing && typing.driver;
     var at = (dt && dt.typing) ? (+dt.updatedAt||0) : 0;
@@ -26181,6 +26302,127 @@ function subTopUpPayVenmo(){
   try{ window.open(href, "_blank"); }catch(e){}
   subTopUpSendPick({ method: "venmo", amountCents: tp.diffCents, status: "pending" });
   showToast("Top-up sent to Venmo — Nick will confirm it once the deposit lands.");
+}
+
+
+/* cust-2026-12-08-06: added-item top-up payment. Same machinery as the
+   substitute top-up: Stripe checkout (test worker for test orders,
+   never real money) or Venmo link + driver confirmation. Only the
+   unpaid balance is ever requested; allocations pin the payment to
+   specific added entries/quantities so re-adds never double-charge. */
+var FFADD_TOPUP_KEY = "snackdash-ffadd-topup";
+function ffAddSavePending(rec){ try{ localStorage.setItem(FFADD_TOPUP_KEY, JSON.stringify(rec)); }catch(e){} }
+function ffAddLoadPending(){
+  try{ var d = JSON.parse(localStorage.getItem(FFADD_TOPUP_KEY) || "null");
+    return (d && d.orderId && d.amountCents && d.allocations) ? d : null; }catch(e){ return null; }
+}
+function ffAddClearPending(){ try{ localStorage.removeItem(FFADD_TOPUP_KEY); }catch(e){} }
+function ffAddPayStatus(text){ var el = byId("ffAddPayStatus"); if(el) el.textContent = text || ""; }
+function ffAddAllocations(){
+  var a = ffAddedAccounting(myOrder), alloc = {}, total = 0;
+  Object.keys(a.byId).forEach(function(addId){
+    var amt = a.byId[addId].payableCents;
+    if(amt > 0){ alloc[addId] = amt; total += amt; }
+  });
+  return { allocations: alloc, amountCents: total };
+}
+function ffAddSendPayment(pay){
+  var mid = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  var msg = { id: mid, sender: "customer",
+    text: (pay.method === "venmo" ? "Venmo top-up sent for added item(s): " : "Card top-up paid for added item(s): ") + money(pay.amountCents/100) + ".",
+    ffAddPay: pay, createdAt: Date.now() };
+  chatMsgs.push(msg); // instant local status; chat poll dedupes by paymentId
+  renderMyStatus(); chatRender();
+  return fetchAuthed(CHAT_URL_BASE + encodeURIComponent(myOrderId) + "/messages/" + encodeURIComponent(mid) + ".json",
+    { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(msg) }, 8000)
+    .then(function(r){ if(!r.ok) throw new Error("send failed"); chatPoll(); return true; })
+    .catch(function(){ showToast("Payment recorded here but the message to Nick didn't send — please message him in chat."); return false; });
+}
+function ffAddPayStripe(){
+  if(!myOrder || !myOrderId) return;
+  var due = ffAddAllocations();
+  if(due.amountCents < 50){ ffAddPayStatus("Under $0.50 — please use Venmo for this one."); return; }
+  ffAddPayStatus("Starting secure checkout…");
+  var isTest = !!myOrder.isTest;
+  var worker = isTest ? "https://snackdash-testpayment.92jbfp5pff.workers.dev" : "https://snackdash-payments.92jbfp5pff.workers.dev";
+  var body = { orderId: myOrderId, amountCents: due.amountCents };
+  if(isTest){
+    fetch(worker + "/test-authorize", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+      .then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function(v){
+        if(!v || !v.paid || (v.paymentIntentStatus !== "requires_capture" && v.paymentIntentStatus !== "succeeded") || !v.paymentIntentId || !stripeSessionIdOk(v.sessionId) || v.amountCents !== due.amountCents){
+          ffAddPayStatus("That card payment didn't go through — nothing was charged."); return;
+        }
+        ffAddSendPayment({ paymentId: v.sessionId, method: "stripe", amountCents: due.amountCents,
+          allocations: due.allocations, sessionId: v.sessionId,
+          status: "paid", alreadyCaptured: v.paymentIntentStatus === "succeeded" });
+        showToast("Added-item top-up paid — Nick can head your way.");
+      })
+      .catch(function(){ ffAddPayStatus("Stripe checkout isn't set up yet — please message Nick."); });
+    return;
+  }
+  body.successUrl = "https://chuchee93.github.io/snackdash-customer-portal/?stripe=success&session_id={CHECKOUT_SESSION_ID}";
+  body.cancelUrl = "https://chuchee93.github.io/snackdash-customer-portal/?stripe=cancelled";
+  fetch(worker + "/create-checkout-session", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
+    .then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function(j){
+      if(!j || typeof j.url !== "string" || !stripeSessionIdOk(j.sessionId)) throw new Error("bad session");
+      ffAddSavePending({ orderId: myOrderId, amountCents: due.amountCents, allocations: due.allocations, sessionId: j.sessionId });
+      window.location.href = j.url;
+    })
+    .catch(function(){ ffAddPayStatus("Stripe checkout isn't set up yet — please message Nick."); });
+}
+function stripeHandleFfAddReturn(pending){
+  stripeReturnHandled = true;
+  try{ history.replaceState(null, "", window.location.pathname + window.location.hash); }catch(e){}
+  if(stripeVerifyInFlight) return;
+  stripeVerifyInFlight = true;
+  var sid = pending.sessionId;
+  if(!stripeSessionIdOk(sid)){
+    ffAddClearPending(); stripeVerifyInFlight = false;
+    showToast("We couldn't find your added-item top-up — nothing was charged."); return;
+  }
+  fetch(stripeWorkerUrlForSession(sid) + "/verify-checkout-session?session_id=" + encodeURIComponent(sid) + "&orderId=" + encodeURIComponent(pending.orderId))
+    .then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function(v){
+      ffAddClearPending(); stripeVerifyInFlight = false;
+      if(!v || !v.paid || (v.paymentIntentStatus !== "requires_capture" && v.paymentIntentStatus !== "succeeded") || !v.paymentIntentId || v.amountCents !== pending.amountCents){
+        showToast("That added-item top-up wasn't authorized — nothing was charged."); return;
+      }
+      myOrderId = pending.orderId;
+      ffAddSendPayment({ paymentId: sid, method: "stripe", amountCents: pending.amountCents,
+        allocations: pending.allocations, sessionId: sid,
+        status: "paid", alreadyCaptured: v.paymentIntentStatus === "succeeded" });
+      showToast("Added-item top-up paid — Nick can head your way.");
+    })
+    .catch(function(){
+      ffAddClearPending(); stripeVerifyInFlight = false;
+      showToast("We couldn't confirm that added-item top-up yet — nothing was charged.");
+    });
+}
+function ffAddPayVenmo(){
+  if(!myOrder || !myOrderId) return;
+  var due = ffAddAllocations();
+  if(due.amountCents <= 0) return;
+  if(!myOrder.isTest){
+    var href = "https://venmo.com/chuchee93?txn=pay&amount=" + (due.amountCents/100).toFixed(2)
+      + "&note=" + encodeURIComponent("Carolina Dasher added-item top-up Order " + myOrderId);
+    try{ window.open(href, "_blank"); }catch(e){}
+  }
+  ffAddSendPayment({ paymentId: "venmo-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+    method: "venmo", amountCents: due.amountCents, allocations: due.allocations, status: "pending" });
+  showToast(myOrder.isTest
+    ? "TEST Venmo top-up simulated — no real money moved. Nick will confirm it."
+    : "Venmo top-up sent — Nick will confirm it once the deposit lands.");
+}
+function bindFfAddPayButtons(){
+  var box = byId("statusItems"); if(!box) return;
+  box.querySelectorAll("[data-ffadd-pay]").forEach(function(b){
+    b.onclick = function(){
+      if(b.getAttribute("data-ffadd-pay") === "venmo") ffAddPayVenmo();
+      else ffAddPayStripe();
+    };
+  });
 }
 
 /* Chat chime (v51): ONE soft sine note when a driver message is RECEIVED
@@ -27188,6 +27430,44 @@ function teardownLiveTracking(){
    URL stays hidden instead of showing a broken image. An absolute URL,
    if the portal ever writes one, is used as-is. */
 var DRIVER_PORTAL_ORIGIN = ""; // Driver Portal origin, e.g. "https://muse.ai/s/snackdash-driver-..."; empty = photo hidden
+
+/* cust-2026-12-08-06 HARD GUARD (nick, Dec 8 2026 — "Make sure that
+   never happens", delivery AND receipt photos): a valid photo already
+   in the completed snapshot is NEVER overwritten by an empty,
+   truncated, or corrupt value on any refresh/poll/reload path.
+   A candidate data URL only replaces the stored photo when it is a
+   complete, decodable image (JPEG SOI+EOI / PNG signature+IEND /
+   WebP RIFF header) — a truncated copy fails that check and the
+   intact stored photo wins. */
+function validPhotoValue(v){
+  if(!v || typeof v !== "string") return false;
+  var u = v.trim();
+  if(/^https?:\/\//i.test(u)) return u.length > 12;
+  var m = u.match(/^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=]+)$/);
+  if(!m || m[2].length < 100) return false;
+  try{
+    var bin = atob(m[2]);
+    if(bin.length < 64) return false;
+    var b0 = bin.charCodeAt(0), b1 = bin.charCodeAt(1);
+    var e1 = bin.charCodeAt(bin.length - 2), e0 = bin.charCodeAt(bin.length - 1);
+    if(m[1] === "jpeg" || m[1] === "jpg") return b0 === 0xFF && b1 === 0xD8 && e1 === 0xFF && e0 === 0xD9;
+    if(m[1] === "png") return b0 === 0x89 && b1 === 0x50 && bin.slice(-8).indexOf("IEND") !== -1;
+    if(m[1] === "webp") return bin.slice(0, 4) === "RIFF" && bin.slice(8, 12) === "WEBP";
+  }catch(e){ return false; }
+  return false;
+}
+function bestPhotoValue(candidate, stored){
+  if(validPhotoValue(candidate)) return candidate;
+  if(validPhotoValue(stored)) return stored;
+  return null;
+}
+function snapPhotoValue(field){
+  try{
+    var snap = completedSnapRead();
+    if(snap && snap.orderId === myOrderId && validPhotoValue(snap[field])) return snap[field];
+  }catch(e){}
+  return null;
+}
 function dropoffPhotoSrc(url){
   if(!url || typeof url !== "string") return null;
   var u = url.trim();
@@ -27203,7 +27483,8 @@ function updateDropoffPhoto(){
   var box = byId("dropoffPhotoBox"), img = byId("dropoffPhotoImg");
   if(!box || !img) return;
   img.onerror = function(){ box.style.display = "none"; }; // bad origin / denied load never shows a broken image
-  var src = (myOrder && (myOrder.status === "accepted" || myOrder.status === "completed")) ? dropoffPhotoSrc(myOrder.deliveryPhotoDataUrl || myOrder.dropoffPhotoUrl) : null;
+  var src = (myOrder && (myOrder.status === "accepted" || myOrder.status === "completed"))
+    ? dropoffPhotoSrc(bestPhotoValue(myOrder.deliveryPhotoDataUrl || myOrder.dropoffPhotoUrl, snapPhotoValue("deliveryPhotoDataUrl"))) : null;
   if(src){
     if(img.getAttribute("src") !== src) img.setAttribute("src", src);
     box.style.display = "block";
@@ -27222,7 +27503,8 @@ function updateReceiptPhoto(){
   var box = byId("receiptPhotoBox"), img = byId("receiptPhotoImg");
   if(!box || !img) return;
   img.onerror = function(){ box.style.display = "none"; }; // bad load never shows a broken image
-  var src = (myOrder && (myOrder.status === "accepted" || myOrder.status === "completed")) ? dropoffPhotoSrc(myOrder.ffReceiptPhotoDataUrl) : null;
+  var src = (myOrder && (myOrder.status === "accepted" || myOrder.status === "completed"))
+    ? dropoffPhotoSrc(bestPhotoValue(myOrder.ffReceiptPhotoDataUrl, snapPhotoValue("ffReceiptPhotoDataUrl"))) : null;
   if(src){
     if(img.getAttribute("src") !== src) img.setAttribute("src", src);
     box.style.display = "block";
@@ -27246,7 +27528,8 @@ function showProof(h){
   // deliveryPhotoUrl / dropoffPhotoUrl — read all three so no path can
   // miss it. No photo URL means no photo is shown, only plain text —
   // never a broken image.
-  var src = dropoffPhotoSrc(h.deliveryPhotoDataUrl || h.deliveryPhotoUrl || h.dropoffPhotoUrl);
+  var src = dropoffPhotoSrc(bestPhotoValue(h.deliveryPhotoDataUrl || h.deliveryPhotoUrl || h.dropoffPhotoUrl,
+    snapPhotoValue("deliveryPhotoDataUrl") || (myOrder && myOrder.deliveryPhotoDataUrl)));
   var pbox = byId("dropoffPhotoBox"), img = byId("dropoffPhotoImg");
   if(src && pbox && img){
     img.onerror = function(){ pbox.style.display = "none"; };
@@ -27258,7 +27541,8 @@ function showProof(h){
   }
   // v75: fast-food receipt photo from the history record — shown next to
   // the drop-off photo on the customer's order page.
-  var rsrc = dropoffPhotoSrc(h.ffReceiptPhotoDataUrl);
+  var rsrc = dropoffPhotoSrc(bestPhotoValue(h.ffReceiptPhotoDataUrl,
+    snapPhotoValue("ffReceiptPhotoDataUrl") || (myOrder && myOrder.ffReceiptPhotoDataUrl)));
   var rbox = byId("receiptPhotoBox"), rimg = byId("receiptPhotoImg");
   if(rsrc && rbox && rimg){
     rimg.onerror = function(){ rbox.style.display = "none"; };
@@ -27289,6 +27573,10 @@ function pollMyOrder(){
          summary + Refunded tag — the declined wipe is only for
          declined / never-accepted orders. */
       if(o.status === "declined" || (o.status !== "accepted" && isFullyRefunded(o))){ showDeclinedWiped(o.declineReason || null); return; }
+      if(myOrder && myOrderId && o.orderId === myOrderId){
+        o.deliveryPhotoDataUrl = bestPhotoValue(o.deliveryPhotoDataUrl, myOrder.deliveryPhotoDataUrl);
+        o.ffReceiptPhotoDataUrl = bestPhotoValue(o.ffReceiptPhotoDataUrl, myOrder.ffReceiptPhotoDataUrl);
+      }
       myOrder = o;
       // Completed-order snapshot: keep the photos the moment they arrive
       // on an accepted order, so a fast complete can't outrun the 15s poll.
@@ -27298,6 +27586,7 @@ function pollMyOrder(){
       if(o.status === "accepted" && (o.deliveryPhotoDataUrl || o.ffReceiptPhotoDataUrl
         || (Number(o.refundedTotal) || 0) > 0
         || (o.refundedItems && Object.keys(o.refundedItems).length)
+        || (o.ffAddedItems && Object.keys(o.ffAddedItems).length)
         || (o.substitutes && Object.keys(o.substitutes).length))) completedSnapSave(o);
       renderMyStatus();
       if(o.status === "completed" && !proofShownFor){ proofShownFor = myOrderId; completedSnapSave(o); historyGet(myOrderId).then(function(h){ if(h) showProof(h); }); }
@@ -27346,21 +27635,57 @@ function completedSnapSave(o){
       substitutes: o.substitutes || null,
       subDiffTotal: (typeof o.subDiffTotal === "number" ? o.subDiffTotal : null),
       subTopUpTotal: (typeof o.subTopUpTotal === "number" ? o.subTopUpTotal : null),
+      ffAddedTotalCents: (typeof o.ffAddedTotalCents === "number" ? o.ffAddedTotalCents : null),
+      ffAddedPaidCents: (typeof o.ffAddedPaidCents === "number" ? o.ffAddedPaidCents : null),
+      ffAddedDueCents: (typeof o.ffAddedDueCents === "number" ? o.ffAddedDueCents : null),
       store: o.store || null, storeName: o.storeName || null,
       distanceMiles: (typeof o.distanceMiles === "number" ? o.distanceMiles : null),
       deliveryStep: o.deliveryStep || null, shoppingStatus: o.shoppingStatus || null,
       paymentConfirmed: !!o.paymentConfirmed,
       deliveredAt: o.deliveredAt || null,
       custAddr: o.custAddr || null, custPhone: o.custPhone || null,
-      deliveryPhotoDataUrl: o.deliveryPhotoDataUrl || prev.deliveryPhotoDataUrl || null,
-      ffReceiptPhotoDataUrl: o.ffReceiptPhotoDataUrl || prev.ffReceiptPhotoDataUrl || null
+      deliveryPhotoDataUrl: bestPhotoValue(o.deliveryPhotoDataUrl, prev.deliveryPhotoDataUrl),
+      ffReceiptPhotoDataUrl: bestPhotoValue(o.ffReceiptPhotoDataUrl, prev.ffReceiptPhotoDataUrl)
     }));
-  }catch(e){ /* storage full/blocked: photos just won't survive a reload */ }
+  }catch(e){
+    /* Storage full/blocked: retry once with a trimmed snapshot so the
+       photos (the part that must never be lost) still land. If even
+       that fails, the previous snapshot stays untouched in storage. */
+    try{
+      var prev2 = completedSnapRead() || {};
+      sessionStorage.setItem(COMPLETED_SNAP_KEY, JSON.stringify({
+        orderId: myOrderId, items: o.items || [], ffAddedItems: o.ffAddedItems || null,
+        ffRemovedItems: o.ffRemovedItems || null, subtotal: o.subtotal, fee: o.fee,
+        tip: o.tip, total: o.total, paymentMethod: o.paymentMethod,
+        ffAddedTotalCents: (typeof o.ffAddedTotalCents === "number" ? o.ffAddedTotalCents : null),
+        ffAddedPaidCents: (typeof o.ffAddedPaidCents === "number" ? o.ffAddedPaidCents : null),
+        ffAddedDueCents: (typeof o.ffAddedDueCents === "number" ? o.ffAddedDueCents : null),
+        deliveryPhotoDataUrl: bestPhotoValue(o.deliveryPhotoDataUrl, prev2.deliveryPhotoDataUrl),
+        ffReceiptPhotoDataUrl: bestPhotoValue(o.ffReceiptPhotoDataUrl, prev2.ffReceiptPhotoDataUrl)
+      }));
+    }catch(e2){ /* previous snapshot remains intact */ }
+  }
 }
 function completedSnapRead(){
   try{ var s = sessionStorage.getItem(COMPLETED_SNAP_KEY); return s ? JSON.parse(s) : null; }catch(e){ return null; }
 }
 function completedSnapClear(){ try{ sessionStorage.removeItem(COMPLETED_SNAP_KEY); }catch(e){} }
+/* cust-2026-12-08-06 (nick): the ONLY paths that clear the completed
+   summary + receipt + delivery photo are the explicit Clear button
+   and starting a new order. Every other path preserves them (hard
+   guard above). Applies to every store type. */
+function clearCompletedSummary(){
+  completedSnapClear();
+  proofShownFor = null;
+  ["dropoffPhotoBox", "receiptPhotoBox", "proofBox"].forEach(function(id){
+    var el = byId(id); if(el) el.style.display = "none";
+  });
+  ["dropoffPhotoImg", "receiptPhotoImg"].forEach(function(id){
+    var el = byId(id); if(el) el.removeAttribute("src");
+  });
+  var pi = byId("proofItems"); if(pi) pi.innerHTML = "";
+  var si = byId("statusItems"); if(si && (!myOrder || myOrder.status === "completed")) si.innerHTML = "";
+}
 // The order is gone from the store. It may have been completed and moved
 // to /snackdash-history (proof) — check there before showing a decline.
 // BUG 3 (nick, Dec 7 2026): a TEST order completed by the driver is DELETED
@@ -27394,7 +27719,7 @@ function handleOrderGone(){
       // of calling the order declined.
       var snap = completedSnapRead();
       if(snap && snap.orderId === myOrderId){
-        myOrder = {status:"completed", items:snap.items || [], ffAddedItems:snap.ffAddedItems || null, ffRemovedItems:snap.ffRemovedItems || null, subtotal:snap.subtotal, fee:snap.fee, tip:snap.tip, total:snap.total, paymentMethod:snap.paymentMethod, stripeBrand:snap.stripeBrand || null, refundedItems:snap.refundedItems || null, refundedTotal:snap.refundedTotal, substitutes:snap.substitutes || null, subDiffTotal:snap.subDiffTotal, subTopUpTotal:snap.subTopUpTotal, store:snap.store || null, storeName:snap.storeName || null, distanceMiles:snap.distanceMiles, deliveryStep:snap.deliveryStep || null, shoppingStatus:snap.shoppingStatus || null, paymentConfirmed:!!snap.paymentConfirmed, deliveredAt:snap.deliveredAt, custAddr:snap.custAddr, custPhone:snap.custPhone, deliveryPhotoDataUrl:snap.deliveryPhotoDataUrl, ffReceiptPhotoDataUrl:snap.ffReceiptPhotoDataUrl};
+        myOrder = {status:"completed", items:snap.items || [], ffAddedItems:snap.ffAddedItems || null, ffRemovedItems:snap.ffRemovedItems || null, subtotal:snap.subtotal, fee:snap.fee, tip:snap.tip, total:snap.total, paymentMethod:snap.paymentMethod, stripeBrand:snap.stripeBrand || null, refundedItems:snap.refundedItems || null, refundedTotal:snap.refundedTotal, substitutes:snap.substitutes || null, subDiffTotal:snap.subDiffTotal, subTopUpTotal:snap.subTopUpTotal, ffAddedTotalCents:snap.ffAddedTotalCents, ffAddedPaidCents:snap.ffAddedPaidCents, ffAddedDueCents:snap.ffAddedDueCents, store:snap.store || null, storeName:snap.storeName || null, distanceMiles:snap.distanceMiles, deliveryStep:snap.deliveryStep || null, shoppingStatus:snap.shoppingStatus || null, paymentConfirmed:!!snap.paymentConfirmed, deliveredAt:snap.deliveredAt, custAddr:snap.custAddr, custPhone:snap.custPhone, deliveryPhotoDataUrl:snap.deliveryPhotoDataUrl, ffReceiptPhotoDataUrl:snap.ffReceiptPhotoDataUrl};
         renderMyStatus();
         showProof(snap);
         stopStatusPolling();
@@ -27569,8 +27894,7 @@ byId("newOrderBtn").addEventListener("click", function(){
   chatShow(false);
   myOrderId = null;
   myOrder = null;
-  proofShownFor = null;
-  completedSnapClear(); // completed-order snapshot ends with the order (nick, Dec 8 2026)
+  clearCompletedSummary(); // starting a new order clears summary + photos (nick, Dec 8 2026)
   try{ localStorage.removeItem("snackdash-my-order"); }catch(e){}
   try{ sessionStorage.removeItem(DECLINED_FLAG); }catch(e){}
   declinedWiped = false;
@@ -27611,7 +27935,18 @@ byId("clearBtn").addEventListener("click", function(){
     showToast("Order cleared — start a new order when you're ready");
     return;
   }
-  cart={}; update(); showToast("Order cleared");
+  /* Explicit Clear button: clears the completed summary + receipt +
+     delivery photo (nick's one exception to the photo hard guard).
+     A live accepted order is untouched. */
+  clearCompletedSummary();
+  if(!myOrder || myOrder.status === "completed"){
+    stopStatusPolling(); stopChatPolling(); teardownLiveTracking(); chatShow(false);
+    myOrderId = null; myOrder = null;
+    try{ localStorage.removeItem("snackdash-my-order"); }catch(e){}
+    var sp2 = byId("statusPanel"); if(sp2) sp2.style.display = "none";
+  }
+  cart={}; feeState = {status:"idle", miles:null, fee:null, forAddr:""};
+  update(); showToast("Order cleared");
 });
 byId("copyBtn").addEventListener("click", function(){
   var txt = buildSummary();
