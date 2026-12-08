@@ -842,7 +842,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-11</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-12</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -23515,7 +23515,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-08-11";
+var MENU_VERSION = "cust-2026-12-08-12";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -24452,6 +24452,28 @@ function renderFlChips(){
     b.addEventListener("click", function(){ flSub = b.getAttribute("data-flsub"); update(); });
   });
 }
+/* Age-restricted classifier (nick rules): medications 18+, alcohol /
+   tobacco / vape / THCA 21+. Name-based, false-positive guarded
+   (root/ginger beer, beer-battered, wine vinegar/sauce/cheese,
+   ranch dip, hemp seed/soap are NOT restricted). */
+function restrictedForItem(it){
+  if(!it) return null;
+  if(it.requiredAge) return { requiredAge: +it.requiredAge, category: it.restrictedCategory || "" };
+  var n = String(it.name || "").toLowerCase();
+  if(/\b(condoms?|pregnancy test|birth control|contraceptive|plan b|morning[- ]after)\b/.test(n)) return { requiredAge: 18, category: "birth-control" };
+  if(/\b(thca|delta[- ]?[89]|cannabis|marijuana)\b/.test(n)) return { requiredAge: 21, category: "thca" };
+  if(/\b(vape|vaping|e-cigarette|juul|vuse|elf bar|nicotine)\b/.test(n)) return { requiredAge: 21, category: "vape" };
+  if(/\b(cigarettes?|cigars?|tobacco|marlboro|newport|pall mall|american spirit|chewing tobacco|nicotine pouch|zyn|grizzly|copenhagen|skoal)\b/.test(n)) return { requiredAge: 21, category: "tobacco" };
+  if(/\b(moscato|cooking wine)\b/.test(n) || /monster the beast unleashed/.test(n) ||
+     (/\bwine\b/.test(n) && !/(vinegar|vinaigrette|marinade|sauce|cheese|salami|lipstick|spread|beets|shrimp|mustard)/.test(n)) ||
+     (/\b(beer|ale|lager|stout|pilsner|ipa)\b/.test(n) && !/(root beer|ginger ale|ginger beer|beer battered|beer brat|non-alcoholic|beer cheese|beer can|beer pork)/.test(n)) ||
+     /\b(vodka|whiskey|bourbon|tequila|liquor|champagne|prosecco|hard seltzer|white claw)\b/.test(n) && !/(sauce|marinade|seasoning|bbq|beans|pecans|deodorant|body wash|soap|candle|shampoo|hot sauce|chicken|potatoes|sausage|salmon|vinaigrette|lotion|frozen meal|cheese|spareribs|soup)/.test(n))
+    return { requiredAge: 21, category: "alcohol" };
+  if(/\b(tylenol|advil|motrin|aleve|ibuprofen|acetaminophen|aspirin|benadryl|zyrtec|claritin|allegra|nyquil|dayquil|mucinex|robitussin|pepto|tums|rolaids|miralax|dulcolax|imodium|prilosec|nexium|neosporin|bengay|voltaren|cortizone|hydrocortisone|monistat|midol|pamprin|excedrin|sudafed|afrin|fluticasone|flonase|nasacort|omeprazole|loratadine|cetirizine|diphenhydramine|melatonin|alka-seltzer|sleep aid|laxative|antacid|pain relief|pain reliever|cold (and|&) flu|cough syrup|allergy relief|antibiotic ointment|acid reducer|heartburn relief|stool softener|hemorrhoid|antifungal|wart remover|eye drops|ear drops|nasal spray|sore throat lozenges|decongestant inhaler|miconazole|clotrimazole|lidocaine)\b/.test(n))
+    return { requiredAge: 18, category: "medications" };
+  return null;
+}
+function ageBadgeHtml(p){ var r = restrictedForItem(p); return r ? '<span class="oos-tag" style="background:#b91c1c">' + r.requiredAge + '+ · ID required</span>' : ''; }
 function cardHtml(p, cat){
   var qty = qtyForProduct(p.id);
   var st = getCardState(p);
@@ -24499,7 +24521,7 @@ function cardHtml(p, cat){
       p.customize.map(function(c){ return '<button type="button" class="opt-btn' + (st.custom.indexOf(c)>-1 ? " active" : "") + '" data-custom="'+p.id+'|'+c+'">' + CUSTOM_LABELS[c] + '</button>'; }).join("") + '</div></div>';
   }
   return '<article class="' + (p.oos ? "card oos" : "card") + '" data-card="' + p.id + '">' +
-    '<div class="card-media"><img src="'+(p.img || PHOTO_PLACEHOLDER)+'" alt="'+p.name+', '+p.size+'" loading="lazy" onerror="this.onerror=null;this.src=PHOTO_PLACEHOLDER"><span class="cat-badge">'+cat.title+'</span>'+(p.oos ? '<span class="oos-tag">Out of stock</span>' : '')+(p.needsPhoto ? '<span class="oos-tag" style="background:#8a8378">Photo needed</span>' : '')+'</div>'+
+    '<div class="card-media"><img src="'+(p.img || PHOTO_PLACEHOLDER)+'" alt="'+p.name+', '+p.size+'" loading="lazy" onerror="this.onerror=null;this.src=PHOTO_PLACEHOLDER"><span class="cat-badge">'+cat.title+'</span>'+(p.oos ? '<span class="oos-tag">Out of stock</span>' : '')+(p.needsPhoto ? '<span class="oos-tag" style="background:#8a8378">Photo needed</span>' : '')+ageBadgeHtml(p)+'</div>'+
     '<div class="card-body"><h4>'+p.name+'</h4><div class="size">'+p.size+'</div>'+
     '<div class="aisle-tag">'+(typeof p.aisle === "number" ? "Aisle "+p.aisle : (cat.tag || "Aisle Unconfirmed"))+'</div>'+(p.meal ? '<span class="aisle-tag">Meal'+(p.meal.num != null ? ' #'+p.meal.num : '')+'</span>' : '')+(p.breakfast && p.cat !== "wafflehouse" ? '<span class="aisle-tag">Breakfast</span>' : '')+
     noteHtml +
@@ -24596,7 +24618,7 @@ function renderMenu(){
           p.customize.map(function(c){ return '<button type="button" class="opt-btn' + (st.custom.indexOf(c)>-1 ? " active" : "") + '" data-custom="'+p.id+'|'+c+'">' + CUSTOM_LABELS[c] + '</button>'; }).join("") + '</div></div>';
       }
       card.innerHTML =
-        '<div class="card-media"><img src="'+(p.img || PHOTO_PLACEHOLDER)+'" alt="'+p.name+', '+p.size+'" loading="lazy" onerror="this.onerror=null;this.src=PHOTO_PLACEHOLDER"><span class="cat-badge">'+cat.title+'</span>'+(p.oos ? '<span class="oos-tag">Out of stock</span>' : '')+(p.needsPhoto ? '<span class="oos-tag" style="background:#8a8378">Photo needed</span>' : '')+'</div>'+
+        '<div class="card-media"><img src="'+(p.img || PHOTO_PLACEHOLDER)+'" alt="'+p.name+', '+p.size+'" loading="lazy" onerror="this.onerror=null;this.src=PHOTO_PLACEHOLDER"><span class="cat-badge">'+cat.title+'</span>'+(p.oos ? '<span class="oos-tag">Out of stock</span>' : '')+(p.needsPhoto ? '<span class="oos-tag" style="background:#8a8378">Photo needed</span>' : '')+ageBadgeHtml(p)+'</div>'+
         '<div class="card-body"><h4>'+p.name+'</h4><div class="size">'+p.size+'</div>'+
         '<div class="aisle-tag">'+(typeof p.aisle === "number" ? "Aisle "+p.aisle : (cat.tag || "Aisle Unconfirmed"))+'</div>'+(p.meal ? '<span class="aisle-tag">Meal'+(p.meal.num != null ? ' #'+p.meal.num : '')+'</span>' : '')+(p.breakfast && p.cat !== "wafflehouse" ? '<span class="aisle-tag">Breakfast</span>' : '')+
         noteHtml +
@@ -24823,7 +24845,9 @@ function update(){
   if(!c.lines.length){ cl.innerHTML = '<p class="disclaimer">Your order is empty. Pick a store tab at the top, set a quantity, and tap <strong>Add to Cart</strong> on any item.</p>'; }
   else{
     /* v54: per-item note field under each cart line — one short optional note per item (cap 140 chars). The value is stored on the cart line by the delegated input listener below; this render only reads it, so typing never loses focus. */
-    cl.innerHTML = c.lines.map(function(l){ return '<div class="cart-line"><div style="flex:1;min-width:0"><b>'+escapeHtml(l.label)+'</b>'+(l.detail?'<span class="line-detail">'+escapeHtml(l.detail)+'</span>':'')+'<span>'+l.qty+' × '+money(l.unit)+'</span><input type="text" class="cart-note" maxlength="140" data-note-key="'+escapeHtml(l.key).replace(/"/g,"&quot;")+'" placeholder="customer note for nick" value="'+escapeHtml(l.note||"").replace(/"/g,"&quot;")+'"></div><div><b>'+money(l.unit*l.qty)+'</b></div></div>'; }).join("");
+    var _restrCart = null; c.lines.forEach(function(l){ var r = restrictedForItem(l.p); if(r && (!_restrCart || r.requiredAge > _restrCart.requiredAge)) _restrCart = r; });
+    cl.innerHTML = (_restrCart ? '<p class="disclaimer" style="background:#fef2f2;border:2px solid #b91c1c;border-radius:12px;padding:10px 12px;font-weight:800;color:#b91c1c">🪪 ID required: this order has ' + _restrCart.requiredAge + '+ items (' + _restrCart.category + '). Nick will scan your ID at drop-off — have it ready.</p>' : '')
+      + c.lines.map(function(l){ var _rb = restrictedForItem(l.p); return '<div class="cart-line"><div style="flex:1;min-width:0"><b>'+escapeHtml(l.label)+'</b>'+(_rb ? ' <span style="background:#b91c1c;color:#fff;border-radius:8px;padding:1px 7px;font-size:12px;font-weight:900">' + _rb.requiredAge + '+</span>' : '')+(l.detail?'<span class="line-detail">'+escapeHtml(l.detail)+'</span>':'')+'<span>'+l.qty+' × '+money(l.unit)+'</span><input type="text" class="cart-note" maxlength="140" data-note-key="'+escapeHtml(l.key).replace(/"/g,"&quot;")+'" placeholder="customer note for nick" value="'+escapeHtml(l.note||"").replace(/"/g,"&quot;")+'"></div><div><b>'+money(l.unit*l.qty)+'</b></div></div>'; }).join("");
   }
 }
 
@@ -28246,7 +28270,7 @@ byId("reqBtn").addEventListener("click", async function(e){
   }
   var orderId = genOrderId();
   var order = {
-    items: c.lines.map(function(l){ return {id:l.p.id, name:l.label, qty:l.qty, price:l.unit, aisle:(typeof l.p.aisle === "number" ? l.p.aisle : null), detail:(l.detail||null), note:(((l.note||"").trim()) ? (l.note||"").trim().slice(0,140) : null), custom:((l.opts && l.opts.custom && l.opts.custom.length) ? l.opts.custom.slice() : null)}; }),
+    items: c.lines.map(function(l){ var _r = restrictedForItem(l.p); return {id:l.p.id, name:l.label, qty:l.qty, price:l.unit, requiredAge:(_r ? _r.requiredAge : null), restrictedCategory:(_r ? _r.category : null), aisle:(typeof l.p.aisle === "number" ? l.p.aisle : null), detail:(l.detail||null), note:(((l.note||"").trim()) ? (l.note||"").trim().slice(0,140) : null), custom:((l.opts && l.opts.custom && l.opts.custom.length) ? l.opts.custom.slice() : null)}; }),
     subtotal: Math.round(c.sub*100)/100,
     fee: Math.round(c.fee*100)/100,
     distanceMiles: feeState.miles,
