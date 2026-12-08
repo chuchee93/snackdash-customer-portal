@@ -827,7 +827,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-07</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-08</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -25078,8 +25078,9 @@ function orderItemsHtml(order){
       + '<p class="disclaimer" style="margin:0">Nick added item(s) at pickup. This top-up covers only the added item(s) — no extra delivery fee. Nick heads your way once it is paid.</p>';
     if(ffDisp.acct.payableCents > 0){
       var useVenmo = order.paymentMethod !== "stripe" || ffDisp.acct.payableCents < 50;
+      var ffTest = ffAddIsTestOrder(order);
       rows += '<div class="sub-topup-btns"><button type="button" class="' + (useVenmo ? 'sub-topup-venmo' : 'sub-topup-stripe') + '" data-ffadd-pay="' + (useVenmo ? 'venmo' : 'stripe') + '">'
-        + (order.isTest && useVenmo ? 'TEST — Simulate Venmo top-up — ' : useVenmo ? 'Pay added item(s) with Venmo — ' : 'Pay added item(s) by card — ')
+        + (ffTest && useVenmo ? 'TEST — Simulate Venmo top-up — ' : ffTest ? 'TEST — Simulate card top-up — ' : useVenmo ? 'Pay added item(s) with Venmo — ' : 'Pay added item(s) by card — ')
         + money(ffDisp.acct.payableCents/100) + '</button></div>'
         + (order.paymentMethod === "stripe" && ffDisp.acct.payableCents < 50 ? '<p class="sub-topup-status">Under $0.50, so this one goes through Venmo.</p>' : '');
     } else {
@@ -26263,7 +26264,7 @@ function subTopUpPayStripe(){
   subTopUpStatus("Starting secure checkout…");
   var isTest = !!(myOrder && myOrder.isTest);
   var worker = isTest ? "https://snackdash-testpayment.92jbfp5pff.workers.dev" : "https://snackdash-payments.92jbfp5pff.workers.dev";
-  var body = { orderId: myOrderId, amountCents: tp.diffCents };
+  var body = { orderId: myOrderId, amountCents: tp.diffCents, idemSuffix: "sub-" + tp.idx + "-" + tp.diffCents };
   if(isTest){
     /* Test mode: one-tap test card, no redirect — the verify-shaped
        response is checked exactly like the hosted return. */
@@ -26320,6 +26321,18 @@ function ffAddLoadPending(){
 }
 function ffAddClearPending(){ try{ localStorage.removeItem(FFADD_TOPUP_KEY); }catch(e){} }
 function ffAddPayStatus(text){ var el = byId("ffAddPayStatus"); if(el) el.textContent = text || ""; }
+/* cust-2026-12-08-08 (nick): test added-item top-ups are SIMULATED
+   in-portal — never a real card, never the worker. Test is read from
+   every signal: isTest flag, test name marker, cs_test_ session, or
+   global Test Mode — a missing isTest flag can no longer route a
+   test order to a real charge or a dead checkout. */
+function ffAddIsTestOrder(order){
+  if(!order) return stripeUseTest();
+  return !!order.isTest || /test=1/i.test(String(order.custName || ""))
+    || /\btest\b/i.test(String(order.custName || ""))
+    || /^cs_test_/.test(String(order.stripeSessionId || ""))
+    || stripeUseTest();
+}
 function ffAddAllocations(){
   var a = ffAddedAccounting(myOrder), alloc = {}, total = 0;
   Object.keys(a.byId).forEach(function(addId){
@@ -26331,7 +26344,7 @@ function ffAddAllocations(){
 function ffAddSendPayment(pay){
   var mid = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   var msg = { id: mid, sender: "customer",
-    text: (pay.method === "venmo" ? "Venmo top-up sent for added item(s): " : "Card top-up paid for added item(s): ") + money(pay.amountCents/100) + ".",
+    text: (pay.simulated ? "TEST simulated top-up for added item(s): " : pay.method === "venmo" ? "Venmo top-up sent for added item(s): " : "Card top-up paid for added item(s): ") + money(pay.amountCents/100) + (pay.simulated ? " — no real money moved." : "."),
     ffAddPay: pay, createdAt: Date.now() };
   chatMsgs.push(msg); // instant local status; chat poll dedupes by paymentId
   renderMyStatus(); chatRender();
@@ -26367,23 +26380,20 @@ function ffAddPayStripe(){
   var due = ffAddAllocations();
   if(due.amountCents < 50){ ffAddPayStatus("Under $0.50 — please use Venmo for this one."); return; }
   ffAddPayStatus("Starting secure checkout…");
-  var isTest = !!myOrder.isTest;
-  var worker = isTest ? "https://snackdash-testpayment.92jbfp5pff.workers.dev" : "https://snackdash-payments.92jbfp5pff.workers.dev";
-  var body = { orderId: myOrderId, amountCents: due.amountCents };
+  var isTest = ffAddIsTestOrder(myOrder);
   if(isTest){
-    ffAddStripeFetch(worker + "/test-authorize", body)
-      .then(function(v){
-        if(!v || !v.paid || (v.paymentIntentStatus !== "requires_capture" && v.paymentIntentStatus !== "succeeded") || !v.paymentIntentId || !stripeSessionIdOk(v.sessionId) || v.amountCents !== due.amountCents){
-          ffAddPayStatus("That card payment didn't go through — nothing was charged."); return;
-        }
-        ffAddSendPayment({ paymentId: v.sessionId, method: "stripe", amountCents: due.amountCents,
-          allocations: due.allocations, sessionId: v.sessionId,
-          status: "paid", alreadyCaptured: v.paymentIntentStatus === "succeeded" });
-        showToast("Added-item top-up paid — Nick can head your way.");
-      })
-      .catch(function(){ ffAddPayStatus("Card checkout didn't start — please tap the button to try again."); });
+    /* Simulated test top-up: completes the gate with zero worker /
+       card involvement (the old test-worker route 502'd because its
+       Stripe idempotency key collided with the original order hold). */
+    ffAddSendPayment({ paymentId: "test-sim-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+      method: "stripe", amountCents: due.amountCents, allocations: due.allocations,
+      sessionId: null, status: "paid", alreadyCaptured: true, simulated: true });
+    ffAddPayStatus("TEST top-up simulated — no real money moved.");
+    showToast("TEST added-item top-up simulated — Nick can head your way.");
     return;
   }
+  var worker = "https://snackdash-payments.92jbfp5pff.workers.dev";
+  var body = { orderId: myOrderId, amountCents: due.amountCents };
   body.successUrl = "https://chuchee93.github.io/snackdash-customer-portal/?stripe=success&session_id={CHECKOUT_SESSION_ID}";
   body.cancelUrl = "https://chuchee93.github.io/snackdash-customer-portal/?stripe=cancelled";
   ffAddStripeFetch(worker + "/create-checkout-session", body)
@@ -26426,14 +26436,14 @@ function ffAddPayVenmo(){
   if(!myOrder || !myOrderId) return;
   var due = ffAddAllocations();
   if(due.amountCents <= 0) return;
-  if(!myOrder.isTest){
+  if(!ffAddIsTestOrder(myOrder)){
     var href = "https://venmo.com/chuchee93?txn=pay&amount=" + (due.amountCents/100).toFixed(2)
       + "&note=" + encodeURIComponent("Carolina Dasher added-item top-up Order " + myOrderId);
     try{ window.open(href, "_blank"); }catch(e){}
   }
   ffAddSendPayment({ paymentId: "venmo-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
     method: "venmo", amountCents: due.amountCents, allocations: due.allocations, status: "pending" });
-  showToast(myOrder.isTest
+  showToast(ffAddIsTestOrder(myOrder)
     ? "TEST Venmo top-up simulated — no real money moved. Nick will confirm it."
     : "Venmo top-up sent — Nick will confirm it once the deposit lands.");
 }
