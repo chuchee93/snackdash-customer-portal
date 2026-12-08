@@ -13,6 +13,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
 <title>Carolina Dasher Customer Portal — Clinton, NC</title>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap" rel="stylesheet">
@@ -412,7 +413,19 @@ body .pg.pg-hidden{display:none !important}
   .hero h1{font-size:clamp(28px,5vw,40px)}
   .wrap{padding-left:calc(18px + env(safe-area-inset-left,0px));padding-right:calc(18px + env(safe-area-inset-right,0px))}
 }
-#custIdModal{position:fixed;inset:0;background:rgba(0,0,0,.94);z-index:300;padding:16px;overflow:auto;color:#fff}
+#custIdModal{position:fixed;inset:0;background:#000;z-index:300;padding:calc(16px + env(safe-area-inset-top,0px)) 16px 16px;overflow:hidden;color:#fff}
+/* cust-14 ID landscape guide + live feedback (same fix as driver v1.00) */
+#custIdScannerBox{aspect-ratio:1.586/1;width:100%}
+#custIdReader,#custIdReader video{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover}
+#custIdReader__qr_region,#custIdReader__dashboard,#custIdReader__scan_region img{display:none!important}
+#custIdCrosshair{inset:5% 3%!important}
+#custIdScanLine{position:absolute;left:4%;right:4%;height:3px;border-radius:2px;background:#22c55e;box-shadow:0 0 10px rgba(34,197,94,.9);pointer-events:none;display:none;top:8%}
+#custIdScanLine.on{display:block;animation:custIdScanSweep 1.6s ease-in-out infinite alternate}
+@keyframes custIdScanSweep{from{top:8%}to{top:90%}}
+#custIdScanStatus{height:22px;line-height:22px;font-size:13px;color:#c8d3e0;text-align:center;margin-top:6px}
+#custIdResult{position:absolute;inset:0;background:rgba(0,0,0,.62);padding:0;text-align:center}
+#custIdResult:not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:center}
+#custIdResultCircle{width:104px;height:104px;font-size:62px;margin:0 auto 4px}
 #custIdModal[hidden]{display:none}
 #custIdResult{text-align:center;padding:18px 0 6px}
 #custIdResultCircle{width:150px;height:150px;margin:10px auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:88px;font-weight:900;line-height:1}
@@ -849,17 +862,17 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-13</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-14</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
 <div id="custIdModal" hidden role="dialog" aria-modal="true" aria-label="ID age check">
   <div style="max-width:560px;margin:0 auto">
     <h2>Scan your ID — age check</h2>
-    <p id="custIdCat" style="color:#c8d3e0">Scan the barcode on the back of your ID before adding this item. Nothing from your ID is stored — only pass/fail. Nick will scan it again at drop-off.</p>
-    <div style="position:relative;background:#000;border-radius:12px;overflow:hidden;min-height:240px"><div id="custIdReader"></div><div id="custIdCrosshair" style="position:absolute;inset:12% 6%;pointer-events:none;border:3px solid rgba(255,255,255,.85);border-radius:14px"></div></div>
-    <div id="custIdResult" hidden><div id="custIdResultCircle"></div><div id="custIdResultText" style="font-size:22px;font-weight:900;text-align:center"></div><p id="custIdResultSub" style="color:#c8d3e0;text-align:center"></p></div>
-    <p id="custIdErr" style="color:#fca5a5;font-weight:700"></p>
+    <p id="custIdCat" style="color:#c8d3e0">Hold your ID sideways (landscape) and fit the whole card in the frame before adding this item. Nothing from your ID is stored — only pass/fail. Nick will scan it again at drop-off.</p>
+    <div id="custIdScannerBox" style="position:relative;background:#000;border-radius:12px;overflow:hidden"><div id="custIdReader"></div><div id="custIdCrosshair" style="position:absolute;pointer-events:none;border:3px solid rgba(255,255,255,.85);border-radius:14px"></div><div id="custIdScanLine"></div><div id="custIdResult" hidden><div id="custIdResultCircle"></div><div id="custIdResultText" style="font-size:22px;font-weight:900;text-align:center"></div><p id="custIdResultSub" style="color:#c8d3e0;text-align:center"></p></div></div>
+    <div id="custIdScanStatus" aria-live="polite"></div>
+    <p id="custIdErr" style="color:#fca5a5;font-weight:700;min-height:20px;margin:2px 0"></p>
     <div style="margin-top:10px;display:flex;gap:10px">
       <button type="button" id="custIdAgainBtn" style="flex:1">Scan again</button>
       <button type="button" id="custIdCloseBtn" style="flex:1">Cancel</button>
@@ -23535,7 +23548,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-08-13";
+var MENU_VERSION = "cust-2026-12-08-14";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -24508,7 +24521,7 @@ function ageBadgeHtml(p){ var r = restrictedForItem(p); return r ? '<span class=
    category + timestamp are kept/sent. Never ID number/name/DOB. */
 var _custIdPass = { pass:false, requiredAge:0, category:"", checkedAt:null };
 var _custIdPending = null;
-var _custIdScan = { requiredAge:21, category:"", html5:null, lastAt:0, stream:null };
+var _custIdScan = { requiredAge:21, category:"", html5:null, lastAt:0, stream:null, timer:null, frames:0, scanning:false, reader:null, det:null, lastErr:"", errCount:0 };
 function _custAamvaDate(v){
   v = String(v || "").replace(/\D/g, "");
   if(v.length !== 8) return null;
@@ -24584,49 +24597,136 @@ function _custIdOnPayload(text){
   text=null;
   _custIdShowResult(res);
 }
+/* v1.00/cust-14 ID orientation + live decode loop (nick video Dec 8):
+   the old html5-qrcode qrbox cropped a tall portrait region out of the
+   frame (cutting the wide PDF417 ends), its shaded overlay darkened the
+   view, and decode failures were swallowed with no visible feedback.
+   Now: own getUserMedia loop, FULL native-resolution frame decoded with
+   ZXing PDF417Reader, rotation attempts cycling 0/90/180/270, visible
+   Scanning status + frame counter + sweep line, errors surfaced. */
+function _custIdReaderReady(){ return !!((window.ZXing && ZXing.PDF417Reader) || window.BarcodeDetector || window.Html5Qrcode); }
+function _custIdSetStatus(t){ var el = byId("custIdScanStatus"); if(el) el.textContent = t; }
+function _custIdFeedback(on){
+  var line = byId("custIdScanLine"); if(line) line.classList.toggle("on", !!on);
+  if(!on) _custIdSetStatus("");
+}
+function _custIdRotatedCanvas(src, deg){
+  var swap = (deg % 180 !== 0);
+  var c = _custIdScan.workCanvas || (_custIdScan.workCanvas = document.createElement("canvas"));
+  c.width = swap ? src.height : src.width; c.height = swap ? src.width : src.height;
+  var x = c.getContext("2d", { willReadFrequently: true });
+  x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height);
+  if(deg){ x.translate(c.width / 2, c.height / 2); x.rotate(deg * Math.PI / 180); x.drawImage(src, -src.width / 2, -src.height / 2); }
+  else x.drawImage(src, 0, 0);
+  return c;
+}
+function _custIdDecodeRotated(src, deg){
+  /* Returns payload text or null. Non-NotFound reader errors are kept
+     on _custIdScan.lastErr and shown in the status line — never swallowed. */
+  if(window.ZXing && ZXing.PDF417Reader){
+    try{
+      var c = _custIdRotatedCanvas(src, deg);
+      var lum = new ZXing.HTMLCanvasElementLuminanceSource(c);
+      var bmp = new ZXing.BinaryBitmap(new ZXing.HybridBinarizer(lum));
+      if(!_custIdScan.reader) _custIdScan.reader = new ZXing.PDF417Reader();
+      var r = _custIdScan.reader.decode(bmp);
+      return r ? r.getText() : null;
+    }catch(e){
+      var msg = String((e && e.message) || e || "");
+      if(!/not\s*found/i.test(msg) && msg !== "N") { _custIdScan.lastErr = msg; _custIdScan.errCount = (_custIdScan.errCount || 0) + 1; }
+      return null;
+    }
+  }
+  return null;
+}
+function _custIdDecodeCanvas(src){
+  /* All four orientations against one frame (harness + rotated IDs). */
+  var degs = [0, 90, 180, 270];
+  for(var i = 0; i < degs.length; i++){ var t = _custIdDecodeRotated(src, degs[i]); if(t) return t; }
+  return null;
+}
+var _custIdRotCycle = [0, 0, 90, 0, 180, 0, 270];
+function _custIdScanFrame(src){
+  /* One live-loop frame: count it, try the next orientation in cycle. */
+  _custIdScan.frames = (_custIdScan.frames || 0) + 1;
+  var deg = _custIdRotCycle[(_custIdScan.frames - 1) % _custIdRotCycle.length];
+  _custIdScan.lastDeg = deg;
+  return _custIdDecodeRotated(src, deg);
+}
 function stopCustIdScanner(){
-  if(_custIdScan.html5){ try{ var p=_custIdScan.html5.stop(); if(p&&p.catch)p.catch(function(){}); }catch(e){} _custIdScan.html5=null; }
-  if(_custIdScan.stream){ try{ _custIdScan.stream.getTracks().forEach(function(t){t.stop();}); }catch(e){} _custIdScan.stream=null; }
-  var r=byId("custIdReader"); if(r) r.innerHTML="";
+  _custIdScan.scanning = false;
+  if(_custIdScan.timer){ clearTimeout(_custIdScan.timer); _custIdScan.timer = null; }
+  if(_custIdScan.html5){ try{ var p = _custIdScan.html5.stop(); if(p && p.catch) p.catch(function(){}); }catch(e){} _custIdScan.html5 = null; }
+  if(_custIdScan.stream){ try{ _custIdScan.stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){} _custIdScan.stream = null; }
+  _custIdFeedback(false);
+  var r = byId("custIdReader"); if(r) r.innerHTML = "";
+}
+function _custIdLoopTick(video){
+  if(!_custIdScan.scanning) return;
+  var t0 = Date.now();
+  try{
+    if(video.readyState >= 2 && video.videoWidth > 0){
+      var cap = _custIdScan.capCanvas || (_custIdScan.capCanvas = document.createElement("canvas"));
+      var scale = Math.min(1, 1920 / video.videoWidth);
+      cap.width = Math.round(video.videoWidth * scale); cap.height = Math.round(video.videoHeight * scale);
+      cap.getContext("2d", { willReadFrequently: true }).drawImage(video, 0, 0, cap.width, cap.height);
+      _custIdScan.frameW = cap.width; _custIdScan.frameH = cap.height;
+      var text = null;
+      if(window.ZXing && ZXing.PDF417Reader) text = _custIdScanFrame(cap);
+      else _custIdScan.frames = (_custIdScan.frames || 0) + 1;
+      _custIdSetStatus("Scanning\u2026 frame " + _custIdScan.frames + " \u00b7 " + cap.width + "\u00d7" + cap.height + (_custIdScan.lastErr ? " \u00b7 reader: " + _custIdScan.lastErr : ""));
+      if(text){ _custIdOnPayload(text); return; }
+      if(!window.ZXing && window.BarcodeDetector){
+        if(!_custIdScan.det) _custIdScan.det = new BarcodeDetector({ formats: ["pdf417"] });
+        var deg2 = _custIdRotCycle[(_custIdScan.frames - 1) % _custIdRotCycle.length];
+        var rc = _custIdRotatedCanvas(cap, deg2);
+        _custIdScan.det.detect(rc).then(function(codes){ if(codes && codes.length && _custIdScan.scanning) _custIdOnPayload(codes[0].rawValue); })
+          .catch(function(e){ _custIdScan.lastErr = String((e && e.message) || e); });
+      }
+    } else {
+      _custIdSetStatus("Scanning\u2026 starting camera");
+    }
+  }catch(e){
+    _custIdScan.lastErr = String((e && e.message) || e); _custIdScan.errCount = (_custIdScan.errCount || 0) + 1;
+    _custIdSetStatus("Scanning\u2026 reader error: " + _custIdScan.lastErr);
+  }
+  if(_custIdScan.scanning) _custIdScan.timer = setTimeout(function(){ _custIdLoopTick(video); }, Math.max(60, 160 - (Date.now() - t0)));
 }
 function startCustIdScanner(){
   stopCustIdScanner();
   byId("custIdResult").hidden=true;
-  var ch=byId("custIdCrosshair"); if(ch) ch.style.borderColor="rgba(255,255,255,.85)";
-  byId("custIdErr").textContent="";
-  if(window.Html5Qrcode){
-    _custIdScan.html5=new Html5Qrcode("custIdReader");
-    var cfg={fps:12,qrbox:function(vw,vh){return{width:Math.floor(vw*0.94),height:Math.floor(vh*0.62)};},
-      aspectRatio:1.777778,disableFlip:false,
-      experimentalFeatures:{useBarCodeDetectorIfSupported:true},
-      videoConstraints:{facingMode:"environment",width:{ideal:1920},height:{ideal:1080}},
-      formatsToSupport:[Html5QrcodeSupportedFormats.PDF_417]};
-    _custIdScan.html5.start({facingMode:"environment"},cfg,_custIdOnPayload,function(){}).catch(function(e){
-      byId("custIdErr").textContent="Camera could not start: "+(e&&e.message?e.message:e)+" — the item was not added.";
-    });
-  } else if(window.BarcodeDetector){
-    try{
-      var det=new BarcodeDetector({formats:["pdf417"]});
-      var video=document.createElement("video");
-      video.setAttribute("playsinline",""); video.style.width="100%";
-      byId("custIdReader").appendChild(video);
-      navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1920},height:{ideal:1080}}}).then(function(stream){
-        _custIdScan.stream=stream; video.srcObject=stream; video.play();
-        var tick=function(){
-          if(byId("custIdModal").hidden){ stopCustIdScanner(); return; }
-          det.detect(video).then(function(codes){ if(codes.length)_custIdOnPayload(codes[0].rawValue); })
-            .catch(function(){}).then(function(){ if(!byId("custIdModal").hidden) requestAnimationFrame(tick); });
-        };
-        tick();
-      }).catch(function(e){ byId("custIdErr").textContent="Camera error: "+e.message+" — the item was not added."; });
-    }catch(e){ byId("custIdErr").textContent="Scanner library did not load — the item was not added."; }
-  } else {
-    byId("custIdErr").textContent="Scanner library did not load — the item was not added.";
+  var ch = byId("custIdCrosshair"); if(ch) ch.style.borderColor = "rgba(255,255,255,.85)";
+  byId("custIdErr").textContent = "";
+  _custIdScan.frames = 0; _custIdScan.lastErr = ""; _custIdScan.errCount = 0;
+  if(!_custIdReaderReady()){
+    byId("custIdErr").textContent = "PDF417 reader did not load \u2014 check your connection, then tap Scan again.";
+    _custIdSetStatus("Scanner not ready");
+    return;
   }
+  if(!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)){
+    byId("custIdErr").textContent = "Camera is not available in this browser.";
+    return;
+  }
+  _custIdScan.scanning = true;
+  _custIdFeedback(true);
+  _custIdSetStatus("Scanning\u2026 starting camera");
+  var video = document.createElement("video");
+  video.setAttribute("playsinline", ""); video.muted = true; video.autoplay = true;
+  byId("custIdReader").appendChild(video);
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }).then(function(stream){
+    if(!_custIdScan.scanning){ stream.getTracks().forEach(function(t){ t.stop(); }); return; }
+    _custIdScan.stream = stream; video.srcObject = stream;
+    var pr = video.play(); if(pr && pr.catch) pr.catch(function(e){ byId("custIdErr").textContent = "Camera could not play: " + ((e && e.message) || e); });
+    _custIdLoopTick(video);
+  }).catch(function(e){
+    _custIdScan.scanning = false; _custIdFeedback(false);
+    byId("custIdErr").textContent = "Camera could not start: " + ((e && e.message) || e) + " — the item was not added.";
+    _custIdSetStatus("Camera blocked \u2014 tap Scan again after allowing camera access");
+  });
 }
 function openCustIdScanner(r){
   _custIdScan.requiredAge=r.requiredAge; _custIdScan.category=r.category||"";
-  byId("custIdCat").textContent="This is a "+r.requiredAge+"+ item ("+(r.category||"restricted")+"). Scan the barcode on the back of your ID before adding it. Nothing from your ID is stored — only pass/fail. Nick will scan it again at drop-off.";
+  byId("custIdCat").textContent="This is a "+r.requiredAge+"+ item ("+(r.category||"restricted")+"). Hold your ID sideways (landscape), barcode on the back, and fit the whole card in the frame before adding it. Nothing from your ID is stored — only pass/fail. Nick will scan it again at drop-off.";
   byId("custIdModal").hidden=false;
   startCustIdScanner();
 }
