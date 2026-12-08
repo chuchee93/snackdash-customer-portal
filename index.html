@@ -825,6 +825,14 @@ body .pg.pg-hidden{display:none !important}
             <p class="disclaimer" style="margin:0 0 8px" id="proofText"></p>
             <div id="proofItems" style="margin-top:10px"></div>
           </div>
+          <div id="extraTipBox" style="display:none;margin-top:14px">
+            <div style="display:flex;align-items:center;gap:10px">
+              <label for="extraTipAmount" style="font-family:Archivo;font-weight:800">Tip</label>
+              <input id="extraTipAmount" type="number" inputmode="decimal" min="0" step="0.01" placeholder="$0.00" autocomplete="off" style="flex:1;min-width:0;padding:12px;border:2px solid var(--line);border-radius:12px;font-size:16px">
+              <button class="btn btn-brand" id="extraTipSendBtn" type="button">Send</button>
+            </div>
+            <p class="disclaimer" id="extraTipStatus" style="margin:8px 0 0;display:none"></p>
+          </div>
           <div id="statusItems" style="margin-top:10px"></div>
           <div id="subPickerBox" style="margin-top:14px"></div>
           <div class="paynow-box" id="statusPayRow" style="display:none">
@@ -867,7 +875,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-15</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-16</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -23553,7 +23561,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-08-15";
+var MENU_VERSION = "cust-2026-12-08-16";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -25848,6 +25856,7 @@ function renderDeclinedNotice(){
   var rb = byId("receiptPhotoBox"); if(rb) rb.style.display = "none"; // v75
   var ri = byId("receiptPhotoImg"); if(ri) ri.removeAttribute("src"); // v75
   var pr = byId("proofBox"); if(pr) pr.style.display = "none";
+  var etb = byId("extraTipBox"); if(etb) etb.style.display = "none";
   var pri = byId("proofItems"); if(pri) pri.innerHTML = "";
   var pr2 = byId("statusPayRow"); if(pr2) pr2.style.display = "none";
   var pr3 = byId("statusPaidRow"); if(pr3) pr3.style.display = "none";
@@ -26165,6 +26174,11 @@ function stripeHandleReturn(){
     stripeDraftClear();
     /* v53 (revised): a cancelled top-up clears the pending record —
        the pick was never sent, so the substitute stays unconfirmed. */
+    if(extraTipLoadPending()){
+      extraTipClearPending();
+      showToast("Tip cancelled — nothing was charged.");
+      return;
+    }
     if(ffAddLoadPending()){
       ffAddClearPending();
       showToast("Added-item top-up cancelled — nothing was charged.");
@@ -26187,6 +26201,8 @@ function stripeHandleReturn(){
     /* v53 (revised): a top-up return has no draft — the order already
        exists. The pending top-up (saved before the redirect) is
        verified the same way, and only then is the pick sent. */
+    var pendingExtraTip = extraTipLoadPending();
+    if(pendingExtraTip){ stripeHandleExtraTipReturn(pendingExtraTip); return; }
     var pendingFfAdd = ffAddLoadPending();
     if(pendingFfAdd){ stripeHandleFfAddReturn(pendingFfAdd); return; }
     var pendingTopUp = subTopUpLoadPending();
@@ -26480,6 +26496,7 @@ function renderMyStatus(){
   }
   updateDropoffPhoto();
   updateReceiptPhoto(); // v75: fast-food receipt photo on the landing page
+  updateExtraTip(); // cust-16: additional tip, completed orders only
   updateLiveTracking();
   // Live chat engages ONLY once the order is accepted — never before.
   chatShow(chatActive());
@@ -26605,7 +26622,7 @@ function chatGet(){
   ]).then(function(res){
     var msgs = res[0], typing = res[1];
     var arr = [];
-    if(msgs && typeof msgs === "object") Object.keys(msgs).forEach(function(k){ var m = msgs[k]||{}; arr.push({ id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", subPick: m.subPick||null, subPrice: (typeof m.subPrice === "number" ? m.subPrice : null), subOffer: m.subOffer||null, ffAddPay: m.ffAddPay||null, createdAt: m.createdAt||0 }); });
+    if(msgs && typeof msgs === "object") Object.keys(msgs).forEach(function(k){ var m = msgs[k]||{}; arr.push({ id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", subPick: m.subPick||null, subPrice: (typeof m.subPrice === "number" ? m.subPrice : null), subOffer: m.subOffer||null, ffAddPay: m.ffAddPay||null, extraTip: m.extraTip||null, createdAt: m.createdAt||0 }); });
     arr.sort(function(a,b){ return ((+a.createdAt||0) - (+b.createdAt||0)) || (String(a.id) < String(b.id) ? -1 : 1); });
     var key = arr.map(function(m){ return m.id + ":" + m.createdAt; }).join("|");
     if(key !== chatLastKey){
@@ -27175,6 +27192,138 @@ function bindFfAddPayButtons(){
       else ffAddPayStripe();
     };
   });
+}
+
+/* cust-2026-12-08-16 (nick): additional tip after completion. Simple
+   "Tip" + amount + Send on the completed-order view only. Send is a
+   NEW transaction: card orders go through Stripe Checkout (manual-
+   capture hold; the driver portal captures it when it records the
+   structured extraTip chat message, same as added-item top-ups),
+   Venmo orders open the Venmo link, test orders are simulated
+   in-portal with zero worker/card. Idempotent: Send disables while
+   in flight, the Stripe session id is the paymentId, and a sent
+   paymentId is remembered locally so a replay never re-sends. */
+var EXTRA_TIP_KEY = "snackdash-extra-tip-pending";
+var _extraTipSending = false;
+function extraTipSavePending(rec){ try{ localStorage.setItem(EXTRA_TIP_KEY, JSON.stringify(rec)); }catch(e){} }
+function extraTipLoadPending(){
+  try{ var d = JSON.parse(localStorage.getItem(EXTRA_TIP_KEY) || "null");
+    return (d && d.orderId && d.amountCents && d.sessionId) ? d : null; }catch(e){ return null; }
+}
+function extraTipClearPending(){ try{ localStorage.removeItem(EXTRA_TIP_KEY); }catch(e){} }
+function extraTipSentKey(){ return "snackdash-extra-tip-sent-" + myOrderId; }
+function extraTipSentList(){
+  try{ var a = JSON.parse(localStorage.getItem(extraTipSentKey()) || "[]"); return Array.isArray(a) ? a : []; }catch(e){ return []; }
+}
+function extraTipStatus(text){
+  var el = byId("extraTipStatus"); if(!el) return;
+  el.textContent = text || "";
+  el.style.display = text ? "block" : "none";
+}
+function updateExtraTip(){
+  var box = byId("extraTipBox"); if(!box) return;
+  var show = !!(myOrderId && myOrder && myOrder.status === "completed");
+  box.style.display = show ? "block" : "none";
+  if(!show) return;
+  var btn = byId("extraTipSendBtn");
+  if(btn) btn.onclick = sendExtraTip;
+  var sent = extraTipSentList();
+  if(sent.length){
+    var total = sent.reduce(function(t,x){ return t + (+x.amountCents||0); }, 0);
+    extraTipStatus("Sent " + money(total/100) + ".");
+  }
+}
+function extraTipSendChat(pay){
+  var sent = extraTipSentList();
+  if(sent.some(function(x){ return x.paymentId === pay.paymentId; })){
+    _extraTipSending = false; updateExtraTip(); return Promise.resolve(true);
+  }
+  sent.push({ paymentId: pay.paymentId, amountCents: pay.amountCents });
+  try{ localStorage.setItem(extraTipSentKey(), JSON.stringify(sent)); }catch(e){}
+  var mid = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  var msg = { id: mid, sender: "customer",
+    text: (pay.simulated ? "TEST simulated additional tip: " : "Additional tip: ") + money(pay.amountCents/100) + (pay.simulated ? " — no real money moved." : "."),
+    extraTip: pay, createdAt: Date.now() };
+  var inp = byId("extraTipAmount"); if(inp) inp.value = "";
+  updateExtraTip();
+  /* Send stays locked until the record lands — a double tap can
+     neither double-charge nor overwrite the Sent status. */
+  return fetchAuthed(CHAT_URL_BASE + encodeURIComponent(myOrderId) + "/messages/" + encodeURIComponent(mid) + ".json",
+    { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(msg) }, 8000)
+    .then(function(r){ if(!r.ok) throw new Error("send failed"); return true; })
+    .catch(function(){ extraTipStatus("Sent " + money(pay.amountCents/100) + " — please message Nick in chat so he can confirm it."); return false; })
+    .then(function(ok){
+      _extraTipSending = false;
+      var btn = byId("extraTipSendBtn"); if(btn) btn.disabled = false;
+      return ok;
+    });
+}
+function sendExtraTip(){
+  if(_extraTipSending || !myOrderId || !myOrder || myOrder.status !== "completed") return;
+  var inp = byId("extraTipAmount");
+  var cents = Math.round((parseFloat(inp && inp.value) || 0) * 100);
+  if(!(cents > 0)){ extraTipStatus("Enter an amount."); return; }
+  var isTest = ffAddIsTestOrder(myOrder);
+  var method = myOrder.paymentMethod === "stripe" ? "stripe" : "venmo";
+  if(method === "stripe" && !isTest && cents < 50){ extraTipStatus("Minimum $0.50 by card."); return; }
+  _extraTipSending = true;
+  var btn = byId("extraTipSendBtn"); if(btn) btn.disabled = true;
+  var done = function(){ _extraTipSending = false; if(btn) btn.disabled = false; };
+  if(isTest){
+    extraTipSendChat({ paymentId: "test-sim-tip-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+      method: method, amountCents: cents, sessionId: null, status: "paid", alreadyCaptured: true, simulated: true });
+    return;
+  }
+  if(method === "venmo"){
+    var href = "https://venmo.com/chuchee93?txn=pay&amount=" + (cents/100).toFixed(2)
+      + "&note=" + encodeURIComponent("Carolina Dasher tip Order " + myOrderId);
+    try{ window.open(href, "_blank"); }catch(e){}
+    extraTipSendChat({ paymentId: "venmo-tip-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+      method: "venmo", amountCents: cents, sessionId: null, status: "pending" });
+    return;
+  }
+  extraTipStatus("Starting secure checkout…");
+  var body = { orderId: myOrderId, amountCents: cents,
+    successUrl: "https://chuchee93.github.io/snackdash-customer-portal/?stripe=success&session_id={CHECKOUT_SESSION_ID}",
+    cancelUrl: "https://chuchee93.github.io/snackdash-customer-portal/?stripe=cancelled" };
+  ffAddStripeFetch("https://snackdash-payments.92jbfp5pff.workers.dev/create-checkout-session", body)
+    .then(function(j){
+      if(!j || typeof j.url !== "string" || !stripeSessionIdOk(j.sessionId)) throw new Error("bad session");
+      extraTipSavePending({ orderId: myOrderId, amountCents: cents, sessionId: j.sessionId });
+      window.location.href = j.url;
+    })
+    .catch(function(){ done(); extraTipStatus("Card checkout didn't start — please tap Send to try again."); });
+}
+function stripeHandleExtraTipReturn(pending){
+  stripeReturnHandled = true;
+  try{ history.replaceState(null, "", window.location.pathname + window.location.hash); }catch(e){}
+  if(stripeVerifyInFlight) return;
+  stripeVerifyInFlight = true;
+  var sid = pending.sessionId;
+  if(!stripeSessionIdOk(sid)){
+    extraTipClearPending(); stripeVerifyInFlight = false;
+    showToast("We couldn't find that tip — nothing was charged."); return;
+  }
+  fetch(stripeWorkerUrlForSession(sid) + "/verify-checkout-session?session_id=" + encodeURIComponent(sid) + "&orderId=" + encodeURIComponent(pending.orderId))
+    .then(function(r){ if(!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+    .then(function(v){
+      extraTipClearPending(); stripeVerifyInFlight = false;
+      if(!v || !v.paid || (v.paymentIntentStatus !== "requires_capture" && v.paymentIntentStatus !== "succeeded") || !v.paymentIntentId || v.amountCents !== pending.amountCents){
+        showToast("That tip wasn't authorized — nothing was charged."); return;
+      }
+      myOrderId = pending.orderId;
+      if(!myOrder) myOrder = { status: "completed", paymentMethod: "stripe" };
+      else myOrder.status = "completed";
+      try{ localStorage.setItem("snackdash-my-order", pending.orderId); }catch(e){}
+      renderMyStatus();
+      extraTipSendChat({ paymentId: sid, method: "stripe", amountCents: pending.amountCents,
+        sessionId: sid, status: "paid", alreadyCaptured: v.paymentIntentStatus === "succeeded" });
+      showToast("Tip sent — thank you!");
+    })
+    .catch(function(){
+      extraTipClearPending(); stripeVerifyInFlight = false;
+      showToast("We couldn't confirm that tip yet — nothing was charged.");
+    });
 }
 
 /* Chat chime (v51): ONE soft sine note when a driver message is RECEIVED
@@ -28267,6 +28416,8 @@ function updateReceiptPhoto(){
 }
 function showProof(h){
   var box = byId("proofBox"); if(!box) return;
+  if(h && h.isTest && myOrder) myOrder.isTest = true;
+  updateExtraTip();
   var txt = [];
   if(h.deliveredAt) txt.push("Delivered " + new Date(h.deliveredAt).toLocaleString());
   if(h.total != null) txt.push("Total paid: $" + (Number(h.total) || 0).toFixed(2));
@@ -28390,6 +28541,7 @@ function completedSnapSave(o){
       ffAddedTotalCents: (typeof o.ffAddedTotalCents === "number" ? o.ffAddedTotalCents : null),
       ffAddedPaidCents: (typeof o.ffAddedPaidCents === "number" ? o.ffAddedPaidCents : null),
       ffAddedDueCents: (typeof o.ffAddedDueCents === "number" ? o.ffAddedDueCents : null),
+      isTest: !!o.isTest,
       store: o.store || null, storeName: o.storeName || null,
       distanceMiles: (typeof o.distanceMiles === "number" ? o.distanceMiles : null),
       deliveryStep: o.deliveryStep || null, shoppingStatus: o.shoppingStatus || null,
@@ -28429,7 +28581,7 @@ function completedSnapClear(){ try{ sessionStorage.removeItem(COMPLETED_SNAP_KEY
 function clearCompletedSummary(){
   completedSnapClear();
   proofShownFor = null;
-  ["dropoffPhotoBox", "receiptPhotoBox", "proofBox"].forEach(function(id){
+  ["dropoffPhotoBox", "receiptPhotoBox", "proofBox", "extraTipBox"].forEach(function(id){
     var el = byId(id); if(el) el.style.display = "none";
   });
   ["dropoffPhotoImg", "receiptPhotoImg"].forEach(function(id){
@@ -28471,7 +28623,7 @@ function handleOrderGone(){
       // of calling the order declined.
       var snap = completedSnapRead();
       if(snap && snap.orderId === myOrderId){
-        myOrder = {status:"completed", items:snap.items || [], ffAddedItems:snap.ffAddedItems || null, ffRemovedItems:snap.ffRemovedItems || null, subtotal:snap.subtotal, fee:snap.fee, tip:snap.tip, total:snap.total, paymentMethod:snap.paymentMethod, stripeBrand:snap.stripeBrand || null, refundedItems:snap.refundedItems || null, refundedTotal:snap.refundedTotal, substitutes:snap.substitutes || null, subDiffTotal:snap.subDiffTotal, subTopUpTotal:snap.subTopUpTotal, ffAddedTotalCents:snap.ffAddedTotalCents, ffAddedPaidCents:snap.ffAddedPaidCents, ffAddedDueCents:snap.ffAddedDueCents, store:snap.store || null, storeName:snap.storeName || null, distanceMiles:snap.distanceMiles, deliveryStep:snap.deliveryStep || null, shoppingStatus:snap.shoppingStatus || null, paymentConfirmed:!!snap.paymentConfirmed, deliveredAt:snap.deliveredAt, custAddr:snap.custAddr, custPhone:snap.custPhone, deliveryPhotoDataUrl:snap.deliveryPhotoDataUrl, ffReceiptPhotoDataUrl:snap.ffReceiptPhotoDataUrl};
+        myOrder = {status:"completed", items:snap.items || [], ffAddedItems:snap.ffAddedItems || null, ffRemovedItems:snap.ffRemovedItems || null, subtotal:snap.subtotal, fee:snap.fee, tip:snap.tip, total:snap.total, paymentMethod:snap.paymentMethod, stripeBrand:snap.stripeBrand || null, refundedItems:snap.refundedItems || null, refundedTotal:snap.refundedTotal, substitutes:snap.substitutes || null, subDiffTotal:snap.subDiffTotal, subTopUpTotal:snap.subTopUpTotal, ffAddedTotalCents:snap.ffAddedTotalCents, ffAddedPaidCents:snap.ffAddedPaidCents, ffAddedDueCents:snap.ffAddedDueCents, store:snap.store || null, storeName:snap.storeName || null, distanceMiles:snap.distanceMiles, deliveryStep:snap.deliveryStep || null, shoppingStatus:snap.shoppingStatus || null, paymentConfirmed:!!snap.paymentConfirmed, isTest:!!snap.isTest, deliveredAt:snap.deliveredAt, custAddr:snap.custAddr, custPhone:snap.custPhone, deliveryPhotoDataUrl:snap.deliveryPhotoDataUrl, ffReceiptPhotoDataUrl:snap.ffReceiptPhotoDataUrl};
         renderMyStatus();
         showProof(snap);
         stopStatusPolling();
