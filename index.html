@@ -987,7 +987,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 9, 2026 · Version cust-2026-12-09-08</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 9, 2026 · Version cust-2026-12-09-09</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -23755,7 +23755,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-09-08";
+var MENU_VERSION = "cust-2026-12-09-09";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -26875,6 +26875,8 @@ function renderSubPicker(){
     var photos = allPhotos.filter(function(ph){ return typeof ph.price === "number" && isFinite(ph.price); });
     var similar = subSimilarItems(it);
     var pick = subMyPick(idx);
+    var _drvEarly = ((myOrder.substitutes || {})[idx] || {});
+    if(_drvEarly.status === "driver-sub" && _drvEarly.subName && !(subTopUpPrompt && subTopUpPrompt.idx === idx)) return;
     h += '<div class="sub-picker"><h4>Out of stock: ' + escapeHtml(it.name) + '</h4>'
       + '<p class="disclaimer" style="margin:0">Nick couldn\'t find this one — pick a substitute and he\'ll grab it, or ask for a refund instead.</p>';
     /* cust-2026-12-08-10: Nick added a substitute from the store
@@ -26882,7 +26884,7 @@ function renderSubPicker(){
        or decline for a refund of the original below. */
     var drvSub = ((myOrder.substitutes || {})[idx] || {});
     var hasDrvSub = drvSub.status === "driver-sub" && drvSub.subName;
-    if(hasDrvSub){
+    if(hasDrvSub && false){
       var drvPrice = Number(drvSub.subPrice) || 0;
       var drvMore = drvPrice - origUnit;
       var drvPicked = pick && pick.kind !== "refund" && pick.menuId && pick.menuId === drvSub.menuId;
@@ -26925,7 +26927,7 @@ function renderSubPicker(){
     if(!hasDrvSub) h += '<button type="button" class="sub-opt' + (refundPicked ? " picked" : "") + '" data-subpick-idx="' + idx + '" data-subpick-kind="refund" data-subpick-name="' + escapeHtml(it.name) + '">'
       + '<span><span class="sub-name">' + (hasDrvSub ? 'Decline — refund instead' : 'Refund instead') + '</span><br><span class="sub-meta">No substitute — get this item refunded</span></span>'
       + (refundPicked ? '<span class="sub-picked-badge">✓ Picked</span>' : '') + '</button>';
-    if(pick){
+    if(pick && !hasDrvSub){
       /* v53: a cheaper pick shows the saving; a more-expensive pick
          shows the top-up — paid, or still waiting on the Venmo
          deposit for Nick to confirm. */
@@ -26959,7 +26961,7 @@ function renderSubPicker(){
     h += '</div>';
   });
   box.innerHTML = h;
-  box.style.display = "block";
+  box.style.display = h ? "block" : "none";
 }
 byId("subPickerBox").addEventListener("click", function(e){
   var boxEl = e.currentTarget;
