@@ -325,6 +325,25 @@ footer{padding:26px 0 90px;color:var(--muted);font-weight:600}
 .chat-input{display:flex;gap:8px;margin-top:6px}
 .chat-input input{flex:1;min-width:0;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:11px 12px;font-weight:600;font-size:15px}
 .chat-input button{flex:0 0 auto}
+
+/* Chat photos + markup (Dec 9 2026, nick): photo button in the input row
+   (input flexes narrower; Send keeps its exact spot/size), full-window
+   viewer, red-stroke markup canvas over the photo. */
+.chat-topup{margin-top:8px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.45);border-radius:10px;padding:10px}
+.chat-topup button{display:block;width:100%;min-height:44px;margin-top:8px;border:0;border-radius:999px;background:#fff;color:#111;font:inherit;font-weight:800;cursor:pointer}
+.cpv{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.94);display:flex;flex-direction:column}
+.cpv[hidden]{display:none}
+.cpvBar{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;padding:12px}
+.cpvBar[hidden]{display:none}
+.cpvBar button{min-height:44px;padding:10px 18px;border-radius:999px;border:1px solid #666;background:#2c2c2e;color:#fff;font:inherit;font-weight:800;cursor:pointer}
+.cpvBar button.cpvSend{background:#DE0202;border-color:#DE0202}
+.cpvBar button:disabled{opacity:.5}
+.cpvStage{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;padding:4px 8px}
+.cpvWrap{position:relative;line-height:0}
+.cpvWrap img{display:block;max-width:calc(100vw - 16px);max-height:calc(100dvh - 150px);border-radius:8px}
+.cpvWrap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.cpvWrap canvas[hidden]{display:none}
+.cpvStatus{color:#fff;text-align:center;font-weight:700;min-height:24px;padding:2px 12px 14px}
 .status-badge{display:inline-block;border-radius:999px;padding:5px 12px;font-weight:900;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
 .status-pending{background:var(--amber-soft);color:var(--ink)}
 .status-accepted{background:var(--green-bg);color:var(--green)}
@@ -962,7 +981,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 9, 2026 · Version cust-2026-12-09-04</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 9, 2026 · Version cust-2026-12-09-05</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -23730,7 +23749,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-09-04";
+var MENU_VERSION = "cust-2026-12-09-05";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -26305,8 +26324,19 @@ function chatRender(){
   chatMsgs.forEach(function(m){
     var mine = m.sender === "customer";
     var inner = "";
-    if(m.img) inner += '<img class="chat-img" src="' + escapeHtml(m.img) + '" alt="Photo sent in chat">';
+    if(m.img && chatImgSrcOk(m.img)) inner += '<img class="chat-img" src="' + escapeHtml(m.img) + '" alt="Photo sent in chat — tap to open full screen">';
     if(m.text) inner += escapeHtml(m.text);
+    if(m.topUpReq && chatTopUpReqOk(m.topUpReq)){
+      var r = m.topUpReq, st = chatTopUpStatus(r.requestId);
+      inner += '<div class="chat-topup">Difference ' + money(r.baseCents/100) + ' + payment fee ' + money(r.feeCents/100)
+        + ' = <b>' + money(r.totalCents/100) + '</b><br>No second delivery fee.';
+      if(st === "confirmed") inner += '<br><b>Confirmed ✓</b>';
+      else if(st === "paid") inner += '<br><b>Paid (test simulated) ✓</b>';
+      else if(st === "pending") inner += '<br><b>Payment sent — Nick will confirm it once it lands.</b>';
+      else inner += '<button type="button" data-topup-req-pay="' + escapeHtml(r.requestId) + '">Pay ' + money(r.totalCents/100)
+        + ' with ' + (r.method === "venmo" ? "Venmo" : "Square") + '</button>';
+      inner += '</div>';
+    }
     h += '<div class="chat-msg ' + (mine ? "mine" : "theirs") + '">' + inner + '<span class="ts">' + (mine ? "You" : "Nick") + ' · ' + chatTime(m.createdAt) + '</span></div>';
   });
   box.innerHTML = h;
@@ -26353,7 +26383,7 @@ function chatGet(){
   ]).then(function(res){
     var msgs = res[0], typing = res[1];
     var arr = [];
-    if(msgs && typeof msgs === "object") Object.keys(msgs).forEach(function(k){ var m = msgs[k]||{}; arr.push({ id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", subPick: m.subPick||null, subPrice: (typeof m.subPrice === "number" ? m.subPrice : null), subOffer: m.subOffer||null, ffAddPay: m.ffAddPay||null, extraTip: m.extraTip||null, createdAt: m.createdAt||0 }); });
+    if(msgs && typeof msgs === "object") Object.keys(msgs).forEach(function(k){ var m = msgs[k]||{}; arr.push({ id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", subPick: m.subPick||null, subPrice: (typeof m.subPrice === "number" ? m.subPrice : null), subOffer: m.subOffer||null, ffAddPay: m.ffAddPay||null, extraTip: m.extraTip||null, topUpReq: m.topUpReq||null, topUpPay: m.topUpPay||null, topUpConfirm: m.topUpConfirm||null, createdAt: m.createdAt||0 }); });
     arr.sort(function(a,b){ return ((+a.createdAt||0) - (+b.createdAt||0)) || (String(a.id) < String(b.id) ? -1 : 1); });
     var key = arr.map(function(m){ return m.id + ":" + m.createdAt; }).join("|");
     if(key !== chatLastKey){
@@ -26400,6 +26430,220 @@ function chatSend(){
     .catch(function(){ chatNote("That message didn't send — please try again."); });
 }
 byId("chatSendBtn").addEventListener("click", function(){ chatSend(); });
+/* ================= Chat photo viewer + markup (Dec 9 2026, nick) =================
+   Only Nick sends photos in chat — the customer has NO upload/camera
+   button. The customer taps a chat photo to open it full-window,
+   draw/circle on it in Markup mode (bright red strokes, Undo/Clear),
+   and sends the marked-up version back into the SAME chat node
+   (/snackdash-chats/{orderId}/messages) as a normal img message — same
+   auth/send path as text, no new nodes. Marked-up composites are
+   capped at 1280px / ~350KB JPEG before sending. */
+function chatImgSrcOk(src){
+  if(typeof src !== "string") return false;
+  return /^data:image\/(jpeg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(src) || /^https:\/\/[^\s"'<>]+$/.test(src);
+}
+function chatPhotoBytes(dataUrl){
+  var comma = dataUrl.indexOf(",");
+  return Math.ceil((dataUrl.length - comma - 1) * 3 / 4);
+}
+
+function chatPhotoSend(orderId, img, caption){
+  if(!orderId || !authUser) return Promise.resolve(false);
+  var mid = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  return fetchAuthed(CHAT_URL_BASE + encodeURIComponent(orderId) + "/messages/" + encodeURIComponent(mid) + ".json",
+    { method: "PUT", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ id: mid, sender: "customer", text: caption || "", img: img, createdAt: Date.now() }) }, 8000)
+    .then(function(r){ if(!r.ok) throw new Error("send failed"); chatPoll(); return true; })
+    .catch(function(){ return false; });
+}
+
+/* ---- Full-window viewer + markup ---- */
+var cpvOrderId = null, cpvStrokes = [], cpvDrawing = null, cpvMarkupOn = false;
+function cpvEl(id){ return document.getElementById(id); }
+function ensureChatPhotoViewer(){
+  if(cpvEl("chatPhotoViewer")) return;
+  var v = document.createElement("div");
+  v.id = "chatPhotoViewer"; v.className = "cpv"; v.hidden = true;
+  v.innerHTML =
+    '<div class="cpvBar" id="cpvViewBar"><button type="button" id="cpvMarkupBtn">✏️ Markup</button><button type="button" id="cpvCloseBtn">Close</button></div>' +
+    '<div class="cpvBar" id="cpvMarkBar" hidden><button type="button" id="cpvUndoBtn">Undo</button><button type="button" id="cpvClearBtn">Clear</button><button type="button" id="cpvCancelBtn">Cancel</button><button type="button" id="cpvSendBtn" class="cpvSend">Send marked-up</button></div>' +
+    '<div class="cpvStage"><div class="cpvWrap" id="cpvWrap"><img id="cpvImg" alt="Chat photo, full screen"><canvas id="cpvCanvas" hidden></canvas></div></div>' +
+    '<div class="cpvStatus" id="cpvStatus"></div>';
+  document.body.appendChild(v);
+  cpvEl("cpvCloseBtn").onclick = closeChatPhotoViewer;
+  cpvEl("cpvMarkupBtn").onclick = function(){ cpvSetMarkup(true); };
+  cpvEl("cpvCancelBtn").onclick = function(){ cpvStrokes = []; cpvDrawStrokes(); cpvSetMarkup(false); };
+  cpvEl("cpvUndoBtn").onclick = function(){ cpvStrokes.pop(); cpvDrawStrokes(); };
+  cpvEl("cpvClearBtn").onclick = function(){ cpvStrokes = []; cpvDrawStrokes(); };
+  cpvEl("cpvSendBtn").onclick = cpvSendMarkedUp;
+  var cv = cpvEl("cpvCanvas");
+  function pt(e){
+    var r = cv.getBoundingClientRect();
+    return [Math.min(1, Math.max(0, (e.clientX - r.left) / Math.max(1, r.width))),
+            Math.min(1, Math.max(0, (e.clientY - r.top) / Math.max(1, r.height)))];
+  }
+  cv.addEventListener("pointerdown", function(e){
+    e.preventDefault();
+    try{ cv.setPointerCapture(e.pointerId); }catch(err){}
+    cpvDrawing = [pt(e)]; cpvStrokes.push(cpvDrawing); cpvDrawStrokes();
+  });
+  cv.addEventListener("pointermove", function(e){
+    if(!cpvDrawing) return;
+    e.preventDefault();
+    cpvDrawing.push(pt(e)); cpvDrawStrokes();
+  });
+  function endStroke(){ cpvDrawing = null; }
+  cv.addEventListener("pointerup", endStroke);
+  cv.addEventListener("pointercancel", endStroke);
+  window.addEventListener("resize", function(){ if(cpvMarkupOn) cpvSizeCanvas(); });
+}
+function openChatPhotoViewer(orderId, src){
+  if(!chatImgSrcOk(src)) return;
+  ensureChatPhotoViewer();
+  cpvOrderId = orderId || null;
+  cpvStrokes = []; cpvDrawing = null;
+  cpvSetMarkup(false);
+  cpvEl("cpvStatus").textContent = "";
+  cpvEl("cpvImg").src = src;
+  cpvEl("chatPhotoViewer").hidden = false;
+}
+function closeChatPhotoViewer(){
+  var v = cpvEl("chatPhotoViewer"); if(v) v.hidden = true;
+  cpvStrokes = []; cpvDrawing = null; cpvMarkupOn = false;
+  var img = cpvEl("cpvImg"); if(img) img.removeAttribute("src");
+}
+function cpvSetMarkup(on){
+  ensureChatPhotoViewer();
+  cpvMarkupOn = !!on;
+  cpvEl("cpvViewBar").hidden = !!on;
+  cpvEl("cpvMarkBar").hidden = !on;
+  cpvEl("cpvCanvas").hidden = !on;
+  cpvEl("cpvStatus").textContent = on ? "Draw with your finger or mouse to circle or mark the photo." : "";
+  if(on) cpvSizeCanvas();
+}
+function cpvSizeCanvas(){
+  var wrap = cpvEl("cpvWrap"), cv = cpvEl("cpvCanvas");
+  if(!wrap || !cv) return;
+  cv.width = Math.max(1, wrap.clientWidth);
+  cv.height = Math.max(1, wrap.clientHeight);
+  cpvDrawStrokes();
+}
+function cpvStrokePath(ctx, stroke, w, h){
+  if(!stroke.length) return;
+  ctx.beginPath();
+  ctx.moveTo(stroke[0][0] * w, stroke[0][1] * h);
+  if(stroke.length === 1) ctx.lineTo(stroke[0][0] * w + 0.1, stroke[0][1] * h + 0.1);
+  for(var i = 1; i < stroke.length; i++) ctx.lineTo(stroke[i][0] * w, stroke[i][1] * h);
+  ctx.stroke();
+}
+function cpvDrawStrokes(){
+  var cv = cpvEl("cpvCanvas"); if(!cv) return;
+  var ctx = cv.getContext("2d");
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  ctx.strokeStyle = "#ff1a1a";
+  ctx.lineWidth = Math.max(4, cv.width * 0.014);
+  ctx.lineCap = "round"; ctx.lineJoin = "round";
+  cpvStrokes.forEach(function(s){ cpvStrokePath(ctx, s, cv.width, cv.height); });
+}
+function cpvComposite(cb){
+  var img = cpvEl("cpvImg");
+  if(!img || !img.naturalWidth){ cb(null); return; }
+  var tries = [
+    { max: 1280, q: 0.72 }, { max: 1280, q: 0.60 }, { max: 1280, q: 0.50 },
+    { max: 1024, q: 0.60 }, { max: 1024, q: 0.45 }
+  ];
+  try{
+    for(var i = 0; i < tries.length; i++){
+      var t = tries[i];
+      var s = Math.min(1, t.max / Math.max(img.naturalWidth, img.naturalHeight));
+      var c = document.createElement("canvas");
+      c.width = Math.max(1, Math.round(img.naturalWidth * s));
+      c.height = Math.max(1, Math.round(img.naturalHeight * s));
+      var ctx = c.getContext("2d");
+      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+      ctx.drawImage(img, 0, 0, c.width, c.height);
+      ctx.strokeStyle = "#ff1a1a";
+      ctx.lineWidth = Math.max(6, c.width * 0.014);
+      ctx.lineCap = "round"; ctx.lineJoin = "round";
+      var strokes = cpvStrokes, w = c.width, h = c.height;
+      strokes.forEach(function(st){ cpvStrokePath(ctx, st, w, h); });
+      var out = c.toDataURL("image/jpeg", t.q);
+      if(chatPhotoBytes(out) <= 350 * 1024){ cb(out); return; }
+    }
+    cb(null);
+  }catch(e){ cb(null); } // e.g. a cross-origin https photo taints the canvas
+}
+function cpvSendMarkedUp(){
+  var status = cpvEl("cpvStatus"), btn = cpvEl("cpvSendBtn");
+  if(!cpvStrokes.length){ status.textContent = "Draw on the photo first, then send."; return; }
+  if(!cpvOrderId){ status.textContent = "Can't send from here — open the photo from the order chat."; return; }
+  btn.disabled = true; status.textContent = "Sending marked-up photo…";
+  cpvComposite(function(out){
+    if(!out){ btn.disabled = false; status.textContent = "Couldn't prepare that photo — try again."; return; }
+    Promise.resolve(chatPhotoSend(cpvOrderId, out, "Marked-up photo")).then(function(ok){
+      btn.disabled = false;
+      if(ok === false){ status.textContent = "Didn't send — please try again."; return; }
+      closeChatPhotoViewer();
+    }).catch(function(){ btn.disabled = false; status.textContent = "Didn't send — please try again."; });
+  });
+}
+
+/* Chat top-up request (Dec 9 2026, nick): Nick sends a difference
+   request in chat; the Pay button in the bubble pays through the
+   EXISTING top-up path (Square link enter-exact / Venmo, pending until
+   Nick confirms — same as added-item/substitute top-ups). The total
+   already includes the grossed-up payment fee; no second delivery fee. */
+function chatTopUpReqOk(r){
+  return !!(r && typeof r.requestId === "string" && /^[A-Za-z0-9_-]+$/.test(r.requestId)
+    && +r.baseCents > 0 && +r.totalCents >= +r.baseCents && +r.feeCents >= 0);
+}
+function chatTopUpStatus(requestId){
+  var st = "requested";
+  chatMsgs.forEach(function(m){
+    if(m.topUpPay && m.topUpPay.requestId === requestId) st = m.topUpPay.simulated || m.topUpPay.status === "paid" ? "paid" : "pending";
+    if(m.topUpConfirm && m.topUpConfirm.requestId === requestId) st = "confirmed";
+  });
+  return st;
+}
+var _chatTopUpPaying = {};
+function chatTopUpReqPay(requestId){
+  if(_chatTopUpPaying[requestId] || !myOrderId) return;
+  var req = null;
+  chatMsgs.forEach(function(m){ if(m.topUpReq && m.topUpReq.requestId === requestId) req = m.topUpReq; });
+  if(!req || !chatTopUpReqOk(req) || chatTopUpStatus(requestId) !== "requested") return;
+  var method = req.method === "venmo" ? "venmo" : "square";
+  var totalCents = Math.round(+req.totalCents);
+  var isTest = typeof ffAddIsTestOrder === "function" && ffAddIsTestOrder(myOrder);
+  _chatTopUpPaying[requestId] = true;
+  if(!isTest){
+    if(method === "venmo"){
+      var href = "https://venmo.com/chuchee93?txn=pay&amount=" + (totalCents/100).toFixed(2)
+        + "&note=" + encodeURIComponent("Carolina Dasher top-up Order " + myOrderId + " — " + (req.reason || "price difference"));
+      try{ window.open(href, "_blank"); }catch(e){}
+    } else {
+      try{ window.open(SQUARE_PAYMENT_LINK, "_blank"); }catch(e){}
+    }
+  }
+  var pay = { paymentId: (isTest ? "test-sim-" : method + "-") + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+    requestId: requestId, method: method, amountCents: totalCents,
+    baseCents: Math.round(+req.baseCents), feeCents: Math.round(+req.feeCents),
+    status: isTest ? "paid" : "pending", simulated: !!isTest };
+  var mid = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  var msg = { id: mid, sender: "customer",
+    text: (isTest ? "TEST simulated top-up: " : method === "venmo" ? "Venmo top-up sent: " : "Square top-up sent — exact amount entered: ")
+      + money(totalCents/100) + (isTest ? " — no real money moved." : "."),
+    topUpPay: pay, createdAt: Date.now() };
+  chatMsgs.push(msg); // instant local status; chat poll dedupes by id
+  chatRender();
+  fetchAuthed(CHAT_URL_BASE + encodeURIComponent(myOrderId) + "/messages/" + encodeURIComponent(mid) + ".json",
+    { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(msg) }, 8000)
+    .then(function(r){ if(!r.ok) throw new Error("send failed"); chatPoll(); })
+    .catch(function(){ showToast("Payment recorded here but the message to Nick didn't send — please message him in chat."); })
+    .then(function(){ delete _chatTopUpPaying[requestId]; });
+  showToast(isTest ? "TEST top-up simulated — no real money moved."
+    : method === "venmo" ? "Top-up sent to Venmo — Nick will confirm it once the deposit lands."
+    : "Enter the exact amount " + money(totalCents/100) + " in Square — Nick will confirm it once it lands.");
+}
 // Scrolling up to read history unpins the chat (new messages must not yank
 // the reader); scrolling back to the bottom re-pins it.
 byId("chatMsgs").addEventListener("scroll", function(){
@@ -26410,10 +26654,12 @@ byId("chatMsgs").addEventListener("scroll", function(){
 byId("chatInput").addEventListener("input", function(){ chatLastInputAt = Date.now(); var v = byId("chatInput").value; if((v||"").trim()) chatSetTyping(true); else chatSetTyping(false); });
 byId("chatInput").addEventListener("keydown", function(e){ if(e.key === "Enter"){ e.preventDefault(); chatSend(); } });
 byId("chatInput").addEventListener("blur", function(){ setTimeout(function(){ chatSetTyping(false); }, 800); });
-// Tap a chat photo to enlarge it in place, tap again to shrink (v51).
+// Tap a chat photo to open it full-window (markup lives in the viewer).
 byId("chatMsgs").addEventListener("click", function(e){
   var t = e.target;
-  if(t && t.classList && t.classList.contains("chat-img")) t.classList.toggle("zoom");
+  if(t && t.classList && t.classList.contains("chat-img")) openChatPhotoViewer(myOrderId, t.getAttribute("src"));
+  var pb = t && t.closest ? t.closest("[data-topup-req-pay]") : null;
+  if(pb) chatTopUpReqPay(pb.getAttribute("data-topup-req-pay"));
 });
 
 /* ================= Substitution picker (v52) =================
