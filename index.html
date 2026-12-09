@@ -631,12 +631,12 @@ body .pg.pg-hidden{display:none !important}
         </ul>
       </div>
       <div class="fee-card">
-        <h3>Tip — 100% optional, 100% to Nick</h3>
-        <div class="price-big">You choose</div>
+        <h3>Tip — optional, custom amount, 100% to driver</h3>
+        <div class="price-big">Custom amount</div>
         <ul>
-          <li>Pick a fixed amount: <strong>$5, $10, $15, or $20</strong> — or enter any custom amount you choose.</li>
-          <li>Default is <strong>No tip</strong>. Nothing is added unless you tap it.</li>
-          <li>Tips go entirely to Nick, on top of the service fee / delivery.</li>
+          <li>Enter any <strong>custom tip amount</strong> you choose at checkout.</li>
+          <li>Default is <strong>No tip</strong>. Nothing is added unless you enter an amount.</li>
+          <li>100% of your tip goes to the driver, on top of the service fee / delivery.</li>
         </ul>
       </div>
     </div>
@@ -876,15 +876,12 @@ body .pg.pg-hidden{display:none !important}
         <div class="field"><label for="custPhone">Phone number</label><input id="custPhone" type="tel" autocomplete="tel" placeholder="e.g. 910-555-0123"></div>
         <div class="field"><label for="custNotes">Notes (optional)</label><input id="custNotes" placeholder="Gate code, leave at door, substitute if out of stock…"></div>
 
-        <div class="field"><label>Tip for Nick (optional)</label>
-          <div class="seg" id="tipSeg">
-            <button class="active" data-tip="0">No tip</button>
-            <button data-tip="5">Tip $5</button>
-            <button data-tip="10">Tip $10</button>
-            <button data-tip="15">Tip $15</button>
-            <button data-tip="20">Tip $20</button>
+        <div class="field"><label for="tipCustom">Tip — optional, custom amount, 100% to driver</label>
+          <div style="display:flex;gap:8px;align-items:center"><span style="font-weight:900;font-size:20px">$</span><input id="tipCustom" type="number" inputmode="decimal" min="0" step="0.50" placeholder="Enter custom tip amount" style="flex:1;min-width:0;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:14px;font-size:18px;font-weight:800"></div>
+          <div class="seg" id="tipSeg" style="margin-top:8px">
+            <button type="button" class="active" data-tip="0">No tip</button>
           </div>
-          <div style="display:flex;gap:8px;margin-top:8px;align-items:center"><span style="font-weight:900">$</span><input id="tipCustom" type="number" min="0" step="0.50" placeholder="Custom tip amount" style="flex:1;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:10px 12px;font-weight:700"></div>
+          <p class="disclaimer" style="margin:6px 0 0">Default is No tip. 100% of any tip you enter goes to the driver.</p>
         </div>
 
         <div class="field"><label>How you'll pay</label>
@@ -990,7 +987,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 9, 2026 · Version cust-2026-12-09-06</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 9, 2026 · Version cust-2026-12-09-07</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -23758,7 +23755,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-09-06";
+var MENU_VERSION = "cust-2026-12-09-07";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -25475,7 +25472,7 @@ byId("tipSeg").querySelectorAll("button").forEach(function(b){ b.addEventListene
 /* Payment picker: Square link or Venmo, both after Nick accepts. */
 byId("paySeg").querySelectorAll("button").forEach(function(b){ b.addEventListener("click", function(){ byId("paySeg").querySelectorAll("button").forEach(function(x){x.classList.remove("active");}); b.classList.add("active"); paymentMethod = b.getAttribute("data-pay") === "venmo" ? "venmo" : "square"; update(); squareCardVisibility(); }); });
 squareCardVisibility();
-byId("tipCustom").addEventListener("input", function(){ var v = parseFloat(byId("tipCustom").value); customTip = (!isNaN(v) && byId("tipCustom").value!=="") ? Math.max(0, v) : null; update(); });
+byId("tipCustom").addEventListener("input", function(){ var v = parseFloat(byId("tipCustom").value); customTip = (!isNaN(v) && byId("tipCustom").value!=="") ? Math.max(0, v) : null; tipAmount = 0; byId("tipSeg").querySelectorAll("button").forEach(function(x){ x.classList.toggle("active", customTip == null || customTip === 0); }); update(); });
 ["custName","custPhone","custAddr","custNotes"].forEach(function(id){ var el=byId(id); if(el) el.addEventListener("input", update); });
 /* v54: per-item cart notes (nick, Dec 6 2026) — typing in a note field stores it on the cart line (cap 140 chars) and NOTHING else: no update() call, so the cart never re-renders under the customer's fingers and focus is never lost. The note is read back at order creation below. */
 byId("cartLines").addEventListener("input", function(e){
