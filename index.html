@@ -252,6 +252,7 @@ section{padding:28px 0}
 .mobile-bar{position:fixed;left:12px;right:12px;bottom:12px;z-index:50;background:var(--brand-deep);color:#fff;border-radius:16px;padding:12px 14px;display:none;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 16px 36px rgba(0,0,0,.3)}
 .mobile-bar a{background:var(--amber);color:#01193D;text-decoration:none;font-weight:900;padding:11px 14px;border-radius:12px}
 .disclaimer{color:var(--muted);font-weight:600;font-size:14px}
+.sales-final-warning{color:#d40000;font-weight:800}
 footer{padding:26px 0 90px;color:var(--muted);font-weight:600}
 .item-note{font-size:13px;color:var(--muted);font-weight:700;background:var(--amber-soft);border-radius:10px;padding:8px 10px}
 .top-btn{position:fixed;right:16px;bottom:88px;z-index:55;background:var(--brand-deep);color:#fff;border:0;border-radius:999px;padding:13px 18px;font-weight:900;cursor:pointer;box-shadow:0 12px 28px rgba(0,0,0,.3);min-height:48px}
@@ -863,7 +864,7 @@ body .pg.pg-hidden{display:none !important}
             <button class="active" data-pay="square">Pay with Square</button>
             <button data-pay="venmo">Pay with Venmo — after Nick accepts</button>
           </div>
-          <div id="squareCardBox" style="margin-top:10px"><div id="squareCard"></div><p class="disclaimer" id="squareCardNote" style="margin:6px 0 0">Make sure you have everything you want before checkout — all sales are final when Nick accepts and your card is charged. Add-ons or changes after accept cost extra payment fees, may delay pickup/delivery, and are paid as a top-up with no second delivery fee; you cover the payment fee. Refunds go back to your card. Enter your card now.</p></div>
+          <div id="squareCardBox" style="margin-top:10px"><div id="squareCard"></div><p class="disclaimer" id="squareCardNote" style="margin:6px 0 0">Enter your card now.</p></div>
           <p class="disclaimer" id="payHint" style="margin:8px 0 0">Paying with Square: enter your card above. When Nick accepts, a hold goes on your card; you are charged once at checkout for the final total.</p>
         </div>
 
@@ -873,7 +874,7 @@ body .pg.pg-hidden{display:none !important}
           <button class="btn btn-outline" id="clearBtn">Clear Order</button>
         </div>
         <div class="submit-error" id="submitError" role="alert"></div>
-        <p class="disclaimer" style="margin-top:12px">Tap <strong>Request Order</strong> and your order goes in. <strong>Paying with Square:</strong> Make sure you have everything you want before checkout — all sales are final when Nick accepts and your card is charged. Add-ons or changes after accept cost extra payment fees, may delay pickup/delivery, and are paid as a top-up with no second delivery fee; you cover the payment fee. Refunds go back to your card.  <strong>Paying with Venmo:</strong> after Nick accepts, Pay Now opens Venmo with your exact total filled in. If Nick declines before you pay, no payment is taken.</p>
+        <p class="disclaimer" style="margin-top:12px">Tap <strong>Request Order</strong> and your order goes in. <strong>Paying with Square:</strong> <span class="sales-final-warning">Make sure you have everything you want before checkout — all sales are final when Nick accepts and your card is charged. Add-ons or changes after accept cost extra payment fees, may delay pickup/delivery, and are paid as a top-up with no second delivery fee; you cover the payment fee. Refunds go back to your card.</span>  <strong>Paying with Venmo:</strong> after Nick accepts, Pay Now opens Venmo with your exact total filled in. If Nick declines before you pay, no payment is taken.</p>
 
         <div class="status-panel" id="statusPanel" style="display:none">
           <h4 style="margin:0 0 6px;font-family:Archivo">Your order status</h4>
@@ -961,7 +962,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 9, 2026 · Version cust-2026-12-09-03</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 9, 2026 · Version cust-2026-12-09-04</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -23729,7 +23730,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-09-03";
+var MENU_VERSION = "cust-2026-12-09-04";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -24027,7 +24028,8 @@ var FF_TABS = {
   wafflehouse:[{id:"breakfast",label:"Breakfast"},{id:"lunch",label:"Lunch"}],
   dunkin:[{id:"lunch",label:"All Day"}]
 };
-var ffTab = {mcdonalds:"breakfast", wendys:"lunch", tacobell:"breakfast", wafflehouse:"breakfast", dunkin:"lunch"};
+/* Default tab follows the clock (nick, Dec 9 2026): Breakfast during breakfast hours, Lunch after the cutoff. */
+var ffTab = {mcdonalds:(breakfastAvailable("mcdonalds") ? "breakfast" : "lunch"), wendys:"lunch", tacobell:(breakfastAvailable("tacobell") ? "breakfast" : "lunch"), wafflehouse:"breakfast", dunkin:"lunch"};
 var ffCat = {mcdonalds:null, wendys:null, tacobell:null, wafflehouse:null, dunkin:null};
 var ffSub = {mcdonalds:null, wendys:null, tacobell:null, wafflehouse:null, dunkin:null};
 function daypartOf(p){
@@ -24215,6 +24217,10 @@ function renderFastFood(cat, q){
     grid.innerHTML = html;
     wireFastFood(grid, chainKey);
     return;
+  }
+  if(!tabAvailable(store, ffTab[chainKey])){
+    var availTabs = FF_TABS[chainKey].filter(function(t){ return tabAvailable(store, t.id); });
+    if(availTabs.length){ ffTab[chainKey] = availTabs[0].id; ffCat[chainKey] = null; ffSub[chainKey] = null; }
   }
   html += favChipsHtml(chainKey);
   html += tabsHtml(chainKey);
@@ -25278,7 +25284,7 @@ function update(){
     if(feeNoteEl){ feeNoteEl.style.display = "block"; feeNoteEl.textContent = "Enter your delivery address to see the delivery fee."; }
   }
   byId("payHint").textContent = (paymentMethod === "square")
-    ? "Paying with Square: enter your card above. Make sure you have everything you want before checkout — all sales are final when Nick accepts and your card is charged. Add-ons or changes after accept cost extra payment fees, may delay pickup/delivery, and are paid as a top-up with no second delivery fee; you cover the payment fee. Refunds go back to your card.  Your delivery fee is calculated automatically from your address."
+    ? "Paying with Square: enter your card above. Your delivery fee is calculated automatically from your address."
     : "Paying with Venmo: your order is saved now and you pay after Nick accepts — the Pay Now button appears in your order status below with your exact total already filled in. Your delivery fee is calculated automatically from your address.";
   var reqBtn = byId("reqBtn");
   if(reqBtn){
