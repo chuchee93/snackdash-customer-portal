@@ -867,7 +867,7 @@ body .pg.pg-hidden{display:none !important}
     <div class="page-top-row">
       <button class="back-btn" data-nav="shopping">← Continue Shopping</button>
     </div>
-    <div class="sec-head"><div><h2>Cart &amp; checkout</h2><p>Review your items, add your details and an optional tip, then tap <strong>Request Order</strong>. Pay with Square (card hold when Nick accepts, charged once at checkout) or with Venmo after he accepts.</p></div></div>
+    <div class="sec-head"><div><h2>Cart &amp; checkout</h2><p>Review your items, add your details and an optional tip, then tap <strong>Request Order</strong>. Pay with Square or Apple Pay (charged when Nick accepts) or with Venmo after he accepts.</p></div></div>
     <div class="checkout">
       <div class="panel">
         <h3>Delivery details</h3>
@@ -889,7 +889,7 @@ body .pg.pg-hidden{display:none !important}
             <button class="active" data-pay="square">Pay with Square</button>
             <button data-pay="venmo">Pay with Venmo — after Nick accepts</button>
           </div>
-          <div id="squareCardBox" style="margin-top:10px"><div id="squareCard"></div><p class="disclaimer" id="squareCardNote" style="margin:6px 0 0">Enter your card now.</p></div>
+          <div id="squareCardBox" style="margin-top:10px"><button type="button" id="applePayBtn" aria-label="Pay with Apple Pay" style="display:none;width:100%;height:48px;margin:0 0 10px;border:0;border-radius:10px;background:#000;color:#fff;font-size:17px;font-weight:700;-webkit-appearance:-apple-pay-button;-apple-pay-button-type:buy;-apple-pay-button-style:black"></button><div id="squareCard"></div><p class="disclaimer" id="squareCardNote" style="margin:6px 0 0">Enter your card now.</p></div>
           <p class="disclaimer" id="payHint" style="margin:8px 0 0">Paying with Square: enter your card above. When Nick accepts, a hold goes on your card; you are charged once at checkout for the final total.</p>
         </div>
 
@@ -987,7 +987,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 9, 2026 · Version cust-2026-12-09-11</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 9, 2026 · Version cust-2026-12-09-12</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -23587,11 +23587,24 @@ var SQUARE_PAYMENT_LINK = "https://square.link/u/ySnlvqzq?src=sheet";
 var SQUARE_APP_ID = "sq0idp-YQkvplVE1IM9oI7mHKlgkw";
 var SQUARE_LOCATION_ID = "LFNMP6PAGTYGY";
 var _sqCard = null, _sqCardInit = null;
+var _sqPayments = null, _sqApplePay = null, _sqPayReq = null, _applePayToken = null, _applePayTotal = null;
+function applePaySyncTotal(){
+  if(!_sqPayReq || typeof calc !== "function") return;
+  try{ var c = calc(); if(c && c.total > 0){ if(_applePayToken && Math.abs(_applePayTotal - c.total) > 0.004){ _applePayToken = null; _applePayTotal = null; var n0 = byId("squareCardNote"); if(n0) n0.textContent = "Total changed — tap Apple Pay again, or enter your card."; }
+    _sqPayReq.update({ total: { amount: c.total.toFixed(2), label: "Carolina Dasher" } }); } }catch(e){}
+}
 function squareCardInit(){
   if(_sqCardInit) return _sqCardInit;
   _sqCardInit = (async function(){
     if(!window.Square) throw new Error("Square card form did not load");
     var payments = window.Square.payments(SQUARE_APP_ID, SQUARE_LOCATION_ID);
+    _sqPayments = payments;
+    try{
+      _sqPayReq = payments.paymentRequest({ countryCode: "US", currencyCode: "USD", total: { amount: "1.00", label: "Carolina Dasher" } });
+      _sqApplePay = await payments.applePay(_sqPayReq);
+      var ab = byId("applePayBtn"); if(ab) ab.style.display = "block";
+      applePaySyncTotal();
+    }catch(e){ _sqApplePay = null; var ab2 = byId("applePayBtn"); if(ab2) ab2.style.display = "none"; }
     _sqCard = await payments.card();
     await _sqCard.attach("#squareCard");
     return _sqCard;
@@ -23755,7 +23768,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-09-11";
+var MENU_VERSION = "cust-2026-12-09-12";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -25271,6 +25284,7 @@ function update(){
   if(!skipRender) renderMenu();
   renderFastFoodHome();
   var c = calc();
+  applePaySyncTotal();
   byId("cartCountTop").textContent = c.count;
   byId("mobileCount").textContent = c.count + (c.count===1?" item":" items");
   byId("mobileTotal").textContent = money(c.total);
@@ -25472,6 +25486,19 @@ byId("tipSeg").querySelectorAll("button").forEach(function(b){ b.addEventListene
 /* Payment picker: Square link or Venmo, both after Nick accepts. */
 byId("paySeg").querySelectorAll("button").forEach(function(b){ b.addEventListener("click", function(){ byId("paySeg").querySelectorAll("button").forEach(function(x){x.classList.remove("active");}); b.classList.add("active"); paymentMethod = b.getAttribute("data-pay") === "venmo" ? "venmo" : "square"; update(); squareCardVisibility(); }); });
 squareCardVisibility();
+(function(){ var ab = byId("applePayBtn"); if(!ab) return; ab.addEventListener("click", function(ev){
+  ev.preventDefault();
+  var reqBtn = byId("reqBtn");
+  if(!_sqApplePay || (reqBtn && reqBtn.disabled)){ showToast("Finish your order details and delivery fee first, then tap Apple Pay."); return; }
+  applePaySyncTotal();
+  var totalAtTap = calc().total;
+  _sqApplePay.tokenize().then(function(tok){
+    if(!tok || tok.status !== "OK" || !tok.token) throw new Error((tok && tok.errors && tok.errors[0] && tok.errors[0].message) || "Apple Pay was not completed");
+    _applePayToken = tok.token; _applePayTotal = totalAtTap;
+    var n = byId("squareCardNote"); if(n) n.textContent = "Apple Pay ready — tap Request Order. You are charged when Nick accepts.";
+    showToast("Apple Pay ready — tap Request Order");
+  }).catch(function(err){ var n = byId("squareCardNote"); if(n) n.textContent = "Apple Pay could not be completed — enter your card instead."; });
+}); })();
 byId("tipCustom").addEventListener("input", function(){ var v = parseFloat(byId("tipCustom").value); customTip = (!isNaN(v) && byId("tipCustom").value!=="") ? Math.max(0, v) : null; tipAmount = 0; byId("tipSeg").querySelectorAll("button").forEach(function(x){ x.classList.toggle("active", customTip == null || customTip === 0); }); update(); });
 ["custName","custPhone","custAddr","custNotes"].forEach(function(id){ var el=byId(id); if(el) el.addEventListener("input", update); });
 /* v54: per-item cart notes (nick, Dec 6 2026) — typing in a note field stores it on the cart line (cap 140 chars) and NOTHING else: no update() call, so the cart never re-renders under the customer's fingers and focus is never lost. The note is read back at order creation below. */
@@ -28694,7 +28721,9 @@ byId("reqBtn").addEventListener("click", async function(e){
     }
   }
   var squareSourceId = null;
-  if(paymentMethod === "square" && !isTestMode()){
+  if(paymentMethod === "square" && !isTestMode() && _applePayToken && Math.abs(_applePayTotal - c.total) <= 0.004){
+    squareSourceId = _applePayToken;
+  } else if(paymentMethod === "square" && !isTestMode()){
     try{
       var _card = await squareCardInit();
       var _tok = await _card.tokenize();
@@ -28729,6 +28758,7 @@ byId("reqBtn").addEventListener("click", async function(e){
     total: Math.round(c.total*100)/100,
     paymentMethod: paymentMethod,
     squareSourceId: squareSourceId,
+    squareWallet: (squareSourceId && squareSourceId === _applePayToken) ? "applepay" : null,
     squareHoldState: squareSourceId ? "awaiting_accept" : null,
     customerIdCheck: (_custIdPass.pass ? { pass:true, requiredAge:_custIdPass.requiredAge, category:_custIdPass.category||"", checkedAt:_custIdPass.checkedAt } : null), /* cust-13 pass/fail only; driver idCheck is the separate drop-off re-scan */
     isTest: isTestMode(),
