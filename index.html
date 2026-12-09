@@ -987,7 +987,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 9, 2026 · Version cust-2026-12-09-09</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 9, 2026 · Version cust-2026-12-09-10</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -23755,7 +23755,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-09-09";
+var MENU_VERSION = "cust-2026-12-09-10";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -26408,13 +26408,17 @@ function chatGet(){
     arr.sort(function(a,b){ return ((+a.createdAt||0) - (+b.createdAt||0)) || (String(a.id) < String(b.id) ? -1 : 1); });
     var key = arr.map(function(m){ return m.id + ":" + m.createdAt; }).join("|");
     if(key !== chatLastKey){
-      // Fresh driver message while the chat is NOT open and in focus:
-      // one gentle chime (v51). Looking at the chat already — the message
-      // just appears there, no chime needed.
+      // Fresh driver message (nick, Dec 9 2026): ding everywhere;
+      // auto-jump to the chat ONLY when the customer is in the cart
+      // view — outside the cart it is ding only, no jump. The first
+      // poll after load/reset (chatLastKey null) never dings/jumps for
+      // messages that were already there.
       var prevIds = {}; chatMsgs.forEach(function(m){ prevIds[m.id] = true; });
       var freshDriver = arr.filter(function(m){ return m.sender === "driver" && !prevIds[m.id]; });
-      if(freshDriver.length && !chatBoxVisible()) chatChime();
+      var freshAlert = freshDriver.length && chatLastKey !== null;
+      if(freshAlert) chatChime();
       chatLastKey = key; chatMsgs = arr; chatRender();
+      if(freshAlert && currentPage === "cart") chatJumpToChat();
       renderSubPicker(); // v52: new substitute photos / picks refresh the picker
       if(arr.some(function(m){ return !!m.ffAddPay || !!m.subOffer; })) renderMyStatus(); // added-item / substitution status in the summary
     }
@@ -27214,8 +27218,8 @@ function sendExtraTip(){
    (never for a message the customer just sent). Single and gentle — the
    customer side has no new-order chirp to clash with, but it stays soft
    on purpose. Fails silently if audio is not yet allowed (a browser needs
-   a prior tap). It plays only when the chat is NOT open and in focus —
-   when the customer is looking at the chat, the message just appears. */
+   a prior tap). Dec 9 2026 (nick): it dings on every fresh driver
+   message; the auto-jump to chat happens only in the cart view. */
 var _chatAudioCtx = null;
 function chatChime(){
   try{
@@ -27233,6 +27237,21 @@ function chatBoxVisible(){
   var r = b.getBoundingClientRect();
   var vh = window.innerHeight || document.documentElement.clientHeight;
   return r.height > 0 && r.bottom > 0 && r.top < vh;
+}
+/* Auto-jump to chat (nick, Dec 9 2026): cart view only — the caller
+   gates on currentPage === "cart"; outside the cart a fresh driver
+   message dings only. No jump if the chat is already on screen, the
+   customer is composing in it, or the photo viewer/markup is open. */
+function chatJumpToChat(){
+  if(currentPage !== "cart") return;
+  var b = byId("chatBox"); if(!b || b.style.display === "none") return;
+  if(chatBoxVisible() || chatComposing()) return;
+  var v = byId("chatPhotoViewer"); if(v && !v.hidden) return;
+  var box = byId("chatMsgs"); if(box) box.scrollTop = box.scrollHeight;
+  var reduced = false;
+  try{ reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches; }catch(e){}
+  try{ b.scrollIntoView({behavior: reduced ? "auto" : "smooth", block: "start"}); }
+  catch(e){ try{ b.scrollIntoView(); }catch(e2){} }
 }
 
 /* Chat background (v51): the driver picks a custom photo in Settings →
