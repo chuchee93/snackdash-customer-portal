@@ -987,7 +987,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 9, 2026 · Version cust-2026-12-09-10</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 9, 2026 · Version cust-2026-12-09-11</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -23755,7 +23755,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-09-10";
+var MENU_VERSION = "cust-2026-12-09-11";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -27136,9 +27136,15 @@ function bindFfAddPayButtons(){
   });
 }
 
-/* Additional tip after completion: Square link (enter exact tip) or
-   Venmo, pending until Nick confirms; test simulated in-portal. */
+/* Additional tip after completion (nick, Dec 9 2026): standalone
+   Square/Venmo payment, grossed up so Nick nets the full tip, with
+   NO chat message and no confirm step — it works after the order is
+   complete and the driver no longer has chat access. The tip window
+   is 5 minutes from completion/delivery, then it closes. Test orders
+   simulated in-portal, no real money. */
 var _extraTipSending = false;
+var _extraTipTimer = null;
+var EXTRA_TIP_WINDOW_MS = 5 * 60 * 1000;
 function extraTipSentKey(){ return "snackdash-extra-tip-sent-" + myOrderId; }
 function extraTipSentList(){
   try{ var a = JSON.parse(localStorage.getItem(extraTipSentKey()) || "[]"); return Array.isArray(a) ? a : []; }catch(e){ return []; }
@@ -27148,70 +27154,105 @@ function extraTipStatus(text){
   el.textContent = text || "";
   el.style.display = text ? "block" : "none";
 }
+/* Completion moment: order/history deliveredAt (or completedAt) when
+   present; otherwise the first moment this browser sees the order
+   completed, stamped in localStorage so a reload cannot extend it. */
+function extraTipCompletedMs(){
+  if(!myOrderId || !myOrder || myOrder.status !== "completed") return null;
+  var cands = [myOrder.completedAt, myOrder.deliveredAt];
+  try{
+    var snap = completedSnapRead();
+    if(snap && snap.orderId === myOrderId){ cands.push(snap.completedAt, snap.deliveredAt); }
+  }catch(e){}
+  for(var i = 0; i < cands.length; i++){
+    var t = cands[i] ? Date.parse(cands[i]) : NaN;
+    if(isFinite(t) && t > 0) return t;
+  }
+  var key = "snackdash-extra-tip-window-" + myOrderId;
+  try{
+    var saved = parseInt(localStorage.getItem(key) || "", 10);
+    if(isFinite(saved) && saved > 0) return saved;
+    var now = Date.now();
+    localStorage.setItem(key, String(now));
+    return now;
+  }catch(e){ return Date.now(); }
+}
+function extraTipWindowLeftMs(){
+  var done = extraTipCompletedMs();
+  if(done == null) return 0;
+  return done + EXTRA_TIP_WINDOW_MS - Date.now();
+}
+function extraTipGrossUp(method, tipCents){
+  var tip = tipCents / 100;
+  var fee = method === "venmo"
+    ? Math.ceil(((0.019 * tip + 0.10) / 0.981) * 100)
+    : Math.ceil(((0.033 * tip + 0.30) / 0.967) * 100);
+  var total = tipCents + fee;
+  if(method !== "venmo" && total < 100) total = 100; // Square $1 minimum
+  return { tipCents: tipCents, feeCents: total - tipCents, totalCents: total };
+}
 function updateExtraTip(){
   var box = byId("extraTipBox"); if(!box) return;
-  var show = !!(myOrderId && myOrder && myOrder.status === "completed");
+  if(_extraTipTimer){ clearTimeout(_extraTipTimer); _extraTipTimer = null; }
+  var left = extraTipWindowLeftMs();
+  var show = left > 0;
   box.style.display = show ? "block" : "none";
   if(!show) return;
+  /* Close the box the moment the 5 minutes run out. */
+  _extraTipTimer = setTimeout(updateExtraTip, Math.min(left + 50, 1000));
   var btn = byId("extraTipSendBtn");
   if(btn) btn.onclick = sendExtraTip;
   var sent = extraTipSentList();
   if(sent.length){
-    var total = sent.reduce(function(t,x){ return t + (+x.amountCents||0); }, 0);
-    extraTipStatus("Sent " + money(total/100) + ".");
+    var total = sent.reduce(function(t,x){ return t + (+(x.tipCents != null ? x.tipCents : x.amountCents) || 0); }, 0);
+    extraTipStatus("Tip sent: " + money(total/100) + " to Nick.");
+  } else {
+    var secs = Math.ceil(left / 1000);
+    extraTipStatus("Tip Nick — optional, 100% to the driver. Available for "
+      + Math.floor(secs/60) + ":" + ("0" + (secs % 60)).slice(-2) + " after delivery.");
   }
 }
-function extraTipSendChat(pay){
+function extraTipRecord(pay){
   var sent = extraTipSentList();
-  if(sent.some(function(x){ return x.paymentId === pay.paymentId; })){
-    _extraTipSending = false; updateExtraTip(); return Promise.resolve(true);
-  }
-  sent.push({ paymentId: pay.paymentId, amountCents: pay.amountCents });
+  sent.push(pay);
   try{ localStorage.setItem(extraTipSentKey(), JSON.stringify(sent)); }catch(e){}
-  var mid = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  var msg = { id: mid, sender: "customer",
-    text: (pay.simulated ? "TEST simulated additional tip: " : "Additional tip: ") + money(pay.amountCents/100) + (pay.simulated ? " — no real money moved." : "."),
-    extraTip: pay, createdAt: Date.now() };
   var inp = byId("extraTipAmount"); if(inp) inp.value = "";
+  _extraTipSending = false;
+  var btn = byId("extraTipSendBtn"); if(btn) btn.disabled = false;
   updateExtraTip();
-  /* Send stays locked until the record lands — a double tap can
-     neither double-charge nor overwrite the Sent status. */
-  return fetchAuthed(CHAT_URL_BASE + encodeURIComponent(myOrderId) + "/messages/" + encodeURIComponent(mid) + ".json",
-    { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(msg) }, 8000)
-    .then(function(r){ if(!r.ok) throw new Error("send failed"); return true; })
-    .catch(function(){ extraTipStatus("Sent " + money(pay.amountCents/100) + " — please message Nick in chat so he can confirm it."); return false; })
-    .then(function(ok){
-      _extraTipSending = false;
-      var btn = byId("extraTipSendBtn"); if(btn) btn.disabled = false;
-      return ok;
-    });
 }
 function sendExtraTip(){
   if(_extraTipSending || !myOrderId || !myOrder || myOrder.status !== "completed") return;
+  if(extraTipWindowLeftMs() <= 0){ updateExtraTip(); return; }
   var inp = byId("extraTipAmount");
   var cents = Math.round((parseFloat(inp && inp.value) || 0) * 100);
   if(!(cents > 0)){ extraTipStatus("Enter an amount."); return; }
   var isTest = ffAddIsTestOrder(myOrder);
   var method = isSquareMethod(myOrder.paymentMethod) ? "square" : "venmo";
+  var due = extraTipGrossUp(method, cents);
   _extraTipSending = true;
   var btn = byId("extraTipSendBtn"); if(btn) btn.disabled = true;
+  var pay = { paymentId: (isTest ? "test-sim-tip-" : method + "-tip-") + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
+    method: method, tipCents: due.tipCents, feeCents: due.feeCents,
+    amountCents: due.totalCents, status: isTest ? "paid" : "sent", simulated: !!isTest };
   if(isTest){
-    extraTipSendChat({ paymentId: "test-sim-tip-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
-      method: method, amountCents: cents, status: "paid", simulated: true });
+    extraTipRecord(pay);
+    extraTipStatus("TEST tip simulated: " + money(due.tipCents/100) + " — no real money moved.");
     return;
   }
   if(method === "venmo"){
-    var href = "https://venmo.com/chuchee93?txn=pay&amount=" + (cents/100).toFixed(2)
+    var href = "https://venmo.com/chuchee93?txn=pay&amount=" + (due.totalCents/100).toFixed(2)
       + "&note=" + encodeURIComponent("Carolina Dasher tip Order " + myOrderId);
     try{ window.open(href, "_blank"); }catch(e){}
-    extraTipSendChat({ paymentId: "venmo-tip-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
-      method: "venmo", amountCents: cents, status: "pending" });
+    extraTipRecord(pay);
+    extraTipStatus("Venmo opened — " + money(due.totalCents/100) + " total ("
+      + money(due.tipCents/100) + " tip + " + money(due.feeCents/100) + " Venmo payment fee).");
     return;
   }
   try{ window.open(SQUARE_PAYMENT_LINK, "_blank"); }catch(e){}
-  extraTipStatus("Enter the exact tip " + money(cents/100) + " in Square — Nick will confirm it.");
-  extraTipSendChat({ paymentId: "square-tip-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8),
-    method: "square", amountCents: cents, status: "pending" });
+  extraTipRecord(pay);
+  extraTipStatus("Square opened — enter " + money(due.totalCents/100) + " total ("
+    + money(due.tipCents/100) + " tip + " + money(due.feeCents/100) + " Square payment fee).");
 }
 
 /* Chat chime (v51): ONE soft sine note when a driver message is RECEIVED
