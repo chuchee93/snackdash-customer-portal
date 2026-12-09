@@ -987,7 +987,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 9, 2026 · Version cust-2026-12-09-07</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 9, 2026 · Version cust-2026-12-09-08</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -23755,7 +23755,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-09-07";
+var MENU_VERSION = "cust-2026-12-09-08";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -26945,12 +26945,13 @@ function renderSubPicker(){
        pay ONLY the difference, before the pick confirms. */
     if(subTopUpPrompt && subTopUpPrompt.idx === idx){
       var tp = subTopUpPrompt;
+      var _sq = subTopUpTotals(tp.diffCents, "square"), _vm = subTopUpTotals(tp.diffCents, "venmo");
       h += '<div class="sub-topup"><h4>Pay the difference</h4>'
-        + '<p class="disclaimer" style="margin:0">' + escapeHtml(tp.name) + ' costs ' + money(tp.price) + ' — that\'s ' + money(tp.diffCents/100) + ' more than ' + escapeHtml(it.name) + ' (' + money(origUnit) + ').</p>'
+        + '<p class="disclaimer" style="margin:0">' + 'Original total ' + money(origUnit*(+it.qty||1)) + ' \u2192 substitute total ' + money(tp.price*(+it.qty||1)) + ' — total difference ' + money(tp.diffCents/100) + ' more. ' + escapeHtml(tp.name) + ' costs ' + money(tp.price) + ' — that\'s ' + money(tp.diffCents/100) + ' more than ' + escapeHtml(it.name) + ' (' + money(origUnit) + ').</p>'
         + '<p class="disclaimer" style="margin:6px 0 0">Pay just the ' + money(tp.diffCents/100) + ' difference now and Nick will grab it. The delivery fee and tip don\'t change.</p>'
         + '<div class="sub-topup-btns">'
-        + '<button type="button" class="sub-topup-square" data-topup-square="' + idx + '">Pay ' + money(tp.diffCents/100) + ' with Square — enter exact amount</button>'
-        + '<button type="button" class="sub-topup-venmo" data-topup-venmo="' + idx + '">Pay ' + money(tp.diffCents/100) + ' with Venmo</button>'
+        + '<button type="button" class="sub-topup-square" data-topup-square="' + idx + '">Pay ' + money(_sq.totalCents/100) + ' with Square — enter exact amount</button>'
+        + '<button type="button" class="sub-topup-venmo" data-topup-venmo="' + idx + '">Pay ' + money(_vm.totalCents/100) + ' with Venmo</button>'
         + '<button type="button" class="sub-topup-cancel" data-topup-cancel="' + idx + '">Cancel</button>'
         + '</div>'
         + '<p class="sub-topup-status" id="subTopUpStatus"></p></div>';
@@ -27014,6 +27015,13 @@ byId("subPickerBox").addEventListener("click", function(e){
    difference payment. Square: open the payment link, customer enters
    the exact difference, pick sent as pending. Venmo: same pending +
    driver-confirm pattern. Test orders simulated, zero real money. */
+function subTopUpTotals(diffCents, method){
+  var base = diffCents/100;
+  var fee = method === "venmo" ? Math.ceil(((0.019*base+0.10)/0.981)*100) : Math.ceil(((0.033*base+0.30)/0.967)*100);
+  var total = diffCents + fee;
+  if(method === "square" && total < 100) total = 100;
+  return { diffCents: diffCents, feeCents: total-diffCents, totalCents: total };
+}
 function subTopUpStatus(text){
   var el = byId("subTopUpStatus"); if(el) el.textContent = text || "";
 }
@@ -27026,27 +27034,27 @@ function subTopUpSendPick(topUp){
 function subTopUpPaySquare(){
   var tp = subTopUpPrompt; if(!tp || !myOrderId) return;
   if(typeof ffAddIsTestOrder === "function" && ffAddIsTestOrder(myOrder)){
-    subTopUpSendPick({ method: "square", amountCents: tp.diffCents, status: "paid", simulated: true });
+    var _t = subTopUpTotals(tp.diffCents, "square"); subTopUpSendPick({ method: "square", amountCents: _t.totalCents, baseCents: tp.diffCents, feeCents: _t.feeCents, status: "paid", simulated: true });
     showToast("TEST substitute top-up simulated — no real money moved. Nick will grab that substitute.");
     return;
   }
   try{ window.open(SQUARE_PAYMENT_LINK, "_blank"); }catch(e){}
-  subTopUpSendPick({ method: "square", amountCents: tp.diffCents, status: "pending" });
-  showToast("Enter the exact difference " + money(tp.diffCents/100) + " in Square — Nick will confirm it once it lands.");
+  var _t2 = subTopUpTotals(tp.diffCents, "square"); subTopUpSendPick({ method: "square", amountCents: _t2.totalCents, baseCents: tp.diffCents, feeCents: _t2.feeCents, status: "pending" });
+  showToast("Enter the exact amount " + money(_t2.totalCents/100) + " in Square — Nick will confirm it once it lands.");
 }
 function subTopUpPayVenmo(){
   var tp = subTopUpPrompt; if(!tp || !myOrderId) return;
   if(typeof ffAddIsTestOrder === "function" && ffAddIsTestOrder(myOrder)){
-    subTopUpSendPick({ method: "venmo", amountCents: tp.diffCents, status: "paid", simulated: true });
+    var _tv = subTopUpTotals(tp.diffCents, "venmo"); subTopUpSendPick({ method: "venmo", amountCents: _tv.totalCents, baseCents: tp.diffCents, feeCents: _tv.feeCents, status: "paid", simulated: true });
     showToast("TEST substitute top-up simulated — no real money moved. Nick will grab that substitute.");
     return;
   }
   /* Venmo fallback: the existing Venmo link with ONLY the difference.
      The pick goes out at once as top-up "pending" — the driver
      confirms it from the substitute screen when the deposit lands. */
-  var href = "https://venmo.com/chuchee93?txn=pay&amount=" + (tp.diffCents/100).toFixed(2) + "&note=" + encodeURIComponent("Carolina Dasher top-up Order " + myOrderId + " — " + tp.name);
+  var href = "https://venmo.com/chuchee93?txn=pay&amount=" + ((subTopUpTotals(tp.diffCents,"venmo").totalCents)/100).toFixed(2) + "&note=" + encodeURIComponent("Carolina Dasher top-up Order " + myOrderId + " — " + tp.name);
   try{ window.open(href, "_blank"); }catch(e){}
-  subTopUpSendPick({ method: "venmo", amountCents: tp.diffCents, status: "pending" });
+  var _tv2 = subTopUpTotals(tp.diffCents, "venmo"); subTopUpSendPick({ method: "venmo", amountCents: _tv2.totalCents, baseCents: tp.diffCents, feeCents: _tv2.feeCents, status: "pending" });
   showToast("Top-up sent to Venmo — Nick will confirm it once the deposit lands.");
 }
 
