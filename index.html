@@ -330,6 +330,15 @@ footer{padding:26px 0 90px;color:var(--muted);font-weight:600}
    (input flexes narrower; Send keeps its exact spot/size), full-window
    viewer, red-stroke markup canvas over the photo. */
 .chat-topup{margin-top:8px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.45);border-radius:10px;padding:10px}
+.chat-sub-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.chat-sub-actions button{min-height:48px;border-radius:999px;font:inherit;font-weight:900;cursor:pointer;padding:10px 8px}
+.chat-sub-accept{background:#fff;color:#14532d;border:2px solid #fff}
+.chat-sub-decline{background:transparent;color:#fff;border:2px solid #fff}
+.chat-sub-state{margin-top:10px;font-weight:900}
+.sub-action-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.sub-action-row .sub-opt{justify-content:center;text-align:center;font-weight:900;min-height:48px}
+.sub-action-row .sub-accept-btn{background:#14532d;color:#fff;border-color:#14532d}
+.sub-action-row .sub-decline-btn{background:#fff;color:#b3261e;border:2px solid #b3261e}
 .chat-topup button{display:block;width:100%;min-height:44px;margin-top:8px;border:0;border-radius:999px;background:#fff;color:#111;font:inherit;font-weight:800;cursor:pointer}
 .cpv{position:fixed;inset:0;z-index:100000;background:rgba(0,0,0,.94);display:flex;flex-direction:column}
 .cpv[hidden]{display:none}
@@ -343,7 +352,7 @@ footer{padding:26px 0 90px;color:var(--muted);font-weight:600}
 .cpvWrap img{display:block;max-width:calc(100vw - 16px);max-height:calc(100dvh - 150px);border-radius:8px}
 .cpvWrap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
 .cpvWrap canvas[hidden]{display:none}
-.cpvStatus{color:#fff;text-align:center;font-weight:700;min-height:24px;padding:2px 12px 14px}
+.chatImgWrap{position:relative;display:inline-block;line-height:0}.chatImgWrap svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.cpvStatus{color:#fff;text-align:center;font-weight:700;min-height:24px;padding:2px 12px 14px}
 .status-badge{display:inline-block;border-radius:999px;padding:5px 12px;font-weight:900;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
 .status-pending{background:var(--amber-soft);color:var(--ink)}
 .status-accepted{background:var(--green-bg);color:var(--green)}
@@ -910,6 +919,7 @@ body .pg.pg-hidden{display:none !important}
             <div class="chat-input"><input id="chatInput" type="text" maxlength="500" placeholder="Message Nick…" autocomplete="off"><button class="btn btn-brand" id="chatSendBtn" type="button">Send</button></div>
             <p class="disclaimer" id="chatNote" style="margin:8px 0 0;display:none"></p>
           </div>
+          <div id="subPickerBox" style="margin-top:14px"></div>
           <div id="liveTrackBox" style="display:none;margin-top:14px">
             <h4 style="margin:0 0 6px;font-family:Archivo">📍 Watch Nick on the way</h4>
             <p class="disclaimer" id="liveEta" style="margin:0 0 8px;min-height:2.6em">Finding Nick's live location…</p>
@@ -940,7 +950,6 @@ body .pg.pg-hidden{display:none !important}
             <p class="disclaimer" id="extraTipStatus" style="margin:8px 0 0;display:none"></p>
           </div>
           <div id="statusItems" style="margin-top:10px"></div>
-          <div id="subPickerBox" style="margin-top:14px"></div>
           <div class="paynow-box" id="statusPayRow" style="display:none">
             <h4>✅ Pay Now — unlocked</h4>
             <p class="disclaimer" id="statusPayNote" style="margin:0 0 10px;font-size:17px;font-weight:800">Nick accepted your order.</p>
@@ -981,7 +990,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 9, 2026 · Version cust-2026-12-09-05</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 9, 2026 · Version cust-2026-12-09-06</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -23749,7 +23758,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-09-05";
+var MENU_VERSION = "cust-2026-12-09-06";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -26320,12 +26329,27 @@ function chatRender(){
   var prevScrollTop = box.scrollTop;
   var nearBottom = chatPainted ? (box.scrollHeight - box.scrollTop - box.clientHeight) < 60 : chatStick;
   var h = "";
+  var latestSubOffer = {};
+  chatMsgs.forEach(function(m){ if(m.sender === "driver" && m.subOffer && typeof m.subOffer.idx === "number") latestSubOffer[m.subOffer.idx] = m.id; });
   if(!chatMsgs.length) h = '<div class="chat-empty">No messages yet — say hello, or ask Nick anything about this order.</div>';
   chatMsgs.forEach(function(m){
     var mine = m.sender === "customer";
     var inner = "";
-    if(m.img && chatImgSrcOk(m.img)) inner += '<img class="chat-img" src="' + escapeHtml(m.img) + '" alt="Photo sent in chat — tap to open full screen">';
+    inner += chatMarkupHtml(m);
     if(m.text) inner += escapeHtml(m.text);
+    if(m.sender === "driver" && m.subOffer && typeof m.subOffer.idx === "number" && m.subOffer.name){
+      var so = m.subOffer;
+      if(latestSubOffer[so.idx] !== m.id){
+        inner += '<div class="chat-sub-state">Replaced by a newer substitution below.</div>';
+      } else {
+        var spick = (typeof subMyPick === "function") ? subMyPick(so.idx) : null;
+        var sAnswered = spick && (spick.kind === "refund" || (spick.menuId && so.menuId && spick.menuId === so.menuId) || (!spick.menuId && spick.name === so.name));
+        if(sAnswered && spick.kind === "refund") inner += '<div class="chat-sub-state">✕ Declined — refund requested</div>';
+        else if(sAnswered) inner += '<div class="chat-sub-state">✓ Accepted' + (spick.topUp && spick.topUp.status !== "paid" ? " — pay the difference below" : "") + '</div>';
+        else if(typeof subTopUpPrompt !== "undefined" && subTopUpPrompt && subTopUpPrompt.idx === so.idx) inner += '<div class="chat-sub-state">Pay the price difference just below the chat to accept.</div>';
+        else inner += '<div class="chat-sub-actions"><button type="button" class="chat-sub-accept" data-subchat-accept="' + escapeHtml(m.id) + '">✓ Accept</button><button type="button" class="chat-sub-decline" data-subchat-decline="' + escapeHtml(m.id) + '">✕ Decline</button></div>';
+      }
+    }
     if(m.topUpReq && chatTopUpReqOk(m.topUpReq)){
       var r = m.topUpReq, st = chatTopUpStatus(r.requestId);
       inner += '<div class="chat-topup">Difference ' + money(r.baseCents/100) + ' + payment fee ' + money(r.feeCents/100)
@@ -26383,7 +26407,7 @@ function chatGet(){
   ]).then(function(res){
     var msgs = res[0], typing = res[1];
     var arr = [];
-    if(msgs && typeof msgs === "object") Object.keys(msgs).forEach(function(k){ var m = msgs[k]||{}; arr.push({ id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", subPick: m.subPick||null, subPrice: (typeof m.subPrice === "number" ? m.subPrice : null), subOffer: m.subOffer||null, ffAddPay: m.ffAddPay||null, extraTip: m.extraTip||null, topUpReq: m.topUpReq||null, topUpPay: m.topUpPay||null, topUpConfirm: m.topUpConfirm||null, createdAt: m.createdAt||0 }); });
+    if(msgs && typeof msgs === "object") Object.keys(msgs).forEach(function(k){ var m = msgs[k]||{}; arr.push({ id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", subPick: m.subPick||null, subPrice: (typeof m.subPrice === "number" ? m.subPrice : null), subOffer: m.subOffer||null, ffAddPay: m.ffAddPay||null, extraTip: m.extraTip||null, topUpReq: m.topUpReq||null, topUpPay: m.topUpPay||null, topUpConfirm: m.topUpConfirm||null, markupStrokes: m.markupStrokes||null, createdAt: m.createdAt||0 }); });
     arr.sort(function(a,b){ return ((+a.createdAt||0) - (+b.createdAt||0)) || (String(a.id) < String(b.id) ? -1 : 1); });
     var key = arr.map(function(m){ return m.id + ":" + m.createdAt; }).join("|");
     if(key !== chatLastKey){
@@ -26447,18 +26471,32 @@ function chatPhotoBytes(dataUrl){
   return Math.ceil((dataUrl.length - comma - 1) * 3 / 4);
 }
 
-function chatPhotoSend(orderId, img, caption){
+function chatMarkupHtml(m){
+  if(!m.img || !chatImgSrcOk(m.img)) return "";
+  var img='<img class="chat-img" src="'+escapeHtml(m.img)+'" alt="Photo sent in chat — tap to open full screen">';
+  var st=m.markupStrokes;
+  if(!Array.isArray(st)||!st.length) return img;
+  var lines="";
+  st.slice(0,60).forEach(function(stroke){
+    if(!Array.isArray(stroke)||!stroke.length) return;
+    var pts=stroke.slice(0,400).map(function(pt){ return (Math.min(1,Math.max(0,+pt[0]||0))*100).toFixed(2)+","+(Math.min(1,Math.max(0,+pt[1]||0))*100).toFixed(2); }).join(" ");
+    lines+='<polyline points="'+pts+'" fill="none" stroke="#ff1a1a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>';
+  });
+  return lines?'<span class="chatImgWrap">'+img+'<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">'+lines+'</svg></span>':img;
+}
+
+function chatPhotoSend(orderId, img, caption, extra){
   if(!orderId || !authUser) return Promise.resolve(false);
   var mid = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
   return fetchAuthed(CHAT_URL_BASE + encodeURIComponent(orderId) + "/messages/" + encodeURIComponent(mid) + ".json",
     { method: "PUT", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ id: mid, sender: "customer", text: caption || "", img: img, createdAt: Date.now() }) }, 8000)
+      body: JSON.stringify(Object.assign({ id: mid, sender: "customer", text: caption || "", img: img, createdAt: Date.now() }, extra || {})) }, 8000)
     .then(function(r){ if(!r.ok) throw new Error("send failed"); chatPoll(); return true; })
     .catch(function(){ return false; });
 }
 
 /* ---- Full-window viewer + markup ---- */
-var cpvOrderId = null, cpvStrokes = [], cpvDrawing = null, cpvMarkupOn = false;
+var cpvOrderId = null, cpvStrokes = [], cpvDrawing = null, cpvMarkupOn = false, cpvSrc = "";
 function cpvEl(id){ return document.getElementById(id); }
 function ensureChatPhotoViewer(){
   if(cpvEl("chatPhotoViewer")) return;
@@ -26504,7 +26542,7 @@ function openChatPhotoViewer(orderId, src){
   cpvStrokes = []; cpvDrawing = null;
   cpvSetMarkup(false);
   cpvEl("cpvStatus").textContent = "";
-  cpvEl("cpvImg").src = src;
+  cpvSrc = src; cpvEl("cpvImg").src = src;
   cpvEl("chatPhotoViewer").hidden = false;
 }
 function closeChatPhotoViewer(){
@@ -26545,33 +26583,50 @@ function cpvDrawStrokes(){
   ctx.lineCap = "round"; ctx.lineJoin = "round";
   cpvStrokes.forEach(function(s){ cpvStrokePath(ctx, s, cv.width, cv.height); });
 }
+function cpvTryComposite(img){
+  var tries = [
+    { max: 1280, q: 0.72 }, { max: 1280, q: 0.60 }, { max: 1280, q: 0.50 },
+    { max: 1024, q: 0.60 }, { max: 1024, q: 0.45 }, { max: 800, q: 0.45 }, { max: 640, q: 0.35 }
+  ];
+  for(var i = 0; i < tries.length; i++){
+    var t = tries[i];
+    var s = Math.min(1, t.max / Math.max(img.naturalWidth, img.naturalHeight));
+    var c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(img.naturalWidth * s));
+    c.height = Math.max(1, Math.round(img.naturalHeight * s));
+    var ctx = c.getContext("2d");
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    ctx.strokeStyle = "#ff1a1a";
+    ctx.lineWidth = Math.max(6, c.width * 0.014);
+    ctx.lineCap = "round"; ctx.lineJoin = "round";
+    var strokes = cpvStrokes, w = c.width, h = c.height;
+    strokes.forEach(function(st){ cpvStrokePath(ctx, st, w, h); });
+    var out = c.toDataURL("image/jpeg", t.q); // throws if canvas tainted
+    if(chatPhotoBytes(out) <= 350 * 1024) return out;
+  }
+  return null;
+}
 function cpvComposite(cb){
   var img = cpvEl("cpvImg");
   if(!img || !img.naturalWidth){ cb(null); return; }
-  var tries = [
-    { max: 1280, q: 0.72 }, { max: 1280, q: 0.60 }, { max: 1280, q: 0.50 },
-    { max: 1024, q: 0.60 }, { max: 1024, q: 0.45 }
-  ];
-  try{
-    for(var i = 0; i < tries.length; i++){
-      var t = tries[i];
-      var s = Math.min(1, t.max / Math.max(img.naturalWidth, img.naturalHeight));
-      var c = document.createElement("canvas");
-      c.width = Math.max(1, Math.round(img.naturalWidth * s));
-      c.height = Math.max(1, Math.round(img.naturalHeight * s));
-      var ctx = c.getContext("2d");
-      ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
-      ctx.drawImage(img, 0, 0, c.width, c.height);
-      ctx.strokeStyle = "#ff1a1a";
-      ctx.lineWidth = Math.max(6, c.width * 0.014);
-      ctx.lineCap = "round"; ctx.lineJoin = "round";
-      var strokes = cpvStrokes, w = c.width, h = c.height;
-      strokes.forEach(function(st){ cpvStrokePath(ctx, st, w, h); });
-      var out = c.toDataURL("image/jpeg", t.q);
-      if(chatPhotoBytes(out) <= 350 * 1024){ cb(out); return; }
-    }
-    cb(null);
-  }catch(e){ cb(null); } // e.g. a cross-origin https photo taints the canvas
+  try{ var out = cpvTryComposite(img); if(out){ cb(out); return; } }catch(e){}
+  if(!/^https:\/\//.test(cpvSrc || "")){ cb(null); return; }
+  // Cross-origin photo tainted the canvas: reload it CORS-clean, then
+  // via fetch->blob. If the host allows neither, cb(null) and the caller
+  // sends original + strokes overlay instead of failing.
+  var im2 = new Image(); im2.crossOrigin = "anonymous";
+  im2.onload = function(){ try{ cb(cpvTryComposite(im2)); }catch(e){ cb(null); } };
+  im2.onerror = function(){
+    if(typeof fetch !== "function"){ cb(null); return; }
+    fetch(cpvSrc, { mode: "cors" }).then(function(r){ if(!r.ok) throw 0; return r.blob(); }).then(function(b){
+      var url = URL.createObjectURL(b), im3 = new Image();
+      im3.onload = function(){ try{ cb(cpvTryComposite(im3)); }catch(e){ cb(null); } URL.revokeObjectURL(url); };
+      im3.onerror = function(){ URL.revokeObjectURL(url); cb(null); };
+      im3.src = url;
+    }).catch(function(){ cb(null); });
+  };
+  im2.src = cpvSrc + (cpvSrc.indexOf("?") >= 0 ? "&" : "?") + "cpvCors=1";
 }
 function cpvSendMarkedUp(){
   var status = cpvEl("cpvStatus"), btn = cpvEl("cpvSendBtn");
@@ -26579,7 +26634,17 @@ function cpvSendMarkedUp(){
   if(!cpvOrderId){ status.textContent = "Can't send from here — open the photo from the order chat."; return; }
   btn.disabled = true; status.textContent = "Sending marked-up photo…";
   cpvComposite(function(out){
-    if(!out){ btn.disabled = false; status.textContent = "Couldn't prepare that photo — try again."; return; }
+    if(!out){
+      // Tainted cross-origin photo: send original + red strokes overlay.
+      if(!cpvSrc){ btn.disabled = false; status.textContent = "Couldn't prepare that photo — try again."; return; }
+      var slim = cpvStrokes.map(function(st){ return st.filter(function(_,i){ return i % 2 === 0 || i === st.length - 1; }).map(function(pt){ return [+pt[0].toFixed(4), +pt[1].toFixed(4)]; }); });
+      Promise.resolve(chatPhotoSend(cpvOrderId, cpvSrc, "Marked-up photo", { markupStrokes: slim })).then(function(ok){
+        btn.disabled = false;
+        if(ok === false){ status.textContent = "Didn't send — please try again."; return; }
+        closeChatPhotoViewer();
+      }).catch(function(){ btn.disabled = false; status.textContent = "Didn't send — please try again."; });
+      return;
+    }
     Promise.resolve(chatPhotoSend(cpvOrderId, out, "Marked-up photo")).then(function(ok){
       btn.disabled = false;
       if(ok === false){ status.textContent = "Didn't send — please try again."; return; }
@@ -26660,6 +26725,10 @@ byId("chatMsgs").addEventListener("click", function(e){
   if(t && t.classList && t.classList.contains("chat-img")) openChatPhotoViewer(myOrderId, t.getAttribute("src"));
   var pb = t && t.closest ? t.closest("[data-topup-req-pay]") : null;
   if(pb) chatTopUpReqPay(pb.getAttribute("data-topup-req-pay"));
+  var sa = t && t.closest ? t.closest("[data-subchat-accept]") : null;
+  if(sa) subChatAnswer(sa.getAttribute("data-subchat-accept"), true);
+  var sd = t && t.closest ? t.closest("[data-subchat-decline]") : null;
+  if(sd) subChatAnswer(sd.getAttribute("data-subchat-decline"), false);
 });
 
 /* ================= Substitution picker (v52) =================
@@ -26753,10 +26822,32 @@ function subPickSend(idx, opt){
   // as any photo message) — not duplicated inside subPick.
   if(opt.kind === "photo" && opt.photo) body.img = opt.photo;
   subPicksLocal[idx] = { idx: idx, kind: opt.kind, name: opt.name, menuId: opt.menuId || "", barcode: opt.barcode || "", photo: opt.photo || "", price: (typeof opt.price === "number" ? opt.price : null), topUp: (opt.topUp && typeof opt.topUp === "object" ? opt.topUp : null) };
-  renderSubPicker();
+  subPickerSig = ""; renderSubPicker(); chatRender();
   fetchAuthed(CHAT_URL_BASE + encodeURIComponent(myOrderId) + "/messages/" + encodeURIComponent(mid) + ".json", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, 8000)
     .then(function(r){ if(!r.ok) throw new Error("pick send failed"); chatPoll(); })
     .catch(function(){ chatNote("That pick didn't send — please try again."); });
+}
+function subChatAnswer(msgId, accept){
+  var msg = null;
+  chatMsgs.forEach(function(m){ if(m.id === msgId) msg = m; });
+  if(!msg || !msg.subOffer) return;
+  var so = msg.subOffer, idx = +so.idx;
+  var orig = ((myOrder && myOrder.items) || [])[idx] || {};
+  if(!accept){
+    subTopUpPrompt = null;
+    subPickSend(idx, { kind: "refund", name: orig.name || so.name, menuId: "", barcode: "", photo: "", price: null });
+    return;
+  }
+  var price = (typeof so.price === "number" ? so.price : Number(so.price) || 0);
+  var opt = { kind: "menu", name: so.name, menuId: so.menuId || "", barcode: "", photo: so.photo || msg.img || "", price: price };
+  var origUnit = +orig.price || 0, qty = +orig.qty || 1;
+  if(price > origUnit + 0.001){
+    subTopUpPrompt = { idx: idx, kind: "menu", name: opt.name, menuId: opt.menuId, barcode: "", photo: opt.photo, price: price, diffCents: Math.round((price - origUnit) * qty * 100) };
+    subPickerSig = ""; renderSubPicker(); chatRender();
+    var box = byId("subPickerBox"); if(box) box.scrollIntoView({block:"nearest"});
+    return;
+  }
+  subPickSend(idx, opt);
 }
 function renderSubPicker(){
   var box = byId("subPickerBox"); if(!box) return;
@@ -26798,13 +26889,17 @@ function renderSubPicker(){
       var drvPrice = Number(drvSub.subPrice) || 0;
       var drvMore = drvPrice - origUnit;
       var drvPicked = pick && pick.kind !== "refund" && pick.menuId && pick.menuId === drvSub.menuId;
-      h += '<button type="button" class="sub-opt' + (drvPicked ? " picked" : "") + (drvMore > 0.001 ? " pricey" : "") + '" data-subpick-idx="' + idx + '" data-subpick-kind="menu" data-subpick-menuid="' + escapeHtml(drvSub.menuId || "") + '" data-subpick-name="' + escapeHtml(drvSub.subName) + '" data-subpick-price="' + drvPrice + '" data-subpick-photo="' + escapeHtml(drvSub.subImg || "") + '">'
+      h += '<div class="sub-opt' + (drvPicked ? " picked" : "") + (drvMore > 0.001 ? " pricey" : "") + '">'
         + (drvSub.subImg ? '<img src="' + escapeHtml(drvSub.subImg) + '" alt="Substitute Nick added">' : '')
         + '<span><span class="sub-name">' + escapeHtml(it.name) + ' \u2192 ' + escapeHtml(drvSub.subName) + '</span><br><span class="sub-meta">' + escapeHtml(drvSub.subSize || "") + (drvSub.subSize ? ' · ' : '') + money(drvPrice)
         + (drvMore > 0.001 ? ' · <span class="sub-more">+' + money(drvMore * (+it.qty || 1)) + ' more — pay only the difference</span>'
           : drvMore < -0.001 ? ' · ' + money(-drvMore * (+it.qty || 1)) + ' less — difference refunded to you'
           : ' · same price — no extra charge')
-        + '</span></span>' + (drvPicked ? '<span class="sub-picked-badge">✓ Accepted</span>' : '') + '</button>';
+        + '</span></span>' + (drvPicked ? '<span class="sub-picked-badge">✓ Accepted</span>' : '') + '</div>'
+        + '<div class="sub-action-row">'
+        + '<button type="button" class="sub-opt sub-accept-btn" data-subpick-idx="' + idx + '" data-subpick-kind="menu" data-subpick-menuid="' + escapeHtml(drvSub.menuId || "") + '" data-subpick-name="' + escapeHtml(drvSub.subName) + '" data-subpick-price="' + drvPrice + '" data-subpick-photo="' + escapeHtml(drvSub.subImg || "") + '">✓ Accept substitution</button>'
+        + '<button type="button" class="sub-opt sub-decline-btn" data-subpick-idx="' + idx + '" data-subpick-kind="refund" data-subpick-name="' + escapeHtml(it.name) + '">✕ Decline — refund</button>'
+        + '</div>';
     }
     if(!allPhotos.length && !hasDrvSub) h += '<p class="sub-wait">Nick is looking for a substitute — he\'ll send you a photo here when he finds one.</p>';
     (hasDrvSub ? [] : photos).forEach(function(ph){
@@ -26830,7 +26925,7 @@ function renderSubPicker(){
       });
     }
     var refundPicked = pick && pick.kind === "refund";
-    h += '<button type="button" class="sub-opt' + (refundPicked ? " picked" : "") + '" data-subpick-idx="' + idx + '" data-subpick-kind="refund" data-subpick-name="' + escapeHtml(it.name) + '">'
+    if(!hasDrvSub) h += '<button type="button" class="sub-opt' + (refundPicked ? " picked" : "") + '" data-subpick-idx="' + idx + '" data-subpick-kind="refund" data-subpick-name="' + escapeHtml(it.name) + '">'
       + '<span><span class="sub-name">' + (hasDrvSub ? 'Decline — refund instead' : 'Refund instead') + '</span><br><span class="sub-meta">No substitute — get this item refunded</span></span>'
       + (refundPicked ? '<span class="sub-picked-badge">✓ Picked</span>' : '') + '</button>';
     if(pick){
