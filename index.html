@@ -415,6 +415,89 @@ body .pg.pg-hidden{display:none !important}
   .hero h1{font-size:clamp(28px,5vw,40px)}
   .wrap{padding-left:calc(18px + env(safe-area-inset-left,0px));padding-right:calc(18px + env(safe-area-inset-right,0px))}
 }
+
+/* Mobile-first (nick, Dec 8 2026): layout pass. Desktop rules
+   above are untouched; everything below only applies at phone widths
+   (media-query detection), so nothing overlays, scrunches, or clips
+   on mobile: order-status tags flow under the heading/order id, item
+   cards stack price over full-width quantity/Add controls, cart lines
+   breathe, and every tap target stays at least 44px. */
+@media (max-width:700px){
+  html,body{max-width:100%;overflow-x:hidden}
+  .wrap{padding-left:calc(12px + env(safe-area-inset-left,0px));padding-right:calc(12px + env(safe-area-inset-right,0px))}
+  section{padding:20px 0}
+  .panel{padding:16px;border-radius:16px;min-width:0}
+  .status-panel{padding:16px;min-width:0}
+  .order-id{overflow-wrap:anywhere}
+  #progressTags{justify-content:flex-start !important;max-width:100% !important}
+  .main-nav{gap:4px;padding-left:8px;padding-right:8px}
+  .main-nav button{padding:9px 11px;font-size:14px}
+  .hero{padding:20px 0 24px}
+  .hero p.lead{font-size:16px}
+  .sec-head h2{font-size:24px}
+  .cat-card-body{padding:14px;flex-wrap:wrap}
+  .cat-card-body strong{font-size:20px}
+  .page-top-row{gap:10px}
+  .page-top-row .btn,.page-top-row .back-btn{flex:1 1 150px;margin-bottom:0;text-align:center;justify-content:center;border-radius:14px;min-height:52px}
+  .search input{font-size:16px;padding:12px 14px}
+  .grid{gap:12px}
+  .card{min-width:0}
+  .card-body{padding:12px;gap:8px;min-width:0}
+  .card-body h4{font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+  .cat-badge,.oos-tag{top:8px;font-size:10px;padding:5px 8px;max-width:calc(100% - 16px);white-space:normal;text-align:center}
+  .cat-badge{right:8px}.oos-tag{left:8px}
+  .price-row{flex-direction:column;align-items:stretch;gap:10px}
+  .card-controls{align-items:stretch;width:100%;gap:10px}
+  .card-controls .stepper{justify-content:space-between;width:100%}
+  .stepper button{width:44px;height:44px;flex:0 0 44px}
+  .stepper .qty{min-width:28px}
+  .add-btn{width:100%;min-height:44px;padding:10px 12px;white-space:normal}
+  .meal-box{padding:12px;gap:10px;min-width:0}
+  .opt-btn{min-height:44px;padding:9px 13px}
+  .meal-add{min-height:48px}
+  .ff-tabs{gap:8px}
+  .ff-tab{min-width:0;flex:1 1 100px;padding:12px 8px;font-size:15px}
+  .item-row{gap:10px;padding:10px;margin-bottom:10px;min-height:68px}
+  .item-row img{width:48px;height:48px}
+  .item-row .item-row-name{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+  .item-row .item-row-meta{font-size:12px;line-height:1.3}
+  .app-row{gap:10px;padding:12px;margin-bottom:10px;min-height:64px}
+  .app-row img{width:44px;height:44px}
+  .tile-grid{gap:12px}
+  .tile .tile-name{padding:8px;line-height:1.3;overflow-wrap:anywhere}
+  .wen-card .wen-card-body{padding:12px;gap:8px}
+  .detail-body{padding:14px 12px 0}
+  .detail-hero{padding:10px 12px 0}
+  .meal-cards{grid-template-columns:1fr}
+  .comp-row,.cust-row{flex-wrap:wrap}
+  .checkout{gap:14px}
+  .field input,.field textarea,.field select{font-size:16px;padding:12px}
+  .seg{gap:8px}
+  .seg button{flex:1 1 132px;min-height:48px;padding:10px 12px}
+  .cta-row{gap:10px}
+  .cta-row .btn{flex:1 1 150px;min-height:50px;padding:12px 14px;text-align:center}
+  .cart-lines{gap:14px}
+  .cart-line{gap:14px;padding-bottom:14px;min-width:0}
+  .cart-line>div{min-width:0;overflow-wrap:anywhere}
+  .cart-line>div:last-child{flex:0 0 auto;text-align:right}
+  .cart-note{min-height:44px;padding:10px 12px;font-size:16px}
+  .totals div{gap:14px}
+  .totals div span:first-child{min-width:0;overflow-wrap:anywhere}
+  .chat-box{padding:12px}
+  .chat-input{gap:8px}
+  .chat-input input{font-size:16px;padding:12px}
+  .mobile-bar{left:calc(10px + env(safe-area-inset-left,0px));right:calc(10px + env(safe-area-inset-right,0px));padding:10px 12px;gap:10px}
+  .mobile-bar button{flex:0 0 auto;min-height:48px}
+  .lookup-row input{flex:1 1 160px;font-size:16px}
+  .sub-opt{padding:10px;gap:10px}
+  .sub-opt img{width:48px;height:48px;flex-basis:48px}
+}
+@media (max-width:380px){
+  .main-nav button{padding:8px 9px;font-size:13px}
+  .grid{gap:10px}
+  .card-body{padding:10px}
+  .panel,.status-panel{padding:14px}
+}
 #custIdModal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:300;padding:16px;overflow:hidden;color:#fff;display:flex;align-items:center;justify-content:center}
 #custIdCard{width:min(340px,calc(100vw - 32px));background:#141414;border:1px solid #333;border-radius:16px;padding:12px;box-shadow:0 18px 50px rgba(0,0,0,.6)}
 #custIdCard h2{font-size:17px;margin:0 0 4px}
@@ -794,8 +877,8 @@ body .pg.pg-hidden{display:none !important}
 
         <div class="status-panel" id="statusPanel" style="display:none">
           <h4 style="margin:0 0 6px;font-family:Archivo">Your order status</h4>
-          <div id="progressTags" style="position:absolute;top:12px;right:14px;display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;max-width:min(340px,58%)"></div>
           <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap"><span class="order-id" id="statusOrderId"></span><span class="status-badge status-pending" id="statusBadge">Pending</span></div>
+          <div id="progressTags" style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-start;max-width:100%;margin:10px 0 2px"></div>
           <p id="statusText" style="font-weight:800;margin:10px 0 4px">Waiting for Nick to confirm…</p>
           <p class="disclaimer" id="statusNote" style="margin:0"></p>
           <p class="disclaimer" id="statusContact" style="margin:6px 0 0;display:none"></p>
@@ -878,7 +961,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-27</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 8, 2026 · Version cust-2026-12-08-28</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -23590,7 +23673,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-08-27";
+var MENU_VERSION = "cust-2026-12-08-28";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -25996,7 +26079,7 @@ function renderProgressTags(){
   var box = byId("progressTags"); if(!box) return;
   var idx = progressStage(myOrder);
   box.innerHTML = PROGRESS_STAGES.map(function(label, i){
-    var style = "font-size:10px;font-weight:800;padding:2px 6px;border-radius:999px;border:1px solid var(--line);white-space:nowrap;";
+    var style = "font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px;border:1px solid var(--line);white-space:nowrap;line-height:1.25;";
     /* cust-2026-12-08-09 (nick): every stage reached — including the
        current one — is green with a check; unreached stages stay plain.
        No blue current-stage state. */
