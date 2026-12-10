@@ -987,7 +987,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 9, 2026 · Version cust-2026-12-09-15</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 9, 2026 · Version cust-2026-12-09-16</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -23883,7 +23883,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-09-15";
+var MENU_VERSION = "cust-2026-12-09-16";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -29052,6 +29052,8 @@ function menuApiReplaceStore(store, items, deletedIds){
      (a new chain before nick re-seeds), keep that chain's baked-in items —
      the API must never silently delete a whole restaurant. Once the
      payload includes the chain, it replaces the baked copy as usual. */
+  var bakedImg = {};
+  PRODUCTS.forEach(function(p){ if(p && p.id && p.img) bakedImg[p.id] = p.img; });
   var apiCats = {};
   if(store === "fastfood") items.forEach(function(it){ if(it && it.cat) apiCats[it.cat] = true; });
   var deletedSet = {};
@@ -29078,6 +29080,10 @@ function menuApiReplaceStore(store, items, deletedIds){
        Han-Dee Hugo's is "hotspot", not "gas". */
     if(FF_CHAINS.indexOf(it.cat) >= 0) it.store = it.cat;
     else if(it.store === "gas" || it.cat === "gas") it.store = "hotspot";
+    /* PHOTO GUARD (nick, Dec 9 2026): central items that arrive without
+       a photo keep their baked-in photo — the API must never blank a
+       picture the portal already has (56 Taco Bell items lost theirs). */
+    if(!it.img && bakedImg[it.id]) it.img = bakedImg[it.id];
     PRODUCTS.push(it);
     menuApiBuiltinIds[it.id] = true;
     MENU_BASE[it.id] = {price: it.price, aisle: (typeof it.aisle === "number" ? it.aisle : null), oos: !!it.oos};
