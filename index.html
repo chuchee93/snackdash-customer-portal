@@ -987,7 +987,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 9, 2026 · Version cust-2026-12-09-12</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 9, 2026 · Version cust-2026-12-09-13</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -23768,7 +23768,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-09-12";
+var MENU_VERSION = "cust-2026-12-09-13";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -28905,7 +28905,7 @@ function menuApiStoreOf(p){
   if(p.cat === "gas") return "gas";
   return "walmart";
 }
-function menuApiReplaceStore(store, items){
+function menuApiReplaceStore(store, items, deletedIds){
   if(!menuApiBuiltinIds){
     menuApiBuiltinIds = {};
     PRODUCTS.forEach(function(p){ menuApiBuiltinIds[p.id] = true; });
@@ -28918,8 +28918,12 @@ function menuApiReplaceStore(store, items){
      payload includes the chain, it replaces the baked copy as usual. */
   var apiCats = {};
   if(store === "fastfood") items.forEach(function(it){ if(it && it.cat) apiCats[it.cat] = true; });
+  var deletedSet = {};
+  (deletedIds || []).forEach(function(id){ deletedSet[id] = true; });
   for(var i = PRODUCTS.length - 1; i >= 0; i--){
     var p = PRODUCTS[i];
+    /* Driver-deleted tombstone: drop even a baked-in / chain-guarded copy. */
+    if(deletedSet[p.id]) { PRODUCTS.splice(i, 1); continue; }
     if(store === "fastfood" && FF_CHAINS.indexOf(p.cat) >= 0 && !apiCats[p.cat]) continue;
     if(menuApiBuiltinIds[p.id] && menuApiStoreOf(p) === store) PRODUCTS.splice(i, 1);
   }
@@ -28957,7 +28961,7 @@ function menuApiFetchStore(store){
       if(!j || !Array.isArray(j.items)) throw new Error("menu api bad data");
       if(menuApiVersions[store] === j.version) return false; /* same version — nothing changed */
       menuApiVersions[store] = j.version || "";
-      menuApiReplaceStore(store, j.items);
+      menuApiReplaceStore(store, j.items, j.deletedIds);
       return true;
     })
     .catch(function(){ return false; }) /* worker unreachable / not set up — keep the baked-in menu */
