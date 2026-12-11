@@ -638,6 +638,26 @@ body .pg.pg-hidden{display:none !important}
    right (same condition that makes the shutter ready). White = move
    your face; green = lined up, tap the shutter. */
 #custIdCard.face.selfie #custIdCrosshair.aligned{border-color:#22c55e!important;box-shadow:0 0 0 2px rgba(34,197,94,.35),0 0 18px rgba(34,197,94,.45)}
+/* cust-2026-12-11-11 photo fallback (nick, Dec 11 2026): the live loop
+   could not read his clear, steady, well-lit NC license in 18s + 19s.
+   Diagnosis on his actual video frames: both decoders fail on every
+   frame at every scale/preprocessing — the dense PDF417's modules are
+   smeared at video-frame quality — while a clean synthetic code decodes
+   at 1.5px/module, so the decoders are fine and the image is the
+   problem. The live WASM path only ever saw the centre 42% band, and
+   the code's top rows sit above it in most holds. A high-resolution
+   still photo, decoded with the full battery (WASM full-frame + all JS
+   rotations + upscale + threshold), is the reliable read. The button
+   lives in its own row below the torch, never inside the frame; after
+   ~5s with no live decode it highlights and a hint offers it. Hidden
+   in face mode (the face step has its own shutter) and passport mode
+   (OCR, not barcode). */
+#custIdPhotoRow{margin-top:8px}
+#custIdPhotoBtn{width:100%;min-height:48px;border-radius:12px;border:2px solid rgba(255,255,255,.35);background:#1e3a5f;color:#fff;font:inherit;font-weight:900;cursor:pointer}
+#custIdPhotoBtn:disabled{opacity:.55;cursor:default}
+#custIdPhotoBtn.offer{border-color:#facc15;box-shadow:0 0 0 3px rgba(250,204,21,.35)}
+#custIdPhotoHint{color:#fde68a;font-weight:700;font-size:13px;text-align:center;min-height:18px;margin-top:6px}
+#custIdCard.face #custIdPhotoRow{visibility:hidden}
 /* cust-2026-12-11-06 screen flash (nick: Retina-Flash style — the face
    step's light source, replacing the torch the front camera does not
    have). Full white, brief, pointer-events:none so Cancel stays
@@ -1390,7 +1410,7 @@ body[data-page="landing"] .top-btn{background:#DE0202}
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 11, 2026 · Version cust-2026-12-11-10</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 11, 2026 · Version cust-2026-12-11-11</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -1405,6 +1425,7 @@ body[data-page="landing"] .top-btn{background:#DE0202}
     </div>
     <div id="custIdScannerBox" style="position:relative;background:#000;border-radius:12px;overflow:hidden"><div id="custIdReader"></div><div id="custIdCrosshair" style="position:absolute;pointer-events:none;border:3px solid rgba(255,255,255,.85);border-radius:14px"></div><div id="custIdPassportFrame"><i class="pfc tl"></i><i class="pfc tr"></i><i class="pfc bl"></i><i class="pfc br"></i></div><div id="custIdScanLine"></div><div id="custIdResult" hidden><div id="custIdResultCircle"></div><div id="custIdResultText" style="font-size:22px;font-weight:900;text-align:center"></div><p id="custIdResultSub" style="color:#c8d3e0;text-align:center"></p></div></div>
     <div id="custIdFaceFlash"></div><div id="custIdFaceRow"><div style="display:flex;justify-content:center"><button type="button" id="custIdFaceShutter" aria-label="Take photo"></button></div><div id="custIdFaceBanner"></div></div><div style="display:flex;justify-content:center;margin-top:8px"><button type="button" class="custTorchBtn" id="custIdTorchBtn" aria-pressed="false" aria-label="Torch not available on this camera" title="Torch not available on this camera" disabled>🔦</button></div>
+    <div id="custIdPhotoRow"><button type="button" id="custIdPhotoBtn">📷 Take a photo of the barcode</button><div id="custIdPhotoHint"></div></div>
     <p id="custIdErr" style="color:#fca5a5;font-weight:700;min-height:20px;margin:2px 0"></p>
     <div style="margin-top:10px;display:flex;gap:10px">
       <button type="button" id="custIdAgainBtn" style="flex:1">Scan again</button>
@@ -26413,7 +26434,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-11-10";
+var MENU_VERSION = "cust-2026-12-11-11";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -27476,7 +27497,7 @@ function ageBadgeHtml(p){ var r = restrictedForItem(p); return r ? '<span class=
    category + timestamp are kept/sent. Never ID number/name/DOB. */
 var _custIdPass = { pass:false, requiredAge:0, category:"", checkedAt:null, docType:"" };
 var _custIdPending = null;
-var _custIdScan = { requiredAge:21, category:"", html5:null, lastAt:0, stream:null, timer:null, frames:0, scanning:false, reader:null, det:null, lastErr:"", errCount:0, docType:"license", ocrBusy:false, ocrFails:0, ocrGen:0, lastOcrAt:0, video:null, lastCap:null, lastCapCanvas:null };
+var _custIdScan = { requiredAge:21, category:"", html5:null, lastAt:0, stream:null, timer:null, frames:0, scanning:false, reader:null, det:null, lastErr:"", errCount:0, docType:"license", ocrBusy:false, ocrFails:0, ocrGen:0, lastOcrAt:0, video:null, lastCap:null, lastCapCanvas:null, photoBusy:false, photoOffered:false, scanStartedAt:0, photoTries:0 };
 /* cust-2026-12-10-21: customer ID torch (same gate as driver v1.53 torch).
    Button lives centered below the camera box; track is set when the camera
    stream starts, reset when the scanner stops. iOS Safari exposes no torch
@@ -27487,7 +27508,15 @@ function _custIdTorchCaps(caps){ if(!caps || caps.torch == null) return false; i
 function _custIdTorchSetTrack(track){ var st = _custIdTorch; st.gen++; st.track = track || null; st.on = false; var caps = null; if(track && track.getCapabilities){ try{ caps = track.getCapabilities(); }catch(e){} } st.supported = _custIdTorchCaps(caps); _custIdTorchRender(); }
 function _custIdTorchApply(on){ var st = _custIdTorch, gen = st.gen, p; try{ if(st.track && st.track.applyConstraints) p = st.track.applyConstraints({ advanced: [{ torch: !!on }] }); else return Promise.resolve(false); }catch(e){ return Promise.resolve(false); } return Promise.resolve(p).then(function(){ if(st.gen === gen){ st.on = !!on; _custIdTorchRender(); } return true; }).catch(function(){ if(st.gen === gen){ st.on = false; st.supported = false; _custIdTorchRender(); } return false; }); }
 function _custIdTorchToggle(){ if(!_custIdTorch.supported) return Promise.resolve(false); return _custIdTorchApply(!_custIdTorch.on); }
-function _custIdTorchReset(){ var st = _custIdTorch; if(st.on){ try{ _custIdTorchApply(false); }catch(e){} } st.gen++; st.track = null; st.on = false; st.supported = false; _custIdTorchRender(); }
+/* cust-2026-12-11-11 (nick): the torch belongs to the step that turned
+   it on — it must switch OFF the moment a step is complete (pass, fail,
+   cancel) and never carry into the next step. Torch-off is a plain
+   command: set state off synchronously and issue the constraint, with
+   no generation games, so it can never be skipped by the gen race in
+   _custIdTorchApply (reset bumps gen right after calling apply, so the
+   apply promise's gen check always fails). */
+function _custIdTorchOff(){ var st = _custIdTorch; st.on = false; _custIdTorchRender(); if(st.track && st.track.applyConstraints){ try{ return Promise.resolve(st.track.applyConstraints({ advanced: [{ torch: false }] })).catch(function(){}); }catch(e){} } return Promise.resolve(false); }
+function _custIdTorchReset(){ var st = _custIdTorch; try{ _custIdTorchOff(); }catch(e){} st.gen++; st.track = null; st.on = false; st.supported = false; _custIdTorchRender(); }
 function _custAamvaDate(v){
   v = String(v || "").replace(/\D/g, "");
   if(v.length !== 8) return null;
@@ -27664,6 +27693,7 @@ function custIdExpiredChatLog(){
   return true;
 }
 function _custIdShowResult(res){
+  try{ _custIdTorchOff(); }catch(e){} /* cust-2026-12-11-11 (nick): torch dies the moment the step ends — pass or fail */
   var box=byId("custIdResult"), circle=byId("custIdResultCircle"), txt=byId("custIdResultText"), sub=byId("custIdResultSub"), ch=byId("custIdCrosshair");
   box.hidden=false;
   circle.className = res.pass ? "pass" : "fail";
@@ -27825,23 +27855,113 @@ function _custIdDecodeCanvas(src){
   return null;
 }
 /* v1.01/cust-15: zxing-wasm (ZXing-C++) primary PDF417 decoder on
-   the centre band, tryHarder/rotate/invert/downscale; ZXing-JS
+   the full frame (cust-11: was the centre 42% band — see below),
+   tryHarder/rotate/invert/downscale; ZXing-JS
    TRY_HARDER fallback. Dense real IDs need the stronger reader. */
+/* cust-2026-12-11-11 (nick): the live WASM reader now sees the FULL
+   frame, not the centre 42% band — the band cut the code's top rows in
+   most holds (his video: code top at ~21% of frame height, band starts
+   at 29%), so the primary reader never saw the whole code. WASM is
+   async and fast enough for the full frame; the busy gate still
+   throttles it. _custIdWasmRead is shared with the photo battery. */
+function _custIdWasmRead(canvas){
+  var img = canvas.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, canvas.width, canvas.height);
+  return ZXingWASM.readBarcodes(img, { formats: ["PDF417"], tryHarder: true, tryRotate: true, tryInvert: true, tryDownscale: true, maxNumberOfSymbols: 1 })
+    .then(function(res){ return (res && res.length) ? res[0].text : null; });
+}
 function _custIdWasmDecode(cap){
   if(!(window.ZXingWASM && ZXingWASM.readBarcodes) || _custIdScan.wasmBusy) return;
   _custIdScan.wasmBusy = true;
   try{
-    var bandH = Math.round(cap.height * 0.42), bandY = Math.round((cap.height - bandH) / 2);
-    var bc = _custIdScan.bandCanvas || (_custIdScan.bandCanvas = document.createElement("canvas"));
-    bc.width = cap.width; bc.height = bandH;
-    var bx = bc.getContext("2d", { willReadFrequently: true });
-    bx.drawImage(cap, 0, bandY, cap.width, bandH, 0, 0, cap.width, bandH);
-    var img = bx.getImageData(0, 0, bc.width, bc.height);
-    ZXingWASM.readBarcodes(img, { formats: ["PDF417"], tryHarder: true, tryRotate: true, tryInvert: true, tryDownscale: true, maxNumberOfSymbols: 1 })
-      .then(function(res){ _custIdScan.wasmBusy = false; _custIdScan.wasmOk = true;
-        if(res && res.length && _custIdScan.scanning) _custIdOnPayload(res[0].text); })
+    _custIdWasmRead(cap)
+      .then(function(t){ _custIdScan.wasmBusy = false; _custIdScan.wasmOk = true;
+        if(t && _custIdScan.scanning) _custIdOnPayload(t); })
       .catch(function(e){ _custIdScan.wasmBusy = false; _custIdScan.lastErr = "wasm: " + String((e && e.message) || e).slice(0, 60); });
   }catch(e){ _custIdScan.wasmBusy = false; _custIdScan.lastErr = "wasm: " + String((e && e.message) || e).slice(0, 60); }
+}
+function _custIdScaledCanvas(src, f){
+  var c = document.createElement("canvas");
+  c.width = Math.max(10, Math.round(src.width * f)); c.height = Math.max(10, Math.round(src.height * f));
+  var x = c.getContext("2d", { willReadFrequently: true });
+  x.imageSmoothingEnabled = true; x.imageSmoothingQuality = "high";
+  x.drawImage(src, 0, 0, c.width, c.height);
+  return c;
+}
+function _custIdThresholdCanvas(src){
+  var c = document.createElement("canvas"); c.width = src.width; c.height = src.height;
+  var x = c.getContext("2d", { willReadFrequently: true });
+  x.drawImage(src, 0, 0);
+  var img = x.getImageData(0, 0, c.width, c.height), d = img.data, g = new Uint8Array(c.width * c.height), sum = 0, i;
+  for(i = 0; i < d.length; i += 4){ g[i / 4] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; sum += g[i / 4]; }
+  var mean = sum / g.length;
+  for(i = 0; i < d.length; i += 4){ var v = g[i / 4] < mean ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; }
+  x.putImageData(img, 0, 0);
+  return c;
+}
+function _custIdPhotoHint(t){ var h = byId("custIdPhotoHint"); if(h) h.textContent = t || ""; }
+function _custIdPhotoOffer(on){
+  var b = byId("custIdPhotoBtn"); if(b) b.classList.toggle("offer", !!on);
+  if(on) _custIdPhotoHint("Live scan isn't catching it — tap to take a high-resolution photo instead.");
+}
+function _custIdPhotoReset(){
+  _custIdScan.photoBusy = false; _custIdScan.photoOffered = false; _custIdScan.photoTries = 0;
+  var b = byId("custIdPhotoBtn");
+  if(b){ b.disabled = false; b.classList.remove("offer"); b.textContent = "📷 Take a photo of the barcode"; }
+  _custIdPhotoHint("");
+}
+function _custIdCaptureStill(){
+  /* Full native-resolution still from the live video element (no 1920
+     cap — the photo battery wants every pixel the camera offers). */
+  var v = _custIdScan.video;
+  if(!v || !(v.videoWidth > 0)) return null;
+  var c = document.createElement("canvas");
+  c.width = v.videoWidth; c.height = v.videoHeight;
+  c.getContext("2d", { willReadFrequently: true }).drawImage(v, 0, 0);
+  return c;
+}
+async function _custIdDecodeStill(still){
+  /* Photo battery, cheapest first, yielding between steps so the UI
+     stays live. Returns payload text or null. Fail-closed: a photo
+     that does not decode simply returns null — never a pass on a guess.
+     The JS reader is the slow sync one, so its attempts run on a
+     1920-capped copy; WASM gets the full-res still. */
+  var t;
+  try{ t = await _custIdWasmRead(still); if(t) return t; }catch(e){}
+  await new Promise(function(r){ setTimeout(r, 0); });
+  try{
+    if(still.width < 1920){ var up = _custIdScaledCanvas(still, 1.5); t = await _custIdWasmRead(up); if(t) return t; }
+  }catch(e){}
+  await new Promise(function(r){ setTimeout(r, 0); });
+  try{ var cap = _custIdScaledCanvas(still, Math.min(1, 1920 / still.width)); t = _custIdDecodeCanvas(cap); if(t) return t; }catch(e){}
+  await new Promise(function(r){ setTimeout(r, 0); });
+  try{ var th = _custIdThresholdCanvas(still); t = await _custIdWasmRead(th); if(t) return t; }catch(e){}
+  await new Promise(function(r){ setTimeout(r, 0); });
+  try{ var thc = _custIdScaledCanvas(th, Math.min(1, 1920 / th.width)); t = _custIdDecodeCanvas(thc); if(t) return t; }catch(e){}
+  return null;
+}
+function _custIdTakePhoto(){
+  if(_custIdScan.photoBusy || !_custIdScan.scanning || _custIdFace.active || _custIdScan.docType === "passport") return;
+  var v = _custIdScan.video;
+  if(!v || !(v.videoWidth > 0)){ _custIdPhotoHint("Camera isn't ready — hold steady and try again."); return; }
+  _custIdScan.photoBusy = true;
+  var btn = byId("custIdPhotoBtn");
+  if(btn){ btn.disabled = true; btn.textContent = "Reading photo…"; }
+  _custIdPhotoHint("Reading the photo — hold still…");
+  var still = _custIdCaptureStill();
+  if(!still){
+    _custIdScan.photoBusy = false;
+    if(btn){ btn.disabled = false; btn.textContent = "📷 Take a photo of the barcode"; }
+    _custIdPhotoHint("Could not capture — hold the ID steady and tap again.");
+    return;
+  }
+  _custIdDecodeStill(still).then(function(text){
+    _custIdScan.photoBusy = false;
+    if(btn){ btn.disabled = false; btn.textContent = "📷 Take a photo of the barcode"; }
+    if(!_custIdScan.scanning) return; /* closed while the photo was reading */
+    if(text){ _custIdScan.photoOffered = true; _custIdPhotoOffer(false); _custIdOnPayload(text); return; }
+    _custIdScan.photoTries = (_custIdScan.photoTries || 0) + 1;
+    _custIdPhotoHint("Photo didn't read — hold the ID steady in good light and tap again.");
+  });
 }
 var _custIdRotCycle = [0, 0, 90, 0, 180, 0, 270];
 function _custIdScanFrame(src){
@@ -28121,6 +28241,11 @@ function _custIdExitFace(){
   var f = byId("custIdFaceFlash"); if(f) f.classList.remove("on");
 }
 function _custIdEnterFace(res){
+  /* cust-2026-12-11-11 (nick): the barcode step is over — its torch goes
+     OFF here and never carries into the front-photo step. The button
+     stays usable in the new step (torch off, availability re-derived
+     from the still-live rear track). */
+  try{ _custIdTorchOff(); if(_custIdScan.stream) _custIdTorchSetTrack(_custIdScan.stream.getVideoTracks ? _custIdScan.stream.getVideoTracks()[0] : null); }catch(e){}
   _custIdFace.gen = (_custIdFace.gen || 0) + 1; var gen = _custIdFace.gen; /* v1.74: every async chain below checks gen — a restart (Scan again / Cancel) invalidates stale chains, so an old compare can never overwrite a new scan's result */
   _custIdFace.docRes = res; _custIdFace.active = true; _custIdFace.live = false; _custIdFace.blinkSeen = false; _custIdFace.idCanvas = null; _custIdFace.idDesc = null;
   var card = byId("custIdCard"); if(card) card.classList.add("face");
@@ -28274,6 +28399,7 @@ function stopCustIdScanner(){
   _custIdExitFace();
   _custIdScan.video = null;
   _custIdTorchReset();
+  try{ _custIdPhotoReset(); }catch(e){}
   _custIdScan.scanning = false;
   _custIdScan.ocrGen++; /* stale OCR promises from a closed session are ignored */
   _custIdScan.ocrBusy = false;
@@ -28313,6 +28439,9 @@ function _custIdLoopTick(video){
         }catch(e){}
         _custIdPassportTick(cap);
       } else {
+        /* cust-2026-12-11-11: ~5s with no live decode — offer the photo
+           instead of running out the clock to a fail. Offer once per scan. */
+        if(!_custIdFace.active && _custIdScan.scanStartedAt && !_custIdScan.photoOffered && (Date.now() - _custIdScan.scanStartedAt) > 5000){ _custIdScan.photoOffered = true; _custIdPhotoOffer(true); }
         _custIdWasmDecode(cap);
         if(window.ZXing && ZXing.PDF417Reader) text = _custIdScanFrame(cap);
         else _custIdScan.frames = (_custIdScan.frames || 0) + 1;
@@ -28360,13 +28489,16 @@ function startCustIdScanner(){
     return;
   }
   _custIdScan.scanning = true;
+  _custIdScan.scanStartedAt = Date.now(); _custIdScan.photoOffered = false; _custIdScan.photoTries = 0; _custIdScan.photoBusy = false;
+  _custIdPhotoReset();
+  var _pr = byId("custIdPhotoRow"); if(_pr) _pr.style.display = (_custIdScan.docType === "passport") ? "none" : "";
   _custIdFeedback(true);
   _custIdSetStatus("Scanning\u2026 starting camera");
   var video = document.createElement("video");
   video.setAttribute("playsinline", ""); video.muted = true; video.autoplay = true;
   byId("custIdReader").appendChild(video);
   _custIdScan.video = video; /* cust-2026-12-11-06: face step snaps from the same video element */
-  navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }).then(function(stream){
+  navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 3840 }, height: { ideal: 2160 } }, audio: false }).then(function(stream){
     if(!_custIdScan.scanning){ stream.getTracks().forEach(function(t){ t.stop(); }); return; }
     _custIdScan.stream = stream; video.srcObject = stream;
     _custIdTorchSetTrack(stream.getVideoTracks ? stream.getVideoTracks()[0] : null);
@@ -28397,6 +28529,7 @@ function _custIdSetDocType(t){
   var map={license:"custIdDocLicenseBtn",military:"custIdDocMilitaryBtn",passport:"custIdDocPassportBtn"};
   Object.keys(map).forEach(function(k){ var b=byId(map[k]); if(b) b.classList.toggle("sel", k===t); });
   var box=byId("custIdScannerBox"); if(box) box.classList.toggle("mrz", t==="passport");
+  var pr2=byId("custIdPhotoRow"); if(pr2) pr2.style.display = (t==="passport") ? "none" : "";
   var pf=byId("custIdPassportFrame"); if(pf) pf.classList.toggle("on", t==="passport");
   byId("custIdCat").textContent=_custIdCatText();
   if(byId("custIdModal").hidden===false) startCustIdScanner();
@@ -32193,6 +32326,7 @@ byId("custIdCloseBtn").addEventListener("click", closeCustIdScanner);
 })();
 byId("custIdAgainBtn").addEventListener("click", function(){ _custIdScan.lastAt=0; startCustIdScanner(); });
 byId("custIdTorchBtn").addEventListener("click", function(){ _custIdTorchToggle(); });
+byId("custIdPhotoBtn").addEventListener("click", function(){ _custIdTakePhoto(); });
 byId("custIdDocLicenseBtn").addEventListener("click", function(){ _custIdSetDocType("license"); });
 byId("custIdDocMilitaryBtn").addEventListener("click", function(){ _custIdSetDocType("military"); });
 byId("custIdDocPassportBtn").addEventListener("click", function(){ _custIdSetDocType("passport"); });
