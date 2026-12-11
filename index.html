@@ -134,6 +134,12 @@ section{padding:28px 0}
 .opt-row{display:flex;flex-wrap:wrap;gap:6px}
 .opt-btn{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 12px;font-weight:800;cursor:pointer;font-size:13px}
 .opt-btn.active{background:var(--brand);color:#fff;border-color:var(--brand)}
+/* cust-2026-12-10-12 (nick): every detail-sheet picker marks its selection
+   with class "on" (size, fry, drink, drink size, choices) but there was NO
+   .opt-btn.on rule — only .active — so a tap changed the total with no
+   visible selection at all. Selected options are now red fill + white
+   text, same as the other selected pills. */
+.opt-btn.on{background:#DE0202;color:#fff;border-color:#DE0202}
 .opt-btn:disabled{opacity:.45;cursor:not-allowed}
 .meal-box select{width:100%;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:9px 10px;font-weight:700}
 .meal-add{background:var(--brand);color:#fff;border:0;border-radius:12px;padding:11px 16px;font-weight:900;cursor:pointer;width:100%}
@@ -195,8 +201,18 @@ section{padding:28px 0}
 .detail-overlay{position:fixed;inset:0;z-index:80;background:rgba(16,36,62,.55);overflow-y:auto;-webkit-overflow-scrolling:touch}
 .detail-sheet{max-width:640px;margin:0 auto;background:var(--bg);min-height:100%;padding:0 0 40px}
 /* (nick, Dec 8 2026): on desktop the detail sheet is a centered card, not a full-height page — the top (close/star row) must stay on screen. */
-@media (min-width:700px){.detail-sheet{margin:16px auto;min-height:0;border-radius:20px;overflow:hidden}}
-.detail-top{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 0}
+/* cust-2026-12-10-12 (nick): was overflow:hidden — that makes the sheet
+   itself the close row's scroll container, so the sticky row scrolled away
+   with the sheet on desktop widths instead of pinning to the overlay.
+   overflow:clip keeps the rounded corners clipped without becoming a
+   scroll container, so sticky still anchors to the overlay. */
+@media (min-width:700px){.detail-sheet{margin:16px auto;min-height:0;border-radius:20px;overflow:clip}}
+/* cust-2026-12-10-12 (nick): the sheet opens full-screen under a translucent
+   status bar (viewport-fit=cover), so the close/star row used to sit under
+   the notch / Dynamic Island and read as cut off. The row is now sticky
+   with a real safe-area inset on EVERY path (not just browse opens), with
+   an opaque background so scrolled content never shows through it. */
+.detail-top{display:flex;justify-content:space-between;align-items:center;padding:calc(14px + env(safe-area-inset-top,0px)) 16px 8px;position:sticky;top:env(safe-area-inset-top,0px);z-index:3;background:var(--bg)}
 .detail-close{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;width:44px;height:44px;font-size:20px;font-weight:900;cursor:pointer}
 .detail-star{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;width:44px;height:44px;font-size:22px;font-weight:900;cursor:pointer}
 .detail-star.faved{color:#DE0202;border-color:var(--amber);background:var(--amber-soft)}
@@ -213,7 +229,12 @@ section{padding:28px 0}
 .comp-row .comp-cust{border:0;background:none;color:var(--brand);font-weight:900;cursor:pointer;font-size:14px;white-space:nowrap}
 .meal-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .meal-card{border:2px solid var(--line);background:var(--card);border-radius:14px;padding:12px;cursor:pointer;text-align:left;color:var(--ink)}
-.meal-card.active{border-color:var(--brand);background:var(--amber-soft)}
+/* cust-2026-12-10-12 (nick): the selected meal card was a pale pink box
+   (#FDECEC / --amber-soft) with near-white text in dark mode — unreadable.
+   Selected is now red fill + white text in BOTH modes, like the other
+   selected pills; the subtitle goes 85% white so it reads too. */
+.meal-card.active{border-color:#DE0202;background:#DE0202;color:#fff}
+.meal-card.active .mc-sub{color:rgba(255,255,255,.85)}
 .meal-card .mc-title{font-weight:900;font-family:"Archivo"}
 .meal-card .mc-sub{font-size:13px;color:var(--muted);font-weight:700;margin-top:2px}
 .meal-card .mc-price{font-weight:900;margin-top:6px}
@@ -697,15 +718,17 @@ body[data-page="landing"] .top-btn{background:#DE0202}
 #itemDetail.browse-detail .detail-body h3{font-size:22px}
 #itemDetail.browse-detail .detail-price{font-size:18px}
 #itemDetail.browse-detail .detail-add{position:static;min-height:52px;background:#DE0202}
-#itemDetail.browse-detail .detail-top{position:sticky;top:0;z-index:3;background:var(--bg);padding-bottom:8px} /* cust-2026-12-10-11: close/star stay on screen */
+#itemDetail.browse-detail .detail-top{position:sticky;top:env(safe-area-inset-top,0px);z-index:3;background:var(--bg);padding-bottom:8px} /* cust-2026-12-10-12: was top:0 — the row stuck under the notch/Dynamic Island */
 #itemDetail.browse-detail .detail-sheet{padding-bottom:120px}
 #itemDetail.browse-detail .meal-cards{margin-bottom:8px}
 #itemDetail.browse-detail .detail-body{padding-bottom:8px}
 /* cust-2026-12-10-09: item detail + checkout primary actions are red in the
    white/blue/red browse palette on every path, not just browse opens. */
 #itemDetail .detail-add{background:#DE0202}
-#itemDetail .meal-card.active{border-color:#DE0202;background:#FDECEC}
-#itemDetail.browse-detail .meal-card.active{border-color:#DE0202;background:#FDECEC}
+#itemDetail .meal-card.active{border-color:#DE0202;background:#DE0202;color:#fff}
+#itemDetail .meal-card.active .mc-sub{color:rgba(255,255,255,.85)}
+#itemDetail.browse-detail .meal-card.active{border-color:#DE0202;background:#DE0202;color:#fff}
+#itemDetail.browse-detail .meal-card.active .mc-sub{color:rgba(255,255,255,.85)}
 #itemDetail.browse-detail .detail-price{color:var(--ink)} /* cust-2026-12-10-11: was #01193D — invisible on the dark sheet in dark mode */
 </style>
 </head>
@@ -1198,7 +1221,7 @@ body[data-page="landing"] .top-btn{background:#DE0202}
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 10, 2026 · Version cust-2026-12-10-11</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 10, 2026 · Version cust-2026-12-10-12</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -25482,7 +25505,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-10-11";
+var MENU_VERSION = "cust-2026-12-10-12";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -26314,9 +26337,16 @@ function renderDetail(){
       var mealUnit = (mp && mp.price != null) ? (function(){ var o = detailOpts(); o.meal = {mealId:p.meal.mealId, frySize:dv.st.frySize, noFry:dv.st.noFry, drinkId:dv.st.drinkId, drinkSize:dv.st.drinkSize, noDrink:dv.st.noDrink}; return lineUnitPrice({id:p.id, opts:o}); })() : null;
       var baseUnit = (function(){ var o = detailOpts(); delete o.meal; return lineUnitPrice({id:p.id, opts:o}); })();
       var delta = (mealUnit != null && baseUnit != null) ? (mealUnit - baseUnit) : null;
+      /* cust-2026-12-10-12 (nick): the Add to Bag total and the meal-card
+         price used to be computed by two separate code paths in this same
+         render, so they could show two totals for one selection. The meal
+         card now shows `unit` — the exact variable the Add button shows —
+         whenever meal mode is active; mealUnit is only the comparison
+         price while item-only is picked. One total, computed once. */
+      var mealCardPrice = (dv.mealMode === "meal") ? unit : mealUnit;
       h += '<div class="detail-sec-title">Make it a meal?</div><div class="detail-sec-sub">' + (p.meal.side === "none" ? "Add a drink" : "Add a side and a drink") + '</div><div class="meal-cards">'
         + '<button type="button" class="meal-card' + (dv.mealMode === "item" ? " active" : "") + '" data-dmeal="item"><div class="mc-title">Item only</div><div class="mc-sub">Just the ' + escapeHtml(p.name) + '</div><div class="mc-price">' + (baseUnit == null ? "Price confirmed in store" : money(baseUnit)) + '</div></button>'
-        + '<button type="button" class="meal-card' + (dv.mealMode === "meal" ? " active" : "") + '" data-dmeal="meal"' + (mealUnit == null ? " disabled" : "") + '><div class="mc-title">' + escapeHtml(p.name) + ' Meal' + (delta != null ? " +$" + delta.toFixed(2) : "") + '</div><div class="mc-sub">' + (p.meal.side === "fries" ? "Fries + drink" : (p.meal.side === "none" ? "Drink included" : "Hash browns + drink")) + '</div><div class="mc-price">' + (mealUnit == null ? "Price confirmed in store" : money(mealUnit)) + '</div></button></div>';
+        + '<button type="button" class="meal-card' + (dv.mealMode === "meal" ? " active" : "") + '" data-dmeal="meal"' + (mealUnit == null ? " disabled" : "") + '><div class="mc-title">' + escapeHtml(p.name) + ' Meal' + (delta != null ? " +$" + delta.toFixed(2) : "") + '</div><div class="mc-sub">' + (p.meal.side === "fries" ? "Fries + drink" : (p.meal.side === "none" ? "Drink included" : "Hash browns + drink")) + '</div><div class="mc-price">' + (mealCardPrice == null ? "Price confirmed in store" : money(mealCardPrice)) + '</div></button></div>';
       if(dv.mealMode === "meal"){
         var fSize = p.meal.side === "fries" ? dv.st.frySize : "medium";
         if(p.meal.side !== "none"){
@@ -26324,7 +26354,13 @@ function renderDetail(){
         if(p.meal.side === "fries"){
           ["small","medium","large"].forEach(function(s){
             var fp = friesProdFor(p.store);
-            var fpPrice = fp && fp.price != null ? fp.price : null;
+            /* cust-2026-12-10-12 (nick): the label used fp.price (the medium
+               price, $3.49) for EVERY size, while the total math uses the
+               real per-size price (small $2.29 / large $4.49) — tapping
+               "Large fries $3.49" jumped the total +$1.00 with no visible
+               reason. Labels now use sizePrice, the same helper the total
+               uses, so label and total can never disagree again. */
+            var fpPrice = fp ? sizePrice(fp, s) : null;
             h += '<button type="button" class="opt-btn' + (dv.st.frySize === s && !dv.st.noFry ? " on" : "") + '" data-dfry="' + s + '">' + SIZE_LABELS[s] + ' fries' + (fpPrice != null ? " " + money(fpPrice) : "") + '</button>';
           });
           h += '<button type="button" class="opt-btn' + (dv.st.noFry ? " on" : "") + '" data-dfry="none">No fries</button>';
@@ -26334,7 +26370,12 @@ function renderDetail(){
         h += '</div>';
         }
         h += '<div class="detail-sec-title">Select Drink</div><div class="opt-row">';
-        drinkOptionsFor(p).forEach(function(d){
+        /* cust-2026-12-10-12 (nick): this passed the whole product object
+           where drinkOptionsFor expects a store id, so the filter never
+           matched and the drink picker was EMPTY — only "No drink" showed.
+           Now the real drinks list (Coca-Cola, Sprite, …) and the price
+           follows the picked drink, same as the size buttons. */
+        drinkOptionsFor(p.store).forEach(function(d){
           h += '<button type="button" class="opt-btn' + (dv.st.drinkId === d.id && !dv.st.noDrink ? " on" : "") + '" data-ddrink="' + d.id + '">' + escapeHtml(d.name) + '</button>';
         });
         h += '<button type="button" class="opt-btn' + (dv.st.noDrink ? " on" : "") + '" data-ddrink="none">No drink</button></div>';
@@ -28012,7 +28053,7 @@ function showTestBanner(){
     var __tb = document.createElement("div");
     __tb.id = "testModeBanner";
     __tb.textContent = "TEST MODE — no real money moves. Development test only.";
-    __tb.style.cssText = "position:sticky;top:0;z-index:9999;background:#01193D;color:#fff;font-weight:800;text-align:center;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;font-size:15px;border-bottom:3px solid #DE0202;";
+    __tb.style.cssText = "position:sticky;top:0;z-index:70;background:#01193D;color:#fff;font-weight:800;text-align:center;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;font-size:15px;border-bottom:3px solid #DE0202;"; /* cust-2026-12-10-12 (nick): was z-index 9999 — in test mode the banner sat above the item-detail overlay (z-80) and covered its X/star close row, so the sheet could not be closed from the top. Page chrome must yield to overlays: 70 still sits above the page header/feed (46) but below the detail overlay (80), ID modal (300) and photo viewer (200). */
     document.body.insertBefore(__tb, document.body.firstChild);
   }catch(e){}
 }
