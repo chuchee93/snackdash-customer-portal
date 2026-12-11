@@ -706,6 +706,9 @@ body[data-page="about"] .topbar{display:none}
    (Shopping / Fast Food / Gas Station / How It Works) is removed — the
    "← Continue Shopping" button is the way back to the shopping menu. The
    logo row above it stays. */
+/* cust-2026-12-10-14 (nick): the third shopping store (menu coming soon, no
+   items) removed from the customer portal only — store card, Shopping subtitle
+   and the "no menu yet" empty state are gone. Walmart and Food Lion untouched. */
 body[data-page="cart"] .main-nav{display:none}
 body[data-page="about"] .busy-banner{position:sticky;top:0;z-index:46}
 body[data-page="about"] footer{padding-bottom:180px}
@@ -1226,7 +1229,7 @@ body[data-page="landing"] .top-btn{background:#DE0202}
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 10, 2026 · Version cust-2026-12-10-13</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 10, 2026 · Version cust-2026-12-10-14</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -25510,7 +25513,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-10-13";
+var MENU_VERSION = "cust-2026-12-10-14";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -30908,7 +30911,7 @@ setInterval(menuApiPoll, 300000); // re-check loaded stores every 5 minutes; the
    - Alcohol uses the REAL customer ID scanner (openCustIdScanner) — the
      preview's demo pass/fail buttons are NOT carried over. Only
      pass/fail + 21+ + timestamp are kept, per the existing scanner.
-   - New fast-food spots and Carlie C's IGA get store cards only, with
+   - New fast-food spots get store cards only, with
      "Menu coming soon" — no invented prices, photos or items.
    - Food Lion pagination (60/page, Show more) is untouched; this layer
      only samples the first few items per view and never re-trims.
@@ -30951,8 +30954,7 @@ var BRW_FF_TYPES = {
 };
 var BRW_SHOP_STORES = [
   {name:"Walmart Supercenter #2580", meta:"1415 Sunset Ave · 6 AM–11 PM", page:"walmart"},
-  {name:"Food Lion", meta:"4.8 ★ · 347 North Blvd · 1.6 mi · ~28 min", page:"foodlion"},
-  {name:"Carlie C’s IGA", meta:"332 NE Blvd · 1.2 mi · ~22 min · Menu coming soon", coming:true}
+  {name:"Food Lion", meta:"4.8 ★ · 347 North Blvd · 1.6 mi · ~28 min", page:"foodlion"}
 ];
 var BRW_WM_CATS = ["snacks","candies","drinks","produce","dairy","pantry","frozen","bakery"];
 var BRW_WM_CAT = {"Snacks":"snacks","Candy":"candies","Drinks":"drinks","Produce":"produce","Dairy & Eggs":"dairy","Pantry":"pantry","Frozen":"frozen","Bakery & Deli":"bakery"};
@@ -31133,11 +31135,9 @@ function brwFastFoodHtml(){
 function brwShoppingHtml(){
   var items = brwShopPool();
   var shown = items.slice(0, brwShown.shopping);
-  var h = '<section class="brw-sec" id="brw-sec-shopping">' + brwSectionHead("Shopping", "Walmart #2580 · Food Lion · Carlie C’s IGA", "shopping");
+  var h = '<section class="brw-sec" id="brw-sec-shopping">' + brwSectionHead("Shopping", "Walmart #2580 · Food Lion", "shopping");
   h += brwStoreStrip(BRW_SHOP_STORES);
-  if(brwSub === "Carlie C’s IGA"){
-    h += '<div class="brw-empty">Carlie C’s IGA has no menu in the portal yet — coming soon. No items have been added for it, so nothing is listed here.</div>';
-  } else if(shown.length){
+  if(shown.length){
     h += '<div class="brw-grid">' + shown.map(brwCardHtml).join("") + '</div>' + brwCountLine(shown.length, items.length) + brwMoreBtn("shopping", shown.length, items.length);
   } else {
     h += '<div class="brw-empty">' + (brwQuery || brwSub !== "" ? 'Nothing matches that search. Try a store or item name.' : 'Pick a store card above to see its menu.') + '</div>';
