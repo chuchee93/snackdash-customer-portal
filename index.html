@@ -621,10 +621,13 @@ body .pg.pg-hidden{display:none !important}
 .brw-search{display:flex;align-items:center;gap:8px;background:var(--brw-surface2);border:1px solid var(--brw-line);border-radius:999px;padding:0 14px;margin:6px 0 10px}
 .brw-search input{border:0;background:transparent;outline:none;width:100%;height:44px;color:var(--brw-ink);font-size:15px;font-weight:600}
 .brw-search input::placeholder{color:var(--brw-muted)}
-.brw-tabs{display:flex;gap:8px;overflow-x:auto;padding:8px 0 10px;scrollbar-width:none;scroll-snap-type:x proximity}
+/* cust-2026-12-10-15 (nick, Dec 10 video): NO scroll-snap on the tab row —
+   proximity snap yanked a half-visible tab back to the start when the row
+   was released, so the selected tab never stayed in view. */
+.brw-tabs{display:flex;gap:8px;overflow-x:auto;padding:8px 0 10px;scrollbar-width:none}
 .brw-tabs::after{content:"";flex:0 0 6px}
 .brw-tabs::-webkit-scrollbar{display:none}
-.brw-tab{flex:0 0 auto;scroll-snap-align:start;border:1px solid var(--brw-line);background:var(--brw-surface);color:var(--brw-ink);border-radius:999px;padding:0 16px;font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:6px;min-height:40px;cursor:pointer;white-space:nowrap}
+.brw-tab{flex:0 0 auto;border:1px solid var(--brw-line);background:var(--brw-surface);color:var(--brw-ink);border-radius:999px;padding:0 16px;font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:6px;min-height:40px;cursor:pointer;white-space:nowrap}
 .brw-tab[aria-selected="true"]{background:var(--brw-ink);color:var(--brw-surface);border-color:var(--brw-ink)}
 .brw-tab.failed{opacity:.45;filter:grayscale(1)}
 .brw-note{position:relative;z-index:1;margin:12px 0 6px;background:var(--brw-accent-soft);border:1px solid var(--brw-line);border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.45}
@@ -640,6 +643,10 @@ body .pg.pg-hidden{display:none !important}
 .brw-store span{display:block;font-size:12px;color:var(--brw-muted);margin-top:4px;line-height:1.35}
 .brw-store .stars{color:var(--brw-amber);font-weight:700}
 .brw-store.coming{border-style:dashed}
+/* cust-2026-12-10-15 (nick, Dec 10 video): the store you're inside of reads
+   as selected — navy border + soft fill — so the heading and the card agree. */
+.brw-store.sel{border-color:var(--brw-ink);background:var(--brw-accent-soft);box-shadow:0 0 0 2px var(--brw-ink)}
+.brw-back{border:1px solid var(--brw-line);background:var(--brw-surface2);border-radius:999px;padding:0 16px;font-weight:700;color:var(--brw-ink);cursor:pointer;min-height:40px;margin-top:10px}
 .brw-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;padding:12px 0 6px}
 .brw-card{border:0;background:none;text-align:left;padding:0;color:var(--brw-ink);position:relative;font:inherit}
 .brw-phwrap{position:relative}
@@ -1229,7 +1236,7 @@ body[data-page="landing"] .top-btn{background:#DE0202}
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 10, 2026 · Version cust-2026-12-10-14</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 10, 2026 · Version cust-2026-12-10-15</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -25513,7 +25520,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-10-14";
+var MENU_VERSION = "cust-2026-12-10-15";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -31086,6 +31093,77 @@ function brwTotalFor(sp){
   }catch(e){}
   return 0;
 }
+/* cust-2026-12-10-15 (nick, Dec 10 video): the heading under the tabs must
+   say WHICH store you're inside of. The feed already filtered to that
+   store (brwFFPool / brwShopPool filter on brwSub) but the heading stayed
+   on the static category text — "Fast Food / 23 spots…" no matter what you
+   tapped. This resolves the current brwSub to the store's own name +
+   subtitle, or null when you're on the full category view. Matching is by
+   live id / page, never by display name: spot names use curly apostrophes
+   ("McDonald’s") while BRW_ROUTE / BRW_FF_LIVE_BY_NAME keys use straight
+   ones ("McDonald's"), so name equality would miss. */
+function brwSelectedStore(){
+  if(brwTab === "fastfood" && brwSub){
+    var chain = BRW_FF_LIVE_BY_NAME[brwSub];
+    if(chain){
+      var sp = null;
+      BRW_FF_SPOTS.forEach(function(x){ if(x.live === chain) sp = x; });
+      if(sp) return {name: sp.name, sub: (sp.meta || "") + " · Menu live · " + brwTotalFor(sp) + " items", back: "Back to Fast Food"};
+    }
+  }
+  if(brwTab === "shopping" && brwSub){
+    var st = null;
+    BRW_SHOP_STORES.forEach(function(x){ if(x.name === brwSub || x.name.indexOf(brwSub) === 0) st = x; });
+    if(st) return {name: st.name, sub: (st.meta || "") + " · " + brwTotalFor(st) + " items", back: "Back to Shopping"};
+    if(BRW_WM_CAT[brwSub]) return {name: "Shopping", sub: brwSub + " · Walmart & Food Lion", back: "Back to Shopping"};
+  }
+  if(brwTab === "alcohol" && (brwSub === "Beer" || brwSub === "Wine")) return {name: "Alcohol", sub: brwSub + " · 21+ · ID scan required · delivery certificate held", back: "Back to Alcohol"};
+  return null;
+}
+function brwClearBtn(label){
+  return '<div><button type="button" class="brw-back" data-brw-clear="1">← ' + escapeHtml(label) + '</button></div>';
+}
+/* cust-2026-12-10-15 (nick, Dec 10 video): the store carousel "sprang back"
+   to Burrito Shack because every renderBrowse replaced #browseSections'
+   innerHTML — the .brw-stores element was destroyed and its scrollLeft
+   reset to 0. A store tap rebuilds the feed three times (skeleton, the
+   immediate filtered render, the 650ms skeleton timeout), and menu-arrival
+   / cart-change refreshes rebuilt it too. Capture each strip's scrollLeft
+   (and the tab row's) before a swap and put it back after. The capture
+   only overwrites the saved value when a real strip exists, so the
+   skeleton swap (no strips) can't wipe the pre-tap position. */
+function brwCaptureStrips(){
+  var m = {};
+  document.querySelectorAll("#browseSections .brw-stores").forEach(function(s){
+    var sec = s.closest ? s.closest(".brw-sec") : null;
+    if(sec) m[sec.id] = s.scrollLeft;
+  });
+  if(Object.keys(m).length) window.__brwStripScroll = m;
+  var tabs = byId("browseTabs");
+  if(tabs) window.__brwTabsScroll = tabs.scrollLeft;
+}
+function brwRestoreStrips(){
+  var m = window.__brwStripScroll || {};
+  Object.keys(m).forEach(function(id){
+    var sec = byId(id); if(!sec) return;
+    var s = sec.querySelector(".brw-stores"); if(s) s.scrollLeft = m[id];
+  });
+  var tabs = byId("browseTabs");
+  if(tabs && typeof window.__brwTabsScroll === "number") tabs.scrollLeft = window.__brwTabsScroll;
+}
+function brwScrollSelectedIntoView(){
+  /* The tapped store becomes the first/selected card: scroll its strip so
+     the selected card sits at the left edge, instead of the strip resetting
+     to Burrito Shack. Runs after every render, so a menu-arrival refresh
+     while you're inside a store keeps that store first. */
+  if(!brwSub) return;
+  var sel = null;
+  document.querySelectorAll("#browseSections .brw-store.sel").forEach(function(b){ if(!sel) sel = b; });
+  if(!sel) return;
+  var strip = sel.closest ? sel.closest(".brw-stores") : null;
+  if(!strip) return;
+  try{ strip.scrollLeft = Math.max(0, sel.offsetLeft - strip.offsetLeft); }catch(e){}
+}
 function brwStoreCardHtml(sp){
   var meta = sp.meta || "";
   var liveCount = brwTotalFor(sp);
@@ -31096,11 +31174,18 @@ function brwStoreCardHtml(sp){
     meta += liveCount > 0 ? " · " + liveCount + " items" : "";
   }
   var stars = meta.replace(/(\d\.\d ★)/, '<span class="stars">$1</span>');
+  /* Selected store: the card for the store you're inside of (brwSub). */
+  var isSel = false;
+  if(brwSub){
+    if(sp.live && BRW_FF_LIVE_BY_NAME[brwSub] === sp.live) isSel = true;
+    if(sp.page === "walmart" && brwSub === "Walmart") isSel = true;
+    if(sp.page === "foodlion" && brwSub === "Food Lion") isSel = true;
+  }
   var attr = sp.live ? ' data-brw-store="chain:' + sp.live + '"'
     : (sp.page ? ' data-brw-store="page:' + sp.page + '"'
     : (sp.alcohol ? ' data-brw-store="alcohol"'
     : ' data-brw-store="coming:' + escapeHtml(sp.name) + '"'));
-  return '<button type="button" class="brw-store' + (sp.coming ? ' coming' : '') + '"' + attr + '><b>' + escapeHtml(sp.name) + '</b><span>' + stars + '</span></button>';
+  return '<button type="button" class="brw-store' + (sp.coming ? ' coming' : '') + (isSel ? ' sel' : '') + '"' + (isSel ? ' aria-current="true"' : '') + attr + '><b>' + escapeHtml(sp.name) + '</b><span>' + stars + '</span></button>';
 }
 function brwStoreStrip(list){
   if(!list.length) return "";
@@ -31126,7 +31211,10 @@ function brwSkeletonHtml(){
 function brwFastFoodHtml(){
   var items = brwFFPool();
   var shown = items.slice(0, brwShown.fastfood);
-  var h = '<section class="brw-sec" id="brw-sec-fastfood">' + brwSectionHead("Fast Food", "23 spots · Burrito Shack to Dunkin’ · Clinton, NC", "fastfood");
+  var sel = brwSelectedStore();
+  var h = '<section class="brw-sec" id="brw-sec-fastfood">'
+    + (sel ? brwSectionHead(sel.name, sel.sub, "fastfood") + brwClearBtn(sel.back)
+           : brwSectionHead("Fast Food", "23 spots · Burrito Shack to Dunkin’ · Clinton, NC", "fastfood"));
   h += brwStoreStrip(BRW_FF_SPOTS);
   h += shown.length ? '<div class="brw-rows">' + shown.map(brwRowHtml).join("") + '</div>' + '<div class="brw-count">Showing ' + shown.length + ' of ' + items.length + ' dishes' + (function(){ var ch = BRW_FF_LIVE_BY_NAME[brwSub]; if(ch) return ' · ' + brwTotalFor({live:ch}) + ' menu items at ' + brwSub + ' (meal options included)'; var t = 0; BRW_FF_SPOTS.forEach(function(x){ if(x.live) t += brwTotalFor(x); }); return ' · ' + t + ' menu items in total across the live restaurants (meal options included)'; })() + '</div>' + brwMoreBtn("fastfood", shown.length, items.length)
     : '<div class="brw-empty">' + (brwQuery || brwSub !== "" ? 'Nothing matches that search. Try a store or item name.' : 'Pick a restaurant card above to see its menu.') + '</div>';
@@ -31135,7 +31223,10 @@ function brwFastFoodHtml(){
 function brwShoppingHtml(){
   var items = brwShopPool();
   var shown = items.slice(0, brwShown.shopping);
-  var h = '<section class="brw-sec" id="brw-sec-shopping">' + brwSectionHead("Shopping", "Walmart #2580 · Food Lion", "shopping");
+  var sel = brwSelectedStore();
+  var h = '<section class="brw-sec" id="brw-sec-shopping">'
+    + (sel ? brwSectionHead(sel.name, sel.sub, "shopping") + brwClearBtn(sel.back)
+           : brwSectionHead("Shopping", "Walmart #2580 · Food Lion", "shopping"));
   h += brwStoreStrip(BRW_SHOP_STORES);
   if(shown.length){
     h += '<div class="brw-grid">' + shown.map(brwCardHtml).join("") + '</div>' + brwCountLine(shown.length, items.length) + brwMoreBtn("shopping", shown.length, items.length);
@@ -31146,7 +31237,10 @@ function brwShoppingHtml(){
 }
 function brwAlcoholHtml(){
   var st = brwAlcoholState();
-  var h = '<section class="brw-sec' + (st === "failed" ? ' brw-greyed' : '') + '" id="brw-sec-alcohol">' + brwSectionHead("Alcohol", "21+ · ID scan required · delivery certificate held", "alcohol");
+  var selA = brwSelectedStore();
+  var h = '<section class="brw-sec' + (st === "failed" ? ' brw-greyed' : '') + '" id="brw-sec-alcohol">'
+    + (selA ? brwSectionHead(selA.name, selA.sub, "alcohol") + brwClearBtn(selA.back)
+            : brwSectionHead("Alcohol", "21+ · ID scan required · delivery certificate held", "alcohol"));
   h += brwStoreStrip([{name:"Food Lion — Alcohol", meta:"Beer & wine · 21+ · ID scan required", alcohol:true}, {name:"Walmart Supercenter #2580 — Alcohol", meta:"Beer & wine · 21+ · ID scan required", alcohol:true}]);
   if(st === "passed"){
     var items = brwAlcoholItems();
@@ -31197,6 +31291,10 @@ function brwMarkTabs(){
 }
 function brwRenderNow(){
   var el = byId("browseSections"); if(!el) return;
+  /* cust-2026-12-10-15: capture the store carousels' scroll before the
+     DOM swap (see brwCaptureStrips) so a re-render never springs them
+     back to the start. */
+  brwCaptureStrips();
   /* cust-2026-12-10-08: a re-render (menu arriving, cart change, Load
      more) must not move the page — capture the scroll position and put
      it back after the DOM swap, unless a tab change is about to scroll
@@ -31224,6 +31322,10 @@ function brwRenderNow(){
   el.innerHTML = html;
   brwSyncQty();
   if(keepY != null && Math.abs(window.scrollY - keepY) > 2){ try{ window.scrollTo(0, keepY); }catch(e){} }
+  /* cust-2026-12-10-15: put the carousels back where they were, then put
+     the tapped store first (overrides the restore for its own strip). */
+  brwRestoreStrips();
+  brwScrollSelectedIntoView();
   var sen = byId("browseSentinel");
   if(sen){
     var more = false;
@@ -31239,6 +31341,10 @@ function renderBrowse(withSkeleton){
   var el = byId("browseSections"); if(!el) return;
   if(withSkeleton){
     brwSeq++; var s = brwSeq; brwSkeletonActive = true;
+    /* cust-2026-12-10-15: capture strip scroll before the skeleton swap —
+       the skeleton has no strips, so a capture after it would lose the
+       pre-tap position. */
+    brwCaptureStrips();
     el.innerHTML = brwSkeletonHtml();
     setTimeout(function(){ brwSkeletonActive = false; if(s === brwSeq){ brwRenderNow();
       /* cust-2026-12-10-11: if a tab change is waiting, put its section
@@ -31402,6 +31508,12 @@ function browseInit(){
     if(scan){ openCustIdScanner({requiredAge:21, category:"alcohol"}); return; }
     var more = e.target.closest ? e.target.closest("[data-brw-more]") : null;
     if(more){ var c = more.getAttribute("data-brw-more"); brwShown[c] += 8; renderBrowse(false); return; }
+    /* cust-2026-12-10-15 (nick, Dec 10 video): "← Back to Fast Food /
+       Shopping" clears the store you're inside of and returns to the full
+       category view — original heading/subtitle, mixed feed. Tapping the
+       category tab again does the same (brwSetTab resets brwSub). */
+    var clr = e.target.closest ? e.target.closest("[data-brw-clear]") : null;
+    if(clr){ brwSub = ""; renderBrowse(false); return; }
     /* cust-2026-12-10-11: restored — the "See All" removal above accidentally
        took this store-card handler with it (it sat right below the see
        branch). Shelf cards are the only way to pick a store: tap a card and
