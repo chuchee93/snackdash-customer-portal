@@ -1310,7 +1310,7 @@ body[data-page="landing"] .top-btn{background:#DE0202}
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 11, 2026 · Version cust-2026-12-11-03</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 11, 2026 · Version cust-2026-12-11-04</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -26328,7 +26328,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-11-03";
+var MENU_VERSION = "cust-2026-12-11-04";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -27441,6 +27441,34 @@ function custIdGateOk(lines){
   var need = custRestrictedNeeded(lines);
   return !need || (_custIdPass.pass && _custIdPass.requiredAge >= need.requiredAge);
 }
+/* cust-2026-12-11-04 (nick, Dec 11 2026): an expired ID also leaves a
+   renew note in the order chat, so the customer can look back and see
+   why they couldn't buy alcohol. Same write pattern as the other
+   customer-side chat messages (sender "customer", {id, sender, text,
+   createdAt} via fetchAuthed PUT to /snackdash-chats/{orderId}/messages).
+   Only when an order/chat thread exists (myOrderId + authUser) — before
+   an order the on-screen alert is the fallback; never invent a thread.
+   Deduped: at most one note per order per 10 minutes, and never if the
+   note is already in the chat log. */
+var _custIdExpiredLoggedAt = 0;
+function custIdExpiredChatLog(){
+  if(!myOrderId || !authUser) return false;
+  var TEXT = "ID check: your ID has expired. Please renew your ID or driver's license, then scan your new, unexpired ID to buy alcohol.";
+  var now = Date.now();
+  if(_custIdExpiredLoggedAt && (now - _custIdExpiredLoggedAt) < 10*60*1000) return false;
+  var already = false;
+  (chatMsgs || []).forEach(function(m){ if(m && typeof m.text === "string" && m.text.indexOf("ID check: your ID has expired.") === 0) already = true; });
+  if(already) return false;
+  _custIdExpiredLoggedAt = now;
+  var mid = "c" + now.toString(36) + Math.random().toString(36).slice(2, 8);
+  var msg = { id: mid, sender: "customer", text: TEXT, createdAt: now };
+  try{ chatMsgs.push(msg); chatRender(); }catch(e){}
+  fetchAuthed(CHAT_URL_BASE + encodeURIComponent(myOrderId) + "/messages/" + encodeURIComponent(mid) + ".json",
+    { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(msg) }, 8000)
+    .then(function(r){ if(!r.ok) throw new Error("send failed"); chatPoll(); })
+    .catch(function(){});
+  return true;
+}
 function _custIdShowResult(res){
   var box=byId("custIdResult"), circle=byId("custIdResultCircle"), txt=byId("custIdResultText"), sub=byId("custIdResultSub"), ch=byId("custIdCrosshair");
   box.hidden=false;
@@ -27450,7 +27478,10 @@ function _custIdShowResult(res){
     : res.reason==="expired" ? "FAIL — ID expired"
     : res.reason==="underage" ? ("FAIL — under " + res.requiredAge)
     : "FAIL — could not read ID";
+  /* cust-2026-12-11-04 (nick, Dec 11 2026): expired ID now tells the
+     customer to renew their ID — main line unchanged, fail-closed kept. */
   sub.textContent = res.pass ? "Item added. Nick will scan your ID again at drop-off."
+    : res.reason==="expired" ? "Your ID has expired. Please renew your ID, then scan your new, unexpired ID to buy alcohol."
     : "This item was not added. You must pass the ID check to buy it.";
   if(ch) ch.style.borderColor = res.pass ? "#22c55e" : "#ef4444";
   window.__custIdCheckLog = window.__custIdCheckLog || [];
@@ -27466,6 +27497,7 @@ function _custIdShowResult(res){
     }, 900);
   } else {
     _custIdPending=null;
+    if(res.reason==="expired"){ try{ custIdExpiredChatLog(); }catch(e){} }
     stopCustIdScanner();
     update();
   }
