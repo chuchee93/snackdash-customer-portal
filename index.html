@@ -1130,7 +1130,7 @@ body[data-page="landing"] .top-btn{background:#DE0202}
     <div class="page-top-row">
       <button class="back-btn" data-nav="shopping">← Continue Shopping</button>
     </div>
-    <div class="sec-head"><div><h2>Cart &amp; checkout</h2><p>Review your items, add your details and an optional tip, then tap <strong>Request Order</strong>. Pay with Square, Apple Pay, or Cash App Pay (charged when Nick accepts) or with Venmo after he accepts.</p></div></div>
+    <div class="sec-head"><div><h2>Cart &amp; checkout</h2><p>Review your items, add your details and an optional tip, then tap <strong>Request Order</strong>. Pay with Square, Apple Pay, Google Pay, or Cash App Pay (charged when Nick accepts) or with Venmo after he accepts.</p></div></div>
     <div class="checkout">
       <div class="panel">
         <h3>Delivery details</h3>
@@ -1152,7 +1152,7 @@ body[data-page="landing"] .top-btn{background:#DE0202}
             <button class="active" data-pay="square">Pay with Square</button>
             <button data-pay="venmo">Pay with Venmo — after Nick accepts</button>
           </div>
-          <div id="squareCardBox" style="margin-top:10px"><button type="button" id="applePayBtn" aria-label="Pay with Apple Pay" style="display:none;width:100%;height:48px;margin:0 0 10px;border:0;border-radius:10px;background:#000;color:#fff;font-size:17px;font-weight:700;-webkit-appearance:-apple-pay-button;-apple-pay-button-type:buy;-apple-pay-button-style:black"></button><div id="googlePay" style="display:none;width:100%;min-height:48px;margin:0 0 10px"></div><div id="cashAppPay" style="display:none;width:100%;min-height:48px;margin:0 0 10px"></div><div id="squareCard"></div><p class="disclaimer" id="squareCardNote" style="margin:6px 0 0">Enter your card now.</p></div>
+          <div id="squareCardBox" style="margin-top:10px"><button type="button" id="applePayBtn" aria-label="Pay with Apple Pay" style="display:none;width:100%;height:48px;margin:0 0 10px;border:0;border-radius:10px;background:#000;color:#fff;font-size:17px;font-weight:700;-webkit-appearance:-apple-pay-button;-apple-pay-button-type:buy;-apple-pay-button-style:black"> Pay with Apple Pay</button><div id="googlePay" style="display:none;width:100%;min-height:48px;margin:0 0 10px"></div><div id="cashAppPay" style="display:none;width:100%;min-height:48px;margin:0 0 10px"></div><div id="squareCard"></div><p class="disclaimer" id="squareCardNote" style="margin:6px 0 0">Enter your card now.</p></div>
           <p class="disclaimer" id="payHint" style="margin:8px 0 0">Paying with Square: enter your card above. When Nick accepts, a hold goes on your card; you are charged once at checkout for the final total.</p>
         </div>
 
@@ -1250,7 +1250,7 @@ body[data-page="landing"] .top-btn{background:#DE0202}
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 10, 2026 · Version cust-2026-12-10-16</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 10, 2026 · Version cust-2026-12-10-17</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -25268,6 +25268,22 @@ function cashAppReady(c){
     && (byId("custName").value||"").trim() && (byId("custAddr").value||"").trim() === feeState.forAddr
     && normPhone(byId("custPhone").value).length >= 10;
 }
+/* Wallet-button display gate (nick, Dec 10 2026 — Cash App Pay missing on
+   iPhone Safari): cashAppReady() above is the FULL order gate (name, address
+   matching the checked fee, phone, fee ready). It was also the gate for
+   BUILDING and SHOWING the Cash App / Google Pay buttons, so the buttons
+   stayed hidden until every detail was filled in and the fee check had
+   settled — while Apple Pay showed immediately with no gate at all, guarded
+   only at tap time. That is why nick's iPhone showed Apple Pay + card form
+   only (details not yet complete) while his laptop, with details filled,
+   showed Cash App Pay. Wallet buttons now build/show on the light gate
+   below — Square on, cart with a total — exactly like Apple Pay; the full
+   cashAppReady() gate still runs at TAP time (see the #cashAppPay capture
+   listener and the Google Pay click handler), so nobody can tokenize before
+   the order is actually submittable. */
+function walletReady(c){
+  return paymentMethod === "square" && !isTestMode() && !myOrderId && c && c.lines.length && c.total > 0;
+}
 function cashAppSyncTotal(){
   var box = byId("cashAppPay"); if(!box || typeof calc !== "function") return;
   var c; try{ c = calc(); }catch(e){ return; }
@@ -25275,7 +25291,7 @@ function cashAppSyncTotal(){
     _cashAppToken = null; _cashAppTotal = null;
     var n0 = byId("squareCardNote"); if(n0) n0.textContent = "Total changed — tap Cash App Pay again, or enter your card.";
   }
-  if(!cashAppReady(c)){ box.style.display = "none"; return; }
+  if(!walletReady(c)){ box.style.display = "none"; return; }
   if(_sqCashApp && _cashAppBuiltTotal != null && Math.abs(_cashAppBuiltTotal - c.total) <= 0.004){ box.style.display = "block"; return; }
   box.style.display = "none";
   if(!_sqPayments || _cashAppBuilding) return;
@@ -25285,12 +25301,16 @@ function cashAppSyncTotal(){
 async function cashAppBuild(total){
   if(_cashAppBuilding || !_sqPayments) return;
   var c; try{ c = calc(); }catch(e){ return; }
-  if(!cashAppReady(c) || Math.abs(c.total - total) > 0.004) return;
+  if(!walletReady(c) || Math.abs(c.total - total) > 0.004) return;
   _cashAppBuilding = true;
   try{
     if(_sqCashApp && _sqCashApp.destroy) await _sqCashApp.destroy();
     _sqCashApp = null; _cashAppBuiltTotal = null;
     var box = byId("cashAppPay"); box.innerHTML = "";
+    /* Attach into a VISIBLE container: the box was display:none while the
+       button built, and the Square SDK can silently fail to render the
+       button into a hidden container on iOS Safari. */
+    box.style.display = "block";
     var req = _sqPayments.paymentRequest({ countryCode: "US", currencyCode: "USD", total: { amount: total.toFixed(2), label: "Carolina Dasher" } });
     var cap = await _sqPayments.cashAppPay(req, { redirectURL: location.origin + location.pathname + "#/cart", referenceId: "carolina-dasher-" + Date.now() });
     cap.addEventListener("ontokenization", function(ev){
@@ -25306,7 +25326,7 @@ async function cashAppBuild(total){
     });
     await cap.attach("#cashAppPay", { shape: "semiround" });
     _sqCashApp = cap; _cashAppBuiltTotal = total;
-    var c2 = calc(); if(cashAppReady(c2) && Math.abs(c2.total - total) <= 0.004) box.style.display = "block";
+    var c2 = calc(); if(walletReady(c2) && Math.abs(c2.total - total) <= 0.004) box.style.display = "block";
   }catch(e){
     _sqCashApp = null; _cashAppBuiltTotal = null;
     var box2 = byId("cashAppPay"); if(box2){ box2.innerHTML = ""; box2.style.display = "none"; }
@@ -25317,7 +25337,7 @@ async function cashAppBuild(total){
    #googlePay, click tokenizes; money settles to Square like card/Apple
    Pay/Cash App Pay. Rebuilt when total changes (same as Cash App Pay) and
    any stored token is cleared, so the sheet always shows the live total. */
-var _sqGooglePay = null, _googlePayToken = null, _googlePayTotal = null, _googlePayBuiltTotal = null, _googlePayBuilding = false, _googlePayTimer = null;
+var _sqGooglePay = null, _googlePayToken = null, _googlePayTotal = null, _googlePayBuiltTotal = null, _googlePayBuilding = false, _googlePayTimer = null, _googlePayUnsupported = false;
 function googlePaySyncTotal(){
   var box = byId("googlePay"); if(!box || typeof calc !== "function") return;
   var c; try{ c = calc(); }catch(e){ return; }
@@ -25325,8 +25345,9 @@ function googlePaySyncTotal(){
     _googlePayToken = null; _googlePayTotal = null;
     var n0 = byId("squareCardNote"); if(n0) n0.textContent = "Total changed — tap Google Pay again, or enter your card.";
   }
-  if(!cashAppReady(c)){ box.style.display = "none"; return; }
+  if(!walletReady(c)){ box.style.display = "none"; return; }
   if(_sqGooglePay && _googlePayBuiltTotal != null && Math.abs(_googlePayBuiltTotal - c.total) <= 0.004){ box.style.display = "block"; return; }
+  if(_googlePayUnsupported){ box.style.display = "block"; return; }
   box.style.display = "none";
   if(!_sqPayments || _googlePayBuilding) return;
   clearTimeout(_googlePayTimer);
@@ -25335,20 +25356,29 @@ function googlePaySyncTotal(){
 async function googlePayBuild(total){
   if(_googlePayBuilding || !_sqPayments) return;
   var c; try{ c = calc(); }catch(e){ return; }
-  if(!cashAppReady(c) || Math.abs(c.total - total) > 0.004) return;
+  if(!walletReady(c) || Math.abs(c.total - total) > 0.004) return;
   _googlePayBuilding = true;
   try{
     if(_sqGooglePay && _sqGooglePay.destroy) await _sqGooglePay.destroy();
-    _sqGooglePay = null; _googlePayBuiltTotal = null;
+    _sqGooglePay = null; _googlePayBuiltTotal = null; _googlePayUnsupported = false;
     var box = byId("googlePay"); box.innerHTML = "";
+    /* Attach into a VISIBLE container (same iOS-Safari hidden-container
+       issue as Cash App Pay — see cashAppBuild). */
+    box.style.display = "block";
     var req = _sqPayments.paymentRequest({ countryCode: "US", currencyCode: "USD", total: { amount: total.toFixed(2), label: "Carolina Dasher" } });
     var gp = await _sqPayments.googlePay(req);
     await gp.attach("#googlePay", { buttonColor: "default", buttonType: "long" });
     _sqGooglePay = gp; _googlePayBuiltTotal = total;
-    var c2 = calc(); if(cashAppReady(c2) && Math.abs(c2.total - total) <= 0.004) box.style.display = "block";
+    var c2 = calc(); if(walletReady(c2) && Math.abs(c2.total - total) <= 0.004) box.style.display = "block";
   }catch(e){
     _sqGooglePay = null; _googlePayBuiltTotal = null;
-    var box2 = byId("googlePay"); if(box2){ box2.innerHTML = ""; box2.style.display = "none"; }
+    var box2 = byId("googlePay");
+    /* Show-all rule (nick, Dec 10 2026): the Google Pay button stays visible
+       on EVERY device even where Square's SDK refuses it — as a plain
+       button whose tap explains it needs Chrome/Android. Square's own docs
+       list Safari as supported, so this fallback should rarely fire. */
+    _googlePayUnsupported = true;
+    if(box2){ box2.innerHTML = "<button type=\"button\" data-gpay-fallback style=\"width:100%;height:48px;border:1px solid #dadce0;border-radius:10px;background:#fff;color:#1f1f1f;font-size:17px;font-weight:700\">G Pay</button>"; var _c3 = null; try{ _c3 = calc(); }catch(_e){} box2.style.display = walletReady(_c3) ? "block" : "none"; }
   }
   _googlePayBuilding = false;
 }
@@ -25368,7 +25398,14 @@ function squareCardInit(){
       _sqApplePay = await payments.applePay(_sqPayReq);
       var ab = byId("applePayBtn"); if(ab) ab.style.display = "block";
       applePaySyncTotal();
-    }catch(e){ _sqApplePay = null; var ab2 = byId("applePayBtn"); if(ab2) ab2.style.display = "none"; }
+    }catch(e){ _sqApplePay = null;
+      /* Show-all rule (nick, Dec 10 2026): Apple Pay stays VISIBLE on every
+         device even where Square's SDK refuses it (Chrome/Android:
+         payments.applePay() rejects "Apple Pay is only available on
+         Safari"). The tap handler below explains that plainly instead of
+         hiding the button. The button carries text so it renders a label
+         where the -apple-pay-button appearance is ignored. */
+      var ab2 = byId("applePayBtn"); if(ab2) ab2.style.display = "block"; }
     cashAppSyncTotal();
     googlePaySyncTotal();
     _sqCard = await payments.card();
@@ -25383,6 +25420,10 @@ function squareCardVisibility(){
   var box = byId("squareCardBox"); if(!box) return;
   var show = paymentMethod === "square" && !isTestMode();
   box.style.display = show ? "block" : "none";
+  /* Show-all rule (nick, Dec 10 2026): the Apple Pay button is visible
+     whenever the Square box is — even before the SDK answers, and even on
+     browsers where Square refuses Apple Pay (tap explains). */
+  if(show){ var _ab = byId("applePayBtn"); if(_ab) _ab.style.display = "block"; }
   if(show){ cashAppSyncTotal(); googlePaySyncTotal(); squareCardInit().catch(function(){ var n = byId("squareCardNote"); if(n) n.textContent = "Card form could not load — check your connection and reload, or pay with Venmo."; }); }
 }
 function isSquareMethod(m){ return m !== "venmo"; } // legacy non-Venmo card orders read as Square/manual
@@ -25534,7 +25575,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-10-16";
+var MENU_VERSION = "cust-2026-12-10-17";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -27242,7 +27283,7 @@ function update(){
     if(feeNoteEl){ feeNoteEl.style.display = "block"; feeNoteEl.textContent = "Enter your delivery address to see the delivery fee."; }
   }
   byId("payHint").textContent = (paymentMethod === "square")
-    ? "Paying with Square: use Apple Pay, Cash App Pay, or enter your card above. Your delivery fee is calculated automatically from your address."
+    ? "Paying with Square: use Apple Pay, Google Pay, Cash App Pay, or enter your card above. Your delivery fee is calculated automatically from your address."
     : "Paying with Venmo: your order is saved now and you pay after Nick accepts — the Pay Now button appears in your order status below with your exact total already filled in. Your delivery fee is calculated automatically from your address.";
   var reqBtn = byId("reqBtn");
   if(reqBtn){
@@ -27408,7 +27449,8 @@ squareCardVisibility();
 (function(){ var ab = byId("applePayBtn"); if(!ab) return; ab.addEventListener("click", function(ev){
   ev.preventDefault();
   var reqBtn = byId("reqBtn");
-  if(!_sqApplePay || (reqBtn && reqBtn.disabled)){ showToast("Finish your order details and delivery fee first, then tap Apple Pay."); return; }
+  if(!_sqApplePay){ showToast("Apple Pay is only available in Safari on an Apple device — on this device use Cash App Pay, Google Pay, or enter your card."); return; }
+  if(reqBtn && reqBtn.disabled){ showToast("Finish your order details and delivery fee first, then tap Apple Pay."); return; }
   applePaySyncTotal();
   var totalAtTap = calc().total;
   _sqApplePay.tokenize().then(function(tok){
@@ -27418,8 +27460,22 @@ squareCardVisibility();
     showToast("Apple Pay ready — tap Request Order");
   }).catch(function(err){ var n = byId("squareCardNote"); if(n) n.textContent = "Apple Pay could not be completed — enter your card instead."; });
 }); })();
-(function(){ var cb = byId("cashAppPay"); if(cb) cb.addEventListener("click", function(){ cashAppSaveCheckout(); }, true); })();
+(function(){ var cb = byId("cashAppPay"); if(cb) cb.addEventListener("click", function(ev){
+  /* Tap-time full gate (nick, Dec 10 2026): the button now SHOWS as soon as
+     the cart has a total, but nobody may tokenize until the order is
+     actually submittable — same pattern as Apple/Google Pay's reqBtn guard.
+     Capture phase + stopPropagation keeps the tap from reaching the SDK
+     button inside this container. */
+  var reqBtn = byId("reqBtn"); var c = null; try{ c = calc(); }catch(e){}
+  if(!_sqCashApp){ ev.stopPropagation(); ev.preventDefault(); showToast("Cash App Pay is still loading — tap it again in a moment."); return; }
+  if((reqBtn && reqBtn.disabled) || !cashAppReady(c)){ ev.stopPropagation(); ev.preventDefault(); showToast("Finish your order details and delivery fee first, then tap Cash App Pay."); return; }
+  cashAppSaveCheckout();
+}, true); })();
 (function(){ var gb = byId("googlePay"); if(!gb) return; gb.addEventListener("click", function(){
+  /* Show-all rule (nick, Dec 10 2026): the button is visible on every
+     device. Where Square's SDK refused it (fallback button rendered), the
+     tap says so plainly instead of pretending to pay. */
+  if(_googlePayUnsupported){ showToast("Google Pay needs Chrome on an Android device — on this device use Apple Pay, Cash App Pay, or enter your card."); return; }
   var reqBtn = byId("reqBtn");
   if(!_sqGooglePay || (reqBtn && reqBtn.disabled)){ showToast("Finish your order details and delivery fee first, then tap Google Pay."); return; }
   googlePaySyncTotal();
