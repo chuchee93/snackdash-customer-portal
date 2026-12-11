@@ -190,7 +190,7 @@ section{padding:28px 0}
 .fav-chip.gated{opacity:.45;filter:grayscale(.6);cursor:not-allowed}
 .fav-x{position:absolute;top:4px;right:6px;border:0;background:rgba(16,36,62,.75);color:#fff;border-radius:999px;width:24px;height:24px;font-weight:900;cursor:pointer;line-height:1}
 .fav-title{font-family:"Archivo";font-weight:900;font-size:17px;margin:16px 2px 0}
-.fav-title .fav-star{color:var(--amber)}
+.fav-title .fav-star{color:#DE0202}
 /* item detail overlay */
 .detail-overlay{position:fixed;inset:0;z-index:80;background:rgba(16,36,62,.55);overflow-y:auto;-webkit-overflow-scrolling:touch}
 .detail-sheet{max-width:640px;margin:0 auto;background:var(--bg);min-height:100%;padding:0 0 40px}
@@ -199,7 +199,7 @@ section{padding:28px 0}
 .detail-top{display:flex;justify-content:space-between;align-items:center;padding:14px 16px 0}
 .detail-close{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;width:44px;height:44px;font-size:20px;font-weight:900;cursor:pointer}
 .detail-star{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;width:44px;height:44px;font-size:22px;font-weight:900;cursor:pointer}
-.detail-star.faved{color:#b7791f;border-color:var(--amber);background:var(--amber-soft)}
+.detail-star.faved{color:#DE0202;border-color:var(--amber);background:var(--amber-soft)}
 .detail-hero{padding:10px 16px 0}
 .detail-hero img{width:100%;max-height:220px;object-fit:contain;background:#fff;border-radius:20px;border:1px solid var(--line)}
 .detail-body{padding:14px 16px 0;display:grid;gap:12px}
@@ -271,7 +271,12 @@ footer{padding:26px 0 90px;color:var(--muted);font-weight:600}
 @media(max-width:520px){ .grid{grid-template-columns:1fr 1fr} .hero{padding-top:20px} }
 .qty-label{font-size:12px;font-weight:900;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
 /* order system */
-.busy-banner{background:#DE0202;color:#fff;font-weight:800;padding:14px 0;text-align:center;font-size:16px}
+.busy-banner{background:#DE0202;color:#fff;font-weight:800;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;text-align:center;font-size:14px;line-height:1.35}
+/* cust-2026-12-10-08: on the browse page the banner is sticky at the very
+   top (above the sticky browse header) so it is always fully visible and
+   never half-scrolled under the header. On other pages it stays static
+   below the navy topbar. */
+body[data-page="landing"] .busy-banner{position:sticky;top:0;z-index:45}
 .status-panel{position:relative;margin-top:16px;border:2px solid var(--brand);border-radius:14px;padding:16px;background:var(--bg)}
 .chat-box{margin-top:14px;border:2px solid var(--line);border-radius:14px;padding:14px;background:var(--card)}
 .chat-msgs{max-height:500px;overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;display:flex;flex-direction:column;gap:8px;padding:4px 2px;background-color:#0f2447;background-image:var(--chat-bg-img,repeating-linear-gradient(135deg,rgba(222,2,2,.12) 0 14px,transparent 14px 28px),linear-gradient(180deg,#12294d,#0b1c38));background-size:cover;background-position:center;border-radius:10px;padding:10px}
@@ -559,24 +564,26 @@ body .pg.pg-hidden{display:none !important}
 
 </style>
 <style id="browse-css">
-/* ---- Browse layout (cust-2026-12-10-05, nick Dec 10 2026): preview layout
+/* ---- Browse layout (cust-2026-12-10-08, nick Dec 10 2026): preview layout
    (carolina-dasher-portal-preview) implemented on the live landing page.
-   Palette is the preview's Carolina Dasher teal (NOT DoorDash red), scoped
-   to #browse only — the existing portal chrome (navy topbar, buttons,
-   grids, detail sheet) is untouched. ---- */
+   Palette is Carolina Dasher white / blue / red, matching the logo
+   (white #ffffff, blue #01193D navy / #2563EB bright blue, red #DE0202).
+   NO teal/green anywhere in the browse layer. Scoped to #browse only —
+   the existing portal chrome (navy topbar, buttons, grids, detail sheet)
+   is untouched. ---- */
 #browse{
-  --brw-bg:#e8ecef; --brw-surface:#ffffff; --brw-surface2:#f4f6f7;
-  --brw-ink:#14201d; --brw-muted:#5c6b66; --brw-line:#dde3e0;
-  --brw-accent:#0b6e5d; --brw-accent-soft:#e3f2ee;
-  --brw-amber:#b7791f; --brw-danger:#b42318; --brw-ok:#12805c;
-  --brw-shadow:0 10px 30px rgba(20,32,29,.14);
+  --brw-bg:#eef2f7; --brw-surface:#ffffff; --brw-surface2:#e8eef7;
+  --brw-ink:#01193D; --brw-muted:#4a5f7d; --brw-line:#d3deeb;
+  --brw-accent:#01193D; --brw-accent-soft:#dbe7f5;
+  --brw-amber:#DE0202; --brw-danger:#DE0202; --brw-ok:#2563EB;
+  --brw-shadow:0 10px 30px rgba(1,25,61,.14);
   color:var(--brw-ink);
 }
 @media (prefers-color-scheme: dark){
   #browse{
-    --brw-bg:#0c1210; --brw-surface:#151d1a; --brw-surface2:#1c2622;
-    --brw-ink:#eef4f1; --brw-muted:#a7b5af; --brw-line:#2a3631;
-    --brw-accent:#2eb598; --brw-accent-soft:#173a33;
+    --brw-bg:#0a1428; --brw-surface:#101f3a; --brw-surface2:#18294a;
+    --brw-ink:#f2f6fc; --brw-muted:#a9bcd6; --brw-line:#2a3f63;
+    --brw-accent:#3b82f6; --brw-accent-soft:#12294d;
     --brw-shadow:0 10px 30px rgba(0,0,0,.5);
   }
 }
@@ -584,11 +591,11 @@ body .pg.pg-hidden{display:none !important}
 #browseSticky{position:sticky;top:var(--cd-top,120px);z-index:35;background:var(--brw-surface);border-bottom:1px solid var(--brw-line);margin:0 -18px;padding:0 18px}
 .brw-brandrow{display:flex;align-items:center;gap:10px;padding:12px 0 6px}
 .brw-brand{font-weight:800;letter-spacing:-.02em;font-size:19px;line-height:1}
-.brw-brand span{color:var(--brw-accent)}
+.brw-brand span{color:#DE0202}
 .brw-deliver{font-size:12.5px;color:var(--brw-muted);margin-top:3px}
 .brw-deliver b{color:var(--brw-ink);font-weight:650}
 .brw-cartbtn{margin-left:auto;position:relative;border:1px solid var(--brw-line);background:var(--brw-surface2);border-radius:999px;width:44px;height:44px;min-height:44px;display:grid;place-items:center;font-size:19px;color:var(--brw-ink);cursor:pointer;flex:0 0 auto}
-.brw-cartcount{position:absolute;top:-5px;right:-5px;background:var(--brw-accent);color:#fff;font-size:11px;font-weight:800;min-width:20px;height:20px;border-radius:999px;display:grid;place-items:center;padding:0 5px}
+.brw-cartcount{position:absolute;top:-5px;right:-5px;background:#DE0202;color:#fff;font-size:11px;font-weight:800;min-width:20px;height:20px;border-radius:999px;display:grid;place-items:center;padding:0 5px}
 .brw-cartcount.zero{display:none}
 .brw-search{display:flex;align-items:center;gap:8px;background:var(--brw-surface2);border:1px solid var(--brw-line);border-radius:999px;padding:0 14px;margin:6px 0 10px}
 .brw-search input{border:0;background:transparent;outline:none;width:100%;height:44px;color:var(--brw-ink);font-size:15px;font-weight:600}
@@ -603,9 +610,9 @@ body .pg.pg-hidden{display:none !important}
 .brw-subs::-webkit-scrollbar{display:none}
 .brw-sub{flex:0 0 auto;scroll-snap-align:start;border:0;background:var(--brw-surface2);color:var(--brw-muted);border-radius:999px;padding:0 13px;font-size:13px;font-weight:650;min-height:36px;cursor:pointer;white-space:nowrap}
 .brw-sub[aria-selected="true"]{background:var(--brw-accent-soft);color:var(--brw-accent)}
-.brw-note{margin:10px 0 0;background:var(--brw-accent-soft);border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.45}
-.brw-note b{color:var(--brw-accent)}
-.brw-sec{padding:18px 0 4px;scroll-margin-top:var(--cd-anchor,230px)}
+.brw-note{position:relative;z-index:1;margin:12px 0 6px;background:var(--brw-accent-soft);border:1px solid var(--brw-line);border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.45}
+.brw-note b{color:#DE0202}
+.brw-sec{position:relative;z-index:1;padding:18px 0 4px;scroll-margin-top:var(--cd-anchor,230px)}
 .brw-sec-head{display:flex;align-items:baseline;gap:10px}
 .brw-sec-head h2{font-size:19px;margin:0;letter-spacing:-.01em;font-family:"Archivo",system-ui,sans-serif}
 .brw-sec-head p{margin:2px 0 0;font-size:12.5px;color:var(--brw-muted);font-weight:600}
@@ -656,10 +663,10 @@ body .pg.pg-hidden{display:none !important}
 .brw-lockedbox .big{font-size:34px}
 .brw-lockedbox h3{margin:8px 0 4px;font-size:16px}
 .brw-lockedbox p{margin:0 auto 12px;font-size:13px;color:var(--brw-muted);line-height:1.5;max-width:320px}
-.brw-primary{background:var(--brw-accent);color:#fff;border:0;border-radius:999px;padding:0 20px;font-weight:800;min-height:46px;cursor:pointer}
+.brw-primary{background:#DE0202;color:#fff;border:0;border-radius:999px;padding:0 20px;font-weight:800;min-height:46px;cursor:pointer}
 .brw-greyed{opacity:.42;filter:grayscale(.9);pointer-events:none}
 .brw-statuschip{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:700;border-radius:999px;padding:6px 11px;margin:10px 0 0}
-.brw-statuschip.pass{background:#e6f4ec;color:var(--brw-ok)}
+.brw-statuschip.pass{background:#dbe7f5;color:var(--brw-ok)}
 .brw-statuschip.fail{background:#fdecea;color:var(--brw-danger)}
 .brw-gaslist{margin:8px 0;border:1px solid var(--brw-line);border-radius:16px;overflow:hidden}
 .brw-gasrow{display:flex;gap:12px;padding:13px 14px;border-bottom:1px solid var(--brw-line);align-items:center;background:var(--brw-surface);width:100%;border:0;border-bottom:1px solid var(--brw-line);text-align:left;color:var(--brw-ink);font:inherit;cursor:pointer}
@@ -669,30 +676,30 @@ body .pg.pg-hidden{display:none !important}
 .brw-gasrow .brw-plus{position:static;flex:0 0 auto;margin-left:auto;box-shadow:none}
 .brw-empty{padding:26px 16px;text-align:center;color:var(--brw-muted);font-size:14px;font-weight:600}
 .brw-count{font-size:12.5px;color:var(--brw-muted);font-weight:700;margin:6px 0 0}
-/* cust-2026-12-10-06 (nick): the browse landing is ONE sticky header only.
+/* cust-2026-12-10-08 (nick): the browse landing is ONE sticky header only.
    The old navy topbar is hidden on the browse/landing page (it returns on
-   every other page) so there is no double header. The fixed cart bar and
-   Top button go teal on the browse page (browse palette #0b6e5d light /
-   #2eb598 dark) — no DoorDash red in the browse layer. */
+   every other page) so there is no double header. The fixed cart bar is
+   navy blue (#01193D) with a red View Cart button, and the Top button is
+   red (#DE0202) — white / blue / red only, no teal anywhere. */
 body[data-page="landing"] .topbar{display:none}
-body[data-page="landing"] .mobile-bar{background:#0b6e5d}
-body[data-page="landing"] .mobile-bar button{background:#fff !important;color:#0b6e5d !important}
-body[data-page="landing"] .top-btn{background:#0b6e5d}
-@media (prefers-color-scheme: dark){
-  body[data-page="landing"] .mobile-bar{background:#2eb598}
-  body[data-page="landing"] .mobile-bar button{color:#0b6e5d !important}
-  body[data-page="landing"] .top-btn{background:#2eb598}
-}
-/* cust-2026-12-10-06: browse layer gets bottom clearance for the fixed
+body[data-page="landing"] .mobile-bar{background:#01193D}
+body[data-page="landing"] .mobile-bar button{background:#DE0202 !important;color:#fff !important}
+body[data-page="landing"] .top-btn{background:#DE0202}
+/* cust-2026-12-10-08: browse layer gets bottom clearance for the fixed
    cart bar, so the last items are never covered by it. */
-#browse{padding-bottom:130px}
+#browse{padding-bottom:180px}
 /* Browse-opened item detail: preview spec (4:3 hero, 22px name, 18px
    price, sticky 52px Add bar). Scoped to browse opens only — the
    existing detail sheet is unchanged for every other flow. */
 #itemDetail.browse-detail .detail-hero img{aspect-ratio:4/3;max-height:none;object-fit:cover}
 #itemDetail.browse-detail .detail-body h3{font-size:22px}
 #itemDetail.browse-detail .detail-price{font-size:18px}
-#itemDetail.browse-detail .detail-add{position:sticky;bottom:12px;min-height:52px;z-index:5}
+#itemDetail.browse-detail .detail-add{position:static;min-height:52px;background:#DE0202}
+#itemDetail.browse-detail .detail-sheet{padding-bottom:90px}
+#itemDetail.browse-detail .meal-cards{margin-bottom:8px}
+#itemDetail.browse-detail .detail-body{padding-bottom:8px}
+#itemDetail.browse-detail .meal-card.active{border-color:#DE0202;background:#FDECEC}
+#itemDetail.browse-detail .detail-price{color:#01193D}
 </style>
 </head>
 <body>
@@ -765,7 +772,7 @@ body[data-page="landing"] .top-btn{background:#0b6e5d}
       </div>
     </div>
     <div class="brw-inner">
-      <div class="brw-note" id="browseNote"><b>One delivery at a time, up to 30 miles.</b> Fee is $3 flat through 3 miles, then $3 + 75¢ per extra mile, $23.25 max. Pay with Square or Venmo after your order is accepted. Prices are menu prices — Nick confirms the exact in-store price before you pay.</div>
+      <div class="brw-note" id="browseNote"><b>One delivery at a time, up to 30 miles.</b> Fee from $3 · Pay with Square or Venmo after your order is accepted. Full delivery, fee &amp; tip details on the How It Works page.</div>
       <div id="browseSections"></div>
       <div class="brw-sentinel" id="browseSentinel"><button class="brw-loadmore" id="browseLoadMore" type="button">Load more items</button><div style="margin-top:8px">Items load a few at a time to stay fast.</div></div>
       <div style="text-align:center;padding:20px 0 8px"><button class="brw-loadmore" type="button" data-nav="about">How it works — delivery, fees &amp; tips →</button></div>
@@ -936,6 +943,7 @@ body[data-page="landing"] .top-btn{background:#0b6e5d}
       <button class="cat-card" data-nav="tacobell"><div class="cat-card-body"><strong>Taco Bell</strong><span id="count-tacobell"></span></div><div class="cat-card-body" style="padding-top:0"><span>1410 Sunset Ave, Clinton</span><span class="cat-card-go">See the menu →</span></div></button>
       <button class="cat-card" data-nav="wafflehouse"><div class="cat-card-body"><strong>Waffle House</strong><span id="count-wafflehouse"></span></div><div class="cat-card-body" style="padding-top:0"><span>1308 Sunset Ave, Clinton</span><span class="cat-card-go">See the menu →</span></div></button>
       <button class="cat-card" data-nav="dunkin"><div class="cat-card-body"><strong>Dunkin'</strong><span id="count-dunkin"></span></div><div class="cat-card-body" style="padding-top:0"><span>925 Sunset Ave, Clinton</span><span class="cat-card-go">See the menu →</span></div></button>
+      <button class="cat-card" data-nav="bojangles"><div class="cat-card-body"><strong>Bojangles</strong><span id="count-bojangles"></span></div><div class="cat-card-body" style="padding-top:0"><span>1401 Sunset Ave, Clinton</span><span class="cat-card-go">See the menu →</span></div></button>
     </div>
   </section>
 
@@ -1002,6 +1010,19 @@ body[data-page="landing"] .top-btn{background:#0b6e5d}
     <div class="search"><input id="search-dunkin" type="search" placeholder="Search Dunkin'…" aria-label="Search Dunkin'"></div>
     <div class="grid" id="grid-dunkin"></div>
     <div id="empty-dunkin" class="empty">No Dunkin' items match that search.</div>
+  </section>
+
+  <section id="page-bojangles" class="pg pg-bojangles cat-page">
+    <div class="page-top-row">
+      <button class="back-btn" data-nav="fastfood">← Back to Fast Food</button>
+      <button class="btn btn-brand" data-nav="cart">Go to Cart / Checkout →</button>
+    </div>
+    <div class="sec-head">
+      <div><h2>Bojangles</h2><p>1401 Sunset Ave, Clinton · Prices from Bojangles' official Clinton menu.</p></div>
+    </div>
+    <div class="search"><input id="search-bojangles" type="search" placeholder="Search Bojangles…" aria-label="Search Bojangles"></div>
+    <div class="grid" id="grid-bojangles"></div>
+    <div id="empty-bojangles" class="empty">No Bojangles items match that search.</div>
   </section>
 
   
@@ -1172,7 +1193,7 @@ body[data-page="landing"] .top-btn{background:#0b6e5d}
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 10, 2026 · Version cust-2026-12-10-06</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 10, 2026 · Version cust-2026-12-10-08</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -1889,6 +1910,34 @@ var PRODUCTS = [
   {"id":"dun-raspberry-sugar-cookie-cloud-latte","cat":"dunkin","name":"Raspberry Sugar Cookie Cloud Latte","size":"Medium","price":6.94,"store":"dunkin","img":"https://chuchee93.github.io/snackdash-customer-portal/photos/dun-raspberry-sugar-cookie-cloud-latte.webp","dunCat":"Sugar Cookie Treats","daypart":"allday","sizeIds":{"small":"dun-raspberry-sugar-cookie-cloud-latte-small","medium":"dun-raspberry-sugar-cookie-cloud-latte","large":"dun-raspberry-sugar-cookie-cloud-latte-large"}},
   {"id":"dun-raspberry-sugar-cookie-cloud-latte-small","cat":"dunkin","name":"Raspberry Sugar Cookie Cloud Latte","size":"Small","price":6.54,"store":"dunkin","img":"https://chuchee93.github.io/snackdash-customer-portal/photos/dun-raspberry-sugar-cookie-cloud-latte.webp","dunCat":"Sugar Cookie Treats","daypart":"allday","hidden":true},
   {"id":"dun-raspberry-sugar-cookie-cloud-latte-large","cat":"dunkin","name":"Raspberry Sugar Cookie Cloud Latte","size":"Large","price":6.84,"store":"dunkin","img":"https://chuchee93.github.io/snackdash-customer-portal/photos/dun-raspberry-sugar-cookie-cloud-latte.webp","dunCat":"Sugar Cookie Treats","daypart":"allday","hidden":true},
+  /* Bojangles Clinton — prices verified on the official Bojangles Clinton
+     location page (bojangles.com, Dec 11 2026). No per-item photos were
+     verifiable from the official site, so items render with the portal
+     letter tile; Nick confirms the exact price in store. */
+  {"id":"boj-cajun-filet-biscuit","cat":"bojangles","name":"Cajun Filet Biscuit®","size":"single","price":4.99,"store":"bojangles","bojCat":"Biscuits","daypart":"allday"},
+  {"id":"boj-cajun-filet-biscuit-combo","cat":"bojangles","name":"Cajun Filet Biscuit® Combo","size":"combo","price":8.68,"store":"bojangles","bojCat":"Biscuits","daypart":"allday"},
+  {"id":"boj-bacon-egg-cheese-biscuit","cat":"bojangles","name":"Bacon, Egg & Cheese Biscuit","size":"single","price":4.64,"store":"bojangles","bojCat":"Biscuits","daypart":"allday"},
+  {"id":"boj-sausage-egg-cheese-biscuit","cat":"bojangles","name":"Sausage, Egg & Cheese Biscuit","size":"single","price":4.64,"store":"bojangles","bojCat":"Biscuits","daypart":"allday"},
+  {"id":"boj-sausage-egg-biscuit","cat":"bojangles","name":"Sausage & Egg Biscuit","size":"single","price":3.69,"store":"bojangles","bojCat":"Biscuits","daypart":"allday"},
+  {"id":"boj-sausage-biscuit","cat":"bojangles","name":"Sausage Biscuit","size":"single","price":2.69,"store":"bojangles","bojCat":"Biscuits","daypart":"allday"},
+  {"id":"boj-egg-cheese-biscuit","cat":"bojangles","name":"Egg & Cheese Biscuit","size":"single","price":3.64,"store":"bojangles","bojCat":"Biscuits","daypart":"allday"},
+  {"id":"boj-country-ham-biscuit","cat":"bojangles","name":"Country Ham Biscuit","size":"single","price":3.39,"store":"bojangles","bojCat":"Biscuits","daypart":"allday"},
+  {"id":"boj-steak-biscuit","cat":"bojangles","name":"Steak Biscuit","size":"single","price":3.79,"store":"bojangles","bojCat":"Biscuits","daypart":"allday"},
+  {"id":"boj-cheddar-bo-biscuit","cat":"bojangles","name":"Cheddar Bo Biscuit®","size":"single","price":2.89,"store":"bojangles","bojCat":"Biscuits","daypart":"allday"},
+  {"id":"boj-2pc-dark-dinner","cat":"bojangles","name":"2pc Dark Dinner","size":"standard","price":9.09,"store":"bojangles","bojCat":"Dinners","daypart":"allday"},
+  {"id":"boj-3pc-dark-dinner","cat":"bojangles","name":"3pc Dark Dinner","size":"standard","price":11.89,"store":"bojangles","bojCat":"Dinners","daypart":"allday"},
+  {"id":"boj-1-breast-dinner","cat":"bojangles","name":"1 Breast Dinner","size":"standard","price":8.39,"store":"bojangles","bojCat":"Dinners","daypart":"allday"},
+  {"id":"boj-2-breast-dinner","cat":"bojangles","name":"2 Breast Dinner","size":"standard","price":11.59,"store":"bojangles","bojCat":"Dinners","daypart":"allday"},
+  {"id":"boj-2pc-white-dinner","cat":"bojangles","name":"2pc White Dinner","size":"standard","price":10.29,"store":"bojangles","bojCat":"Dinners","daypart":"allday"},
+  {"id":"boj-3-wing-dinner","cat":"bojangles","name":"3 Wing Dinner","size":"standard","price":9.69,"store":"bojangles","bojCat":"Dinners","daypart":"allday"},
+  {"id":"boj-chicken-rice-bowl","cat":"bojangles","name":"Chicken Rice Bowl","size":"standard","price":7.59,"store":"bojangles","bojCat":"Bowls & Salads","daypart":"allday"},
+  {"id":"boj-grilled-chicken-salad","cat":"bojangles","name":"Grilled Chicken Salad","size":"standard","price":7.59,"store":"bojangles","bojCat":"Bowls & Salads","daypart":"allday"},
+  {"id":"boj-chicken-supremes-salad","cat":"bojangles","name":"Chicken Supremes® Salad","size":"standard","price":7.59,"store":"bojangles","bojCat":"Bowls & Salads","daypart":"allday"},
+  {"id":"boj-garden-salad","cat":"bojangles","name":"Garden Salad","size":"standard","price":4.99,"store":"bojangles","bojCat":"Bowls & Salads","daypart":"allday"},
+  {"id":"boj-2pc-supremes-kids-meal","cat":"bojangles","name":"2pc Chicken Supremes® Kids' Meal","size":"kids meal","price":5.89,"store":"bojangles","bojCat":"Kids Meals","daypart":"allday"},
+  {"id":"boj-chicken-leg-kids-meal","cat":"bojangles","name":"Chicken Leg Kids' Meal","size":"kids meal","price":5.89,"store":"bojangles","bojCat":"Kids Meals","daypart":"allday"},
+  {"id":"boj-12pc-supremes-meal","cat":"bojangles","name":"12pc Chicken Supremes® Meal","size":"family meal","price":43.19,"store":"bojangles","bojCat":"Family Meals","daypart":"allday"},
+  {"id":"boj-sweet-potato-pie","cat":"bojangles","name":"Sweet Potato Pie","size":"single","price":1.99,"store":"bojangles","bojCat":"Sweets","daypart":"allday"},
   {"id":"dun-sugar-cookie-cloud-latte","cat":"dunkin","name":"Sugar Cookie Cloud Latte","size":"Medium","price":5.19,"store":"dunkin","img":"https://iprsoftwaremedia.com/285/files/202511/6930d8293d6332479666aa5b_Screenshot%202025-12-03%20at%207.38.39PM/Screenshot%202025-12-03%20at%207.38.39PM_thmb.png","dunCat":"Sugar Cookie Treats","daypart":"allday","sizeIds":{"small":"dun-sugar-cookie-cloud-latte-small","medium":"dun-sugar-cookie-cloud-latte","large":"dun-sugar-cookie-cloud-latte-large"}},
   {"id":"dun-sugar-cookie-cloud-latte-small","cat":"dunkin","name":"Sugar Cookie Cloud Latte","size":"Small","price":4.79,"store":"dunkin","img":"https://iprsoftwaremedia.com/285/files/202511/6930d8293d6332479666aa5b_Screenshot%202025-12-03%20at%207.38.39PM/Screenshot%202025-12-03%20at%207.38.39PM_thmb.png","dunCat":"Sugar Cookie Treats","daypart":"allday","hidden":true},
   {"id":"dun-sugar-cookie-cloud-latte-large","cat":"dunkin","name":"Sugar Cookie Cloud Latte","size":"Large","price":7.38,"store":"dunkin","img":"https://iprsoftwaremedia.com/285/files/202511/6930d8293d6332479666aa5b_Screenshot%202025-12-03%20at%207.38.39PM/Screenshot%202025-12-03%20at%207.38.39PM_thmb.png","dunCat":"Sugar Cookie Treats","daypart":"allday","hidden":true},
@@ -23682,6 +23731,7 @@ var CATS = [
   {key:"tacobell", title:"Taco Bell", tag:"Taco Bell", store:"tacobell"},
   {key:"wafflehouse", title:"Waffle House", tag:"Waffle House", store:"wafflehouse"},
   {key:"dunkin", title:"Dunkin'", tag:"Dunkin'", store:"dunkin"},
+  {key:"bojangles", title:"Bojangles", tag:"Bojangles", store:"bojangles"},
   {key:"gas", title:"Han-Dee Hugo's", tag:"Han-Dee Hugo's", store:"hotspot"},
 {key:"foodlion", title:"Food Lion", tag:"Food Lion", store:"foodlion"},
   {key:"produce", title:"Produce", tag:"Produce", store:"walmart"},
@@ -23711,6 +23761,7 @@ var STORES = {
   tacobell:{name:"Taco Bell — 1410 Sunset Ave", short:"Taco Bell", lat:34.991986, lng:-78.351795},
   wafflehouse:{name:"Waffle House — 1308 Sunset Ave", short:"Waffle House", lat:34.99199, lng:-78.34847},
   dunkin:{name:"Dunkin' — 925 Sunset Ave", short:"Dunkin'", lat:34.994036, lng:-78.339419},
+  bojangles:{name:"Bojangles — 1401 Sunset Ave", short:"Bojangles", lat:34.992151, lng:-78.350819},
   hotspot:{name:"Han-Dee Hugo's — 926 Sunset Ave", short:"Han-Dee Hugo's", lat:34.994686, lng:-78.339083},
   foodlion:{name:"Food Lion — 347 North Blvd", short:"Food Lion", lat:35.017187, lng:-78.330093}
 };
@@ -24025,7 +24076,7 @@ function sizeKeysFor(p){ return ["small","medium","large","xlarge"].filter(funct
    breakfast start time. Wendy's Clinton serves NO breakfast at all (location API hasBreakfast:false),
    so its breakfast items are hidden, not gated. Taco Bell 9:00-10:45 AM is nick's check (Clinton opens
    9:00 AM every day; breakfast served until 10:45 AM). */
-var BREAKFAST_HOURS = {mcdonalds:{start:"05:00", end:"10:30"}, wendys:null, tacobell:{start:"09:00", end:"10:45"}, wafflehouse:null, dunkin:null};
+var BREAKFAST_HOURS = {mcdonalds:{start:"05:00", end:"10:30"}, wendys:null, tacobell:{start:"09:00", end:"10:45"}, wafflehouse:null, dunkin:null, bojangles:null};
 function breakfastAvailable(store){
   var h = BREAKFAST_HOURS[store];
   if(!h) return true;
@@ -24052,7 +24103,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-10-06";
+var MENU_VERSION = "cust-2026-12-10-08";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -24342,26 +24393,27 @@ function lineDetail(ln){
    Time gating rides on the TABS: the off-hours tab is visible but dimmed and
    inert, and flips with the clock. Waffle House: both tabs always live.
    Wendy's Clinton: no breakfast, so no Breakfast tab at all. */
-var FF_CHAINS = ["mcdonalds","wendys","tacobell","wafflehouse","dunkin"];
+var FF_CHAINS = ["mcdonalds","wendys","tacobell","wafflehouse","dunkin","bojangles"];
 var FF_TABS = {
   mcdonalds:[{id:"breakfast",label:"Breakfast"},{id:"lunch",label:"Lunch"}],
   wendys:[{id:"lunch",label:"Lunch"}],
   tacobell:[{id:"breakfast",label:"Breakfast"},{id:"lunch",label:"Lunch"}],
   wafflehouse:[{id:"breakfast",label:"Breakfast"},{id:"lunch",label:"Lunch"}],
-  dunkin:[{id:"lunch",label:"All Day"}]
+  dunkin:[{id:"lunch",label:"All Day"}],
+  bojangles:[{id:"lunch",label:"All Day"}]
 };
 /* Default tab follows the clock (nick, Dec 9 2026): Breakfast during breakfast hours, Lunch after the cutoff. */
-var ffTab = {mcdonalds:(breakfastAvailable("mcdonalds") ? "breakfast" : "lunch"), wendys:"lunch", tacobell:(breakfastAvailable("tacobell") ? "breakfast" : "lunch"), wafflehouse:"breakfast", dunkin:"lunch"};
-var ffCat = {mcdonalds:null, wendys:null, tacobell:null, wafflehouse:null, dunkin:null};
-var ffSub = {mcdonalds:null, wendys:null, tacobell:null, wafflehouse:null, dunkin:null};
+var ffTab = {mcdonalds:(breakfastAvailable("mcdonalds") ? "breakfast" : "lunch"), wendys:"lunch", tacobell:(breakfastAvailable("tacobell") ? "breakfast" : "lunch"), wafflehouse:"breakfast", dunkin:"lunch", bojangles:"lunch"};
+var ffCat = {mcdonalds:null, wendys:null, tacobell:null, wafflehouse:null, dunkin:null, bojangles:null};
+var ffSub = {mcdonalds:null, wendys:null, tacobell:null, wafflehouse:null, dunkin:null, bojangles:null};
 function daypartOf(p){
   if(!p) return "allday";
   if(p.daypart) return p.daypart;
-  if(p.store === "wafflehouse" || p.store === "wendys" || p.store === "dunkin") return "allday";
+  if(p.store === "wafflehouse" || p.store === "wendys" || p.store === "dunkin" || p.store === "bojangles") return "allday";
   return p.breakfast ? "breakfast" : "lunch";
 }
 function tabAvailable(store, tab){
-  if(store === "wafflehouse" || store === "wendys" || store === "dunkin") return true;
+  if(store === "wafflehouse" || store === "wendys" || store === "dunkin" || store === "bojangles") return true;
   var b = breakfastAvailable(store);
   return tab === "breakfast" ? b : !b;
 }
@@ -24474,6 +24526,10 @@ var WAF_SECTIONS = {
   lunch:["Featured Items","Lunch/Dinner Favorites","Sandwiches","100% Angus Beef Burgers","Sides","Beverages"]
 };
 var DUN_SECTIONS = ["$6 Meal Deal", "Bottled Drinks", "Brew at Home", "Crafted Coffees", "Donuts, Bagels & Bakery", "Frozen Drinks", "Holiday Lattes & More", "Hot Drinks", "Iced Coffee, Cold Brew & Espresso", "Iced Refreshers, Specialty & Tea", "Latest Drops", "Refreshing Sips", "Sandwiches & Wraps", "Savory Bites", "Snacks & Sides", "Sugar Cookie Treats"];
+/* Bojangles Clinton (cust-2026-12-10-08): prices verified on the official
+   Bojangles Clinton location page (bojangles.com, Dec 11 2026). No per-item
+   photos were verifiable, so items render with the portal letter tile. */
+var BOJ_SECTIONS = ["Biscuits", "Dinners", "Bowls & Salads", "Kids Meals", "Family Meals", "Sweets"];
 function mcdTabItems(tab, includeHidden){
   return PRODUCTS.filter(function(p){
     if(p.cat !== "mcdonalds") return false;
@@ -24608,6 +24664,23 @@ function renderFastFood(cat, q){
       }
       if(!list.length) return;
       html += '<div class="ff-sec">' + escapeHtml(sec) + '</div>' + list.map(function(p){ return itemRowHtml(p); }).join("");
+    });
+  } else if(chainKey === "bojangles"){
+    BOJ_SECTIONS.forEach(function(sec){
+      var list = PRODUCTS.filter(function(p){ return p.cat === "bojangles" && !p.hidden && p.bojCat === sec; });
+      if(!list.length) return;
+      html += '<div class="ff-sec">' + escapeHtml(sec) + '</div>' + list.map(function(p){ return itemRowHtml(p); }).join("");
+    });
+    var bojExtra = {};
+    PRODUCTS.forEach(function(p){
+      if(p.cat === "bojangles" && !p.hidden && BOJ_SECTIONS.indexOf(p.bojCat) === -1){
+        var k = p.bojCat || "More";
+        if(!bojExtra[k]) bojExtra[k] = [];
+        bojExtra[k].push(p);
+      }
+    });
+    Object.keys(bojExtra).forEach(function(sec){
+      html += '<div class="ff-sec">' + escapeHtml(sec) + '</div>' + bojExtra[sec].map(function(p){ return itemRowHtml(p); }).join("");
     });
   } else if(chainKey === "dunkin"){
     DUN_SECTIONS.forEach(function(sec){
@@ -25472,14 +25545,14 @@ function renderMenu(){
 }
 
 /* --- page navigation: one page visible at a time --- */
-var NAV_PARENT = {shopping:"shopping",walmart:"shopping",foodlion:"shopping",snacks:"shopping",candies:"shopping",drinks:"shopping",produce:"shopping",dairy:"shopping",pantry:"shopping",frozen:"shopping",bakery:"shopping",mcdonalds:"fastfood",wendys:"fastfood",tacobell:"fastfood",wafflehouse:"fastfood",dunkin:"fastfood",gas:"gasstation",gasstation:"gasstation",fastfood:"fastfood",cart:"cart",about:"about"};
-var PAGES = ["landing","about","shopping","walmart","foodlion","snacks","candies","drinks","produce","dairy","pantry","frozen","bakery","fastfood","mcdonalds","wendys","tacobell","wafflehouse","dunkin","gasstation","gas","cart"];
+var NAV_PARENT = {shopping:"shopping",walmart:"shopping",foodlion:"shopping",snacks:"shopping",candies:"shopping",drinks:"shopping",produce:"shopping",dairy:"shopping",pantry:"shopping",frozen:"shopping",bakery:"shopping",mcdonalds:"fastfood",wendys:"fastfood",tacobell:"fastfood",wafflehouse:"fastfood",dunkin:"fastfood",bojangles:"fastfood",gas:"gasstation",gasstation:"gasstation",fastfood:"fastfood",cart:"cart",about:"about"};
+var PAGES = ["landing","about","shopping","walmart","foodlion","snacks","candies","drinks","produce","dairy","pantry","frozen","bakery","fastfood","mcdonalds","wendys","tacobell","wafflehouse","dunkin","bojangles","gasstation","gas","cart"];
 var currentPage = "landing";
 function showPage(page, skipHash){
   if(PAGES.indexOf(page) < 0) page = "landing";
   currentPage = page;
   try{ document.body.dataset.page = page; }catch(e){}
-  /* cust-2026-12-10-06: the old topbar is display:none on the browse
+  /* cust-2026-12-10-08: the old topbar is display:none on the browse
      page, so the sticky browse header's top offset must be re-measured
      once the page (and its header visibility) has flipped. */
   if(typeof brwMeasure === "function"){ try{ brwMeasure(); }catch(e){} }
@@ -26108,6 +26181,7 @@ function setDriverStatus(s){
   } else {
     banner.style.display = "none";
   }
+  if(typeof brwMeasure === "function"){ try{ brwMeasure(); }catch(e){} }
   if(changed) update();
 }
 function checkAvailability(){
@@ -29354,27 +29428,27 @@ setInterval(menuApiPoll, 300000); // re-check loaded stores every 5 minutes; the
      browse renders from whatever PRODUCTS holds and re-renders when the
      central menu arrives (menuDataRev bump, via browseMaybeRefresh). ---- */
 var BRW_FF_SPOTS = [
-  {name:"Burrito Shack", meta:"Clinton, NC · Hot & ready"},
+  {name:"Burrito Shack", coming:true, meta:"Clinton, NC · Hot & ready"},
   {name:"McDonald’s", meta:"4.3 ★ · 0.8 mi · ~17 min", live:"mcdonalds"},
-  {name:"Bojangles", meta:"4.3 ★ · 2.6 mi · ~31 min"},
+  {name:"Bojangles", meta:"4.3 ★ · 2.6 mi · ~31 min", live:"bojangles"},
   {name:"Wendy’s", meta:"4.2 ★ · 0.8 mi · ~21 min", live:"wendys"},
-  {name:"Burger King", meta:"4.3 ★ · 0.8 mi · ~22 min"},
-  {name:"Ruby Tuesday", meta:"Clinton, NC · Hot & ready"},
-  {name:"Domino’s", meta:"Clinton, NC · Hot & ready"},
+  {name:"Burger King", coming:true, meta:"4.3 ★ · 0.8 mi · ~22 min"},
+  {name:"Ruby Tuesday", coming:true, meta:"Clinton, NC · Hot & ready"},
+  {name:"Domino’s", coming:true, meta:"Clinton, NC · Hot & ready"},
   {name:"Taco Bell", meta:"4.2 ★ · 1.9 mi · ~20 min", live:"tacobell"},
-  {name:"Popeyes Louisiana Chicken", meta:"4.1 ★ · 1.8 mi · ~29 min"},
-  {name:"Subway", meta:"4.3 ★ · 1.2 mi · ~23 min"},
-  {name:"Little Caesars", meta:"Clinton, NC · Hot & ready"},
-  {name:"Don Augustine Restaurant", meta:"Clinton, NC · Hot & ready"},
-  {name:"KFC", meta:"Clinton, NC · Hot & ready"},
-  {name:"Pizza Hut", meta:"Clinton, NC · Hot & ready"},
-  {name:"MrBeast Burgers", meta:"Same location as Ruby Tuesday · Clinton, NC"},
-  {name:"Smithfield’s Chicken and Barbecue", meta:"Clinton, NC · Hot & ready"},
-  {name:"Jersey Mike’s Subs", meta:"Clinton, NC · Hot & ready"},
-  {name:"Tokyo Express", meta:"Clinton, NC · Hot & ready"},
-  {name:"Ted’s Charcoal Steakhouse", meta:"Clinton, NC · Hot & ready"},
-  {name:"Arby’s", meta:"Clinton, NC · Hot & ready"},
-  {name:"La Hacienda Mexican Restaurant", meta:"Clinton, NC · Hot & ready"},
+  {name:"Popeyes Louisiana Chicken", coming:true, meta:"4.1 ★ · 1.8 mi · ~29 min"},
+  {name:"Subway", coming:true, meta:"4.3 ★ · 1.2 mi · ~23 min"},
+  {name:"Little Caesars", coming:true, meta:"Clinton, NC · Hot & ready"},
+  {name:"Don Augustine Restaurant", coming:true, meta:"Clinton, NC · Hot & ready"},
+  {name:"KFC", coming:true, meta:"Clinton, NC · Hot & ready"},
+  {name:"Pizza Hut", coming:true, meta:"Clinton, NC · Hot & ready"},
+  {name:"MrBeast Burgers", coming:true, meta:"Same location as Ruby Tuesday · Clinton, NC"},
+  {name:"Smithfield’s Chicken and Barbecue", coming:true, meta:"No Clinton location · nearest Warsaw, NC · ~12 mi"},
+  {name:"Jersey Mike’s Subs", coming:true, meta:"Clinton, NC · Hot & ready"},
+  {name:"Tokyo Express", coming:true, meta:"Clinton, NC · Hot & ready"},
+  {name:"Ted’s Charcoal Steakhouse", coming:true, meta:"Clinton, NC · Hot & ready"},
+  {name:"Arby’s", coming:true, meta:"Clinton, NC · Hot & ready"},
+  {name:"La Hacienda Mexican Restaurant", coming:true, meta:"Clinton, NC · Hot & ready"},
   {name:"Waffle House", meta:"1308 Sunset Ave · Open 24 hours", live:"wafflehouse"},
   {name:"Dunkin’", meta:"925 Sunset Ave · 5 AM–10 PM", live:"dunkin"}
 ];
@@ -29521,7 +29595,8 @@ function brwStoreCardHtml(sp){
   var stars = meta.replace(/(\d\.\d ★)/, '<span class="stars">$1</span>');
   var attr = sp.live ? ' data-brw-store="chain:' + sp.live + '"'
     : (sp.page ? ' data-brw-store="page:' + sp.page + '"'
-    : (sp.coming ? ' data-brw-store="coming:' + escapeHtml(sp.name) + '"' : ' data-brw-store="alcohol"'));
+    : (sp.alcohol ? ' data-brw-store="alcohol"'
+    : ' data-brw-store="coming:' + escapeHtml(sp.name) + '"'));
   return '<button type="button" class="brw-store' + (sp.coming ? ' coming' : '') + '"' + attr + '><b>' + escapeHtml(sp.name) + '</b><span>' + stars + '</span></button>';
 }
 function brwStoreStrip(list){
@@ -29569,7 +29644,7 @@ function brwShoppingHtml(){
 function brwAlcoholHtml(){
   var st = brwAlcoholState();
   var h = '<section class="brw-sec' + (st === "failed" ? ' brw-greyed' : '') + '" id="brw-sec-alcohol">' + brwSectionHead("Alcohol", "21+ · ID scan required · delivery certificate held", "alcohol");
-  h += brwStoreStrip([{name:"Food Lion — Alcohol", meta:"Beer & wine · 21+ · ID scan required"}, {name:"Walmart Supercenter #2580 — Alcohol", meta:"Beer & wine · 21+ · ID scan required"}]);
+  h += brwStoreStrip([{name:"Food Lion — Alcohol", meta:"Beer & wine · 21+ · ID scan required", alcohol:true}, {name:"Walmart Supercenter #2580 — Alcohol", meta:"Beer & wine · 21+ · ID scan required", alcohol:true}]);
   if(st === "passed"){
     var items = brwAlcoholItems();
     var shown = items.slice(0, brwShown.alcohol);
@@ -29618,7 +29693,7 @@ function brwMarkTabs(){
 }
 function brwRenderNow(){
   var el = byId("browseSections"); if(!el) return;
-  /* cust-2026-12-10-06: a re-render (menu arriving, cart change, Load
+  /* cust-2026-12-10-08: a re-render (menu arriving, cart change, Load
      more) must not move the page — capture the scroll position and put
      it back after the DOM swap, unless a tab change is about to scroll
      to its section on purpose. */
@@ -29729,6 +29804,12 @@ function brwMeasure(){
     /* display:none topbar (browse page) measures 0 — the browse header
        then sticks at the safe-area top instead of below a hidden bar. */
     var top = tb ? tb.offsetHeight : 0;
+    /* cust-2026-12-10-08: when the red offline banner is showing on the
+       browse page it is sticky at top 0, so the browse header must stick
+       BELOW it (banner height), never over it. */
+    var bn = byId("busyBanner");
+    var btop = (bn && bn.style.display !== "none" && bn.offsetHeight > 0) ? bn.offsetHeight : 0;
+    top = top + btop;
     var sh = st ? st.offsetHeight : 170;
     root.style.setProperty("--cd-top", top > 0 ? top + "px" : "env(safe-area-inset-top, 0px)");
     root.style.setProperty("--cd-anchor", (top + sh + 12) + "px");
