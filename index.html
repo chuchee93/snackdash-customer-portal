@@ -1358,7 +1358,7 @@ body[data-page="landing"] .top-btn{background:#DE0202}
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 11, 2026 · Version cust-2026-12-11-06</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 11, 2026 · Version cust-2026-12-11-07</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -26381,7 +26381,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-11-06";
+var MENU_VERSION = "cust-2026-12-11-07";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -27840,7 +27840,7 @@ function _custIdScanFrame(src){
    screen flashes bright white at capture instead (Retina-Flash
    style, nick's idea) — brief, pointer-events:none so Cancel stays
    tappable, failsafe-cleared even if capture throws. */
-var _custIdFace = { active:false, stage:"", docRes:null, idCanvas:null, idDesc:null, live:false, blinkSeen:false, modelsPromise:null, modelsOk:false, eyeClosed:false, eyeClosedAt:0, stageAt:0, lastTickAt:0, tickBusy:false, compareBusy:false, pagePhoto:null };
+var _custIdFace = { active:false, stage:"", docRes:null, idCanvas:null, idDesc:null, live:false, blinkSeen:false, modelsPromise:null, modelsOk:false, eyeClosed:false, eyeClosedAt:0, stageAt:0, lastTickAt:0, tickBusy:false, compareBusy:false, pagePhoto:null, gen:0 };
 var _custIdFaceThreshold = 0.6;
 var _custIdFaceModelsUrl = "https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights";
 window.__custIdFace = _custIdFace; /* harness read-only state hook (same pattern as __custIdCheckLog) */
@@ -27904,13 +27904,14 @@ function _custIdFaceTick(cap){
   _custIdFace.lastTickAt = now;
   if(!_custIdFace.modelsOk || !(window.faceapi && window.faceapi.detectSingleFace)) return;
   _custIdFace.tickBusy = true;
+  var gen = _custIdFace.gen; /* v1.74: stale-detection guard */
   var small = document.createElement("canvas");
   var sc = 320 / cap.width; small.width = 320; small.height = Math.round(cap.height * sc);
   small.getContext("2d").drawImage(cap, 0, 0, small.width, small.height);
   window.faceapi.detectSingleFace(small, new window.faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 })).withFaceLandmarks()
     .then(function(det){
       _custIdFace.tickBusy = false;
-      if(!det || !_custIdFace.active || _custIdFace.stage !== "selfie") return;
+      if(!det || !_custIdFace.active || _custIdFace.stage !== "selfie" || _custIdFace.gen !== gen) return;
       var lm = det.landmarks;
       var ear = (_custIdFaceEar(lm.getLeftEye()) + _custIdFaceEar(lm.getRightEye())) / 2;
       if(ear < 0.20){ _custIdFace.eyeClosed = true; _custIdFace.eyeClosedAt = now; /* refresh on every closed sample: the tick samples ~every 640 ms, so the window must measure from the LAST closed sample, not the first - otherwise a real blink is missed by ~80 ms */ }
@@ -27958,12 +27959,14 @@ function _custIdFaceFinish(res){
   _custIdShowResult(res);
 }
 function _custIdExitFace(){
+  _custIdFace.gen = (_custIdFace.gen || 0) + 1; /* v1.74: invalidate any in-flight face chain */
   _custIdFace.active = false; _custIdFace.stage = ""; _custIdFace.docRes = null; _custIdFace.idCanvas = null; _custIdFace.idDesc = null; _custIdFace.pagePhoto = null; _custIdFace.compareBusy = false; _custIdFace.tickBusy = false;
   var card = byId("custIdCard"); if(card) card.classList.remove("face", "idfront", "selfie");
   _custIdFaceBanner(""); _custIdFaceShutter(false, false);
   var f = byId("custIdFaceFlash"); if(f) f.classList.remove("on");
 }
 function _custIdEnterFace(res){
+  _custIdFace.gen = (_custIdFace.gen || 0) + 1; var gen = _custIdFace.gen; /* v1.74: every async chain below checks gen — a restart (Scan again / Cancel) invalidates stale chains, so an old compare can never overwrite a new scan's result */
   _custIdFace.docRes = res; _custIdFace.active = true; _custIdFace.live = false; _custIdFace.blinkSeen = false; _custIdFace.idCanvas = null; _custIdFace.idDesc = null;
   var card = byId("custIdCard"); if(card) card.classList.add("face");
   _custIdFaceBanner("Please stand in a well-lit area before scanning your face. Loading face check...");
@@ -27976,14 +27979,14 @@ function _custIdEnterFace(res){
     pc.getContext("2d").drawImage(_custIdScan.lastCap, 0, 0);
     _custIdFace.pagePhoto = pc;
     _custIdFaceLoadModels().then(function(ok){
-      if(!_custIdFace.active) return;
+      if(!_custIdFace.active || _custIdFace.gen !== gen) return;
       if(!ok){ _custIdFaceFinish({ pass:false, requiredAge:res.requiredAge, reason:"faceload", docType:res.docType || _custIdScan.docType, face:true, sub:"Face check could not load — check your connection, then tap Scan again." }); return; }
       _custIdFaceDesc(pc).then(function(desc){
-        if(!_custIdFace.active) return;
+        if(!_custIdFace.active || _custIdFace.gen !== gen) return;
         if(desc){
           _custIdFace.idCanvas = pc; _custIdFace.idDesc = desc;
           _custIdFaceSwitchCamera("user").then(function(ok2){
-            if(!_custIdFace.active) return;
+            if(!_custIdFace.active || _custIdFace.gen !== gen) return;
             if(!ok2){ _custIdFaceFinish({ pass:false, requiredAge:res.requiredAge, reason:"noface", docType:res.docType || _custIdScan.docType, face:true, sub:"The front camera could not start — tap Scan again." }); return; }
             _custIdFaceSetStage("selfie");
           });
@@ -28007,8 +28010,9 @@ function _custIdFaceShutterTap(){
     _custIdFace.idCanvas = snap;
     _custIdFaceShutter(true, false);
     _custIdFaceBanner("Please stand in a well-lit area before scanning your face. Switching to the front camera...");
+    var gen = _custIdFace.gen; /* v1.74: stale-switch guard */
     _custIdFaceSwitchCamera("user").then(function(ok){
-      if(!_custIdFace.active) return;
+      if(!_custIdFace.active || _custIdFace.gen !== gen) return;
       if(!ok){ _custIdFaceFinish({ pass:false, requiredAge:_custIdFace.docRes.requiredAge, reason:"noface", docType:_custIdFace.docRes.docType || _custIdScan.docType, face:true, sub:"The front camera could not start — tap Scan again." }); return; }
       _custIdFaceSetStage("selfie");
     });
@@ -28019,22 +28023,25 @@ function _custIdFaceShutterTap(){
   _custIdFaceShutter(true, false);
   _custIdFaceFlash(); /* screen flash lights the face at capture */
   setTimeout(function(){
+    if(!_custIdFace.active) return; /* v1.74: cancelled during the flash delay — never snap or compare for a dead session */
     var selfie = _custIdFaceSnapVideo();
+    var fl = byId("custIdFaceFlash"); if(fl) fl.classList.remove("on"); /* v1.74: flash off right after the snap, before the (main-thread-blocking) comparison — otherwise the white lingers while the compare runs */
     if(!selfie){ _custIdFace.compareBusy = false; _custIdFaceFinish({ pass:false, requiredAge:_custIdFace.docRes.requiredAge, reason:"noface", docType:_custIdFace.docRes.docType || _custIdScan.docType, face:true, sub:"Could not capture the selfie — hold steady in good light and tap Scan again." }); return; }
     _custIdFaceCompare(selfie);
   }, 120);
 }
 function _custIdFaceCompare(selfieCanvas){
   var res = _custIdFace.docRes;
+  var gen = _custIdFace.gen; /* v1.74: stale-chain guard (see _custIdEnterFace) */
   _custIdFaceLoadModels().then(function(ok){
-    if(!_custIdFace.active) return;
+    if(!_custIdFace.active || _custIdFace.gen !== gen) return;
     if(!ok){ _custIdFace.compareBusy = false; _custIdFaceFinish({ pass:false, requiredAge:res.requiredAge, reason:"faceload", docType:res.docType || _custIdScan.docType, face:true, sub:"Face check could not load — check your connection, then tap Scan again." }); return; }
     var idDescP = _custIdFace.idDesc ? Promise.resolve(_custIdFace.idDesc) : _custIdFaceDesc(_custIdFace.idCanvas);
     idDescP.then(function(idDesc){
-      if(!_custIdFace.active) return;
+      if(!_custIdFace.active || _custIdFace.gen !== gen) return;
       if(!idDesc){ _custIdFace.compareBusy = false; _custIdFaceFinish({ pass:false, requiredAge:res.requiredAge, reason:"noface", docType:res.docType || _custIdScan.docType, face:true, sub:"Could not read a face from the ID photo — hold the ID steady in good light and try again." }); return; }
       _custIdFaceDesc(selfieCanvas).then(function(selfDesc){
-        if(!_custIdFace.active) return;
+        if(!_custIdFace.active || _custIdFace.gen !== gen) return;
         _custIdFace.compareBusy = false;
         if(!selfDesc){ _custIdFaceFinish({ pass:false, requiredAge:res.requiredAge, reason:"noface", docType:res.docType || _custIdScan.docType, face:true, sub:"Could not read a face from the selfie — hold your face steady in good light and try again." }); return; }
         var dist = window.faceapi.euclideanDistance(idDesc, selfDesc);
