@@ -572,7 +572,15 @@ body .pg.pg-hidden{display:none !important}
 #custIdScanLine{position:absolute;left:4%;right:4%;height:3px;border-radius:2px;background:#22c55e;box-shadow:0 0 10px rgba(34,197,94,.9);pointer-events:none;display:none;top:8%}
 #custIdScanLine.on{display:block;animation:custIdScanSweep 1.6s ease-in-out infinite alternate}
 @keyframes custIdScanSweep{from{top:8%}to{top:90%}}
-#custIdScanStatus{height:18px;line-height:18px;font-size:11px;color:#c8d3e0;text-align:center;margin-top:4px}
+/* cust-2026-12-10-21 (nick, Dec 11 2026): torch for the customer ID scanner.
+   Centered in its own row below the camera box, where the "Scanning... frame
+   N · WxH" status line used to be (that status text is removed entirely, here
+   and in the driver). Same gate as the driver torch: getCapabilities().torch;
+   iOS Safari does not expose it, so there the button stays visible-but-disabled
+   with an honest label — light translucent fill so the 🔦 reads on the dark card. */
+.custTorchBtn{position:static;width:48px;height:48px;min-width:48px;min-height:48px;padding:0;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.85);color:#fff;font-size:22px;line-height:1;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.5);cursor:pointer}
+.custTorchBtn.on{background:#facc15;border-color:#fff;color:#111;box-shadow:0 0 0 3px rgba(250,204,21,.45),0 2px 10px rgba(0,0,0,.5)}
+.custTorchBtn:disabled{opacity:.62;cursor:default}
 #custIdResult{position:absolute;inset:0;background:rgba(0,0,0,.62);padding:0;text-align:center}
 #custIdResult:not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:center}
 #custIdResultCircle{width:72px;height:72px;font-size:44px;margin:0 auto 4px;border-width:6px}
@@ -1302,7 +1310,7 @@ body[data-page="landing"] .top-btn{background:#DE0202}
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 10, 2026 · Version cust-2026-12-10-20</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 10, 2026 · Version cust-2026-12-10-21</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -1311,7 +1319,7 @@ body[data-page="landing"] .top-btn{background:#DE0202}
     <h2>Scan your ID — age check</h2>
     <p id="custIdCat" style="color:#c8d3e0">Hold your ID sideways (landscape) and fit the whole card in the frame before adding this item. Nothing from your ID is stored — only pass/fail. Nick will scan it again at drop-off.</p>
     <div id="custIdScannerBox" style="position:relative;background:#000;border-radius:12px;overflow:hidden"><div id="custIdReader"></div><div id="custIdCrosshair" style="position:absolute;pointer-events:none;border:3px solid rgba(255,255,255,.85);border-radius:14px"></div><div id="custIdScanLine"></div><div id="custIdResult" hidden><div id="custIdResultCircle"></div><div id="custIdResultText" style="font-size:22px;font-weight:900;text-align:center"></div><p id="custIdResultSub" style="color:#c8d3e0;text-align:center"></p></div></div>
-    <div id="custIdScanStatus" aria-live="polite"></div>
+    <div style="display:flex;justify-content:center;margin-top:8px"><button type="button" class="custTorchBtn" id="custIdTorchBtn" aria-pressed="false" aria-label="Torch not available on this camera" title="Torch not available on this camera" disabled>🔦</button></div>
     <p id="custIdErr" style="color:#fca5a5;font-weight:700;min-height:20px;margin:2px 0"></p>
     <div style="margin-top:10px;display:flex;gap:10px">
       <button type="button" id="custIdAgainBtn" style="flex:1">Scan again</button>
@@ -25704,7 +25712,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-10-20";
+var MENU_VERSION = "cust-2026-12-10-21";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -26768,6 +26776,17 @@ function ageBadgeHtml(p){ var r = restrictedForItem(p); return r ? '<span class=
 var _custIdPass = { pass:false, requiredAge:0, category:"", checkedAt:null };
 var _custIdPending = null;
 var _custIdScan = { requiredAge:21, category:"", html5:null, lastAt:0, stream:null, timer:null, frames:0, scanning:false, reader:null, det:null, lastErr:"", errCount:0 };
+/* cust-2026-12-10-21: customer ID torch (same gate as driver v1.53 torch).
+   Button lives centered below the camera box; track is set when the camera
+   stream starts, reset when the scanner stops. iOS Safari exposes no torch
+   capability, so there the button stays visible-but-disabled. */
+var _custIdTorch = { track:null, on:false, supported:false, gen:0 };
+function _custIdTorchRender(){ var b = byId("custIdTorchBtn"); if(!b) return; b.disabled = !_custIdTorch.supported; b.classList.toggle("on", !!_custIdTorch.on); b.setAttribute("aria-pressed", _custIdTorch.on ? "true" : "false"); var l = !_custIdTorch.supported ? "Torch not available on this camera" : _custIdTorch.on ? "Turn torch off" : "Turn torch on"; b.setAttribute("aria-label", l); b.title = l; }
+function _custIdTorchCaps(caps){ if(!caps || caps.torch == null) return false; if(Array.isArray(caps.torch)) return caps.torch.indexOf(true) !== -1; return !!caps.torch; }
+function _custIdTorchSetTrack(track){ var st = _custIdTorch; st.gen++; st.track = track || null; st.on = false; var caps = null; if(track && track.getCapabilities){ try{ caps = track.getCapabilities(); }catch(e){} } st.supported = _custIdTorchCaps(caps); _custIdTorchRender(); }
+function _custIdTorchApply(on){ var st = _custIdTorch, gen = st.gen, p; try{ if(st.track && st.track.applyConstraints) p = st.track.applyConstraints({ advanced: [{ torch: !!on }] }); else return Promise.resolve(false); }catch(e){ return Promise.resolve(false); } return Promise.resolve(p).then(function(){ if(st.gen === gen){ st.on = !!on; _custIdTorchRender(); } return true; }).catch(function(){ if(st.gen === gen){ st.on = false; st.supported = false; _custIdTorchRender(); } return false; }); }
+function _custIdTorchToggle(){ if(!_custIdTorch.supported) return Promise.resolve(false); return _custIdTorchApply(!_custIdTorch.on); }
+function _custIdTorchReset(){ var st = _custIdTorch; if(st.on){ try{ _custIdTorchApply(false); }catch(e){} } st.gen++; st.track = null; st.on = false; st.supported = false; _custIdTorchRender(); }
 function _custAamvaDate(v){
   v = String(v || "").replace(/\D/g, "");
   if(v.length !== 8) return null;
@@ -26921,6 +26940,7 @@ function _custIdScanFrame(src){
   return _custIdDecodeRotated(src, deg);
 }
 function stopCustIdScanner(){
+  _custIdTorchReset();
   _custIdScan.scanning = false;
   if(_custIdScan.timer){ clearTimeout(_custIdScan.timer); _custIdScan.timer = null; }
   if(_custIdScan.html5){ try{ var p = _custIdScan.html5.stop(); if(p && p.catch) p.catch(function(){}); }catch(e){} _custIdScan.html5 = null; }
@@ -26984,6 +27004,7 @@ function startCustIdScanner(){
   navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false }).then(function(stream){
     if(!_custIdScan.scanning){ stream.getTracks().forEach(function(t){ t.stop(); }); return; }
     _custIdScan.stream = stream; video.srcObject = stream;
+    _custIdTorchSetTrack(stream.getVideoTracks ? stream.getVideoTracks()[0] : null);
     var pr = video.play(); if(pr && pr.catch) pr.catch(function(e){ byId("custIdErr").textContent = "Camera could not play: " + ((e && e.message) || e); });
     _custIdLoopTick(video);
   }).catch(function(e){
@@ -30783,6 +30804,7 @@ byId("custIdCloseBtn").addEventListener("click", closeCustIdScanner);
   }, true);
 })();
 byId("custIdAgainBtn").addEventListener("click", function(){ _custIdScan.lastAt=0; startCustIdScanner(); });
+byId("custIdTorchBtn").addEventListener("click", function(){ _custIdTorchToggle(); });
 byId("reqBtn").addEventListener("click", async function(e){
   e.preventDefault();
   if(sendingOrder) return;
