@@ -581,6 +581,28 @@ body .pg.pg-hidden{display:none !important}
 #custIdResultCircle{width:150px;height:150px;margin:10px auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:88px;font-weight:900;line-height:1}
 #custIdResultCircle.pass{border:8px solid #22c55e;color:#22c55e;box-shadow:0 0 32px rgba(34,197,94,.45)}
 #custIdResultCircle.fail{border:8px solid #ef4444;color:#ef4444;box-shadow:0 0 32px rgba(239,68,68,.45)}
+/* cust-2026-12-10-20 (nick, Dec 11 2026 screenshot): the Cart & checkout
+   logo was tiny and sat low in a tall dark header — 56px tall (92px wide)
+   on phones, 84px (139px wide) on desktop, with 10px of padding above it
+   and 4px below, and on nick's iPhone the header ALSO added the safe-area
+   inset on top of the red banner's own safe-area padding, so ~60px of
+   empty dark space sat between the red banner and the small logo. The
+   cart logo is now much larger, the header padding is even top/bottom
+   (12px), and the safe-area padding is dropped while the red banner is
+   still above the header (the banner already fills the notch area) and
+   restored once the banner has scrolled off and the header is stuck at
+   the viewport top — body.cd-banner-above is toggled by
+   cdSyncTopbarSafe() on scroll/resize/banner change. Same image, only
+   bigger and centred. Square/Venmo logo buttons + wallet row untouched. */
+body[data-page="cart"] .logo-img{height:120px}
+body[data-page="cart"] .topbar-in{padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:12px}
+body[data-page="cart"].cd-banner-above .topbar-in{padding-top:12px}
+@media (max-width:860px){
+  body[data-page="cart"] .logo-img{height:96px}
+}
+@media (orientation:landscape) and (max-height:500px){
+  body[data-page="cart"] .logo-img{height:72px}
+}
 
 </style>
 <style id="browse-css">
@@ -777,6 +799,13 @@ body[data-page="landing"] .top-btn{background:#DE0202}
 #itemDetail.browse-detail .meal-card.active{border-color:#DE0202;background:#DE0202;color:#fff}
 #itemDetail.browse-detail .meal-card.active .mc-sub{color:rgba(255,255,255,.85)}
 #itemDetail.browse-detail .detail-price{color:var(--ink)} /* cust-2026-12-10-11: was #01193D — invisible on the dark sheet in dark mode */
+/* cust-2026-12-10-20 (nick, Dec 11 2026): the browse landing logo was
+   small too — 52px tall (86px wide) in a row padded 12px over 6px.
+   Same fix as the cart header: larger logo, even row padding above and
+   below it. #browseSticky scoping beats the base .brw-logo rule above.
+   The About hero logo (outside #browseSticky) is left as it was. */
+#browseSticky .brw-logo{height:72px}
+#browseSticky .brw-brandrow{padding:10px 0}
 </style>
 </head>
 <body>
@@ -1273,7 +1302,7 @@ body[data-page="landing"] .top-btn{background:#DE0202}
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 10, 2026 · Version cust-2026-12-10-19</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 10, 2026 · Version cust-2026-12-10-20</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -25675,7 +25704,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-10-19";
+var MENU_VERSION = "cust-2026-12-10-20";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -27857,6 +27886,7 @@ function setDriverStatus(s){
     banner.style.display = "none";
   }
   if(typeof brwMeasure === "function"){ try{ brwMeasure(); }catch(e){} }
+  if(typeof cdSyncTopbarSafe === "function"){ try{ cdSyncTopbarSafe(); }catch(e){} }
   if(changed) update();
 }
 function checkAvailability(){
@@ -31728,6 +31758,25 @@ function brwMeasure(){
     root.style.setProperty("--cd-anchor", (top + sh + 12) + "px");
   }catch(e){}
 }
+/* cust-2026-12-10-20 (nick, Dec 11 2026): the sticky topbar adds the
+   iPhone safe-area inset above the logo, but the red busy banner above
+   it already carries that same inset — while the banner is still on
+   screen the inset is dead dark space above the logo. While the banner
+   covers the viewport top, drop the topbar's safe-area padding
+   (body.cd-banner-above); once the banner has scrolled off and the
+   header is stuck at the viewport top, restore it so the logo never
+   slides under the notch. No-op when the banner is hidden (the header
+   is at the viewport top from the start). */
+function cdSyncTopbarSafe(){
+  try{
+    var bn = byId("busyBanner");
+    var show = !!(bn && bn.style.display !== "none" && bn.offsetHeight > 0);
+    document.body.classList.toggle("cd-banner-above", show && window.scrollY < bn.offsetHeight);
+  }catch(e){}
+}
+window.addEventListener("scroll", cdSyncTopbarSafe, {passive:true});
+window.addEventListener("resize", cdSyncTopbarSafe);
+cdSyncTopbarSafe();
 function brwWatchIdModal(){
   var m = byId("custIdModal"); if(!m || brwWatchIdModal.done) return;
   brwWatchIdModal.done = true;
