@@ -604,7 +604,14 @@ body .pg.pg-hidden{display:none !important}
      the face step the shutter + banner reserve their space (visibility,
      not display), so showing/hiding the banner never moves anything.
    - BANNER is light-measured (see _custIdFaceLightCheck): the well-lit
-     warning shows only while the live frame is actually dark. */
+     warning shows only while the live frame is actually dark.
+   cust-2026-12-11-10: the scanner loop now survives the barcode decode
+   (it died there before — see _custIdLoopTick — which left the selfie
+   shutter disabled forever); the oval turns GREEN when the face is
+   centred and sized right (see _custIdFaceAlign); the shutter is
+   enabled-but-dim until aligned instead of hard-disabled, and a tap
+   always answers (line-up hint / blink hint); no text in the modal is
+   selectable, so iOS can never raise Copy / Look Up over the shutter. */
 #custIdCard.face #custIdTorchBtn{visibility:hidden}
 #custIdCard.face .custIdDocBtn{pointer-events:none;opacity:.55}
 #custIdCard.face #custIdScanLine{display:none}
@@ -615,9 +622,22 @@ body .pg.pg-hidden{display:none !important}
 #custIdFaceRow{display:none;margin-top:10px}
 #custIdFaceBanner{margin-top:8px;box-sizing:border-box;min-height:59px;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.82);border:1px solid rgba(255,255,255,.4);border-radius:10px;color:#fff;font-size:12px;font-weight:800;line-height:1.3;text-align:center;padding:6px 8px;pointer-events:none;visibility:hidden}
 #custIdFaceBanner.on{visibility:visible}
-#custIdFaceShutter{width:64px;height:64px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.3);cursor:pointer;padding:0;visibility:hidden}
+#custIdFaceShutter{width:64px;height:64px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.3);cursor:pointer;padding:0;visibility:hidden;touch-action:manipulation}
 #custIdFaceShutter.on{visibility:visible}
 #custIdFaceShutter:disabled{opacity:.45;cursor:default}
+#custIdFaceShutter.dim{opacity:.45;cursor:default}
+/* cust-2026-12-11-10 (nick, Dec 11 2026): the scanner is a camera
+   control, not a document — a long-press anywhere in it must never
+   select text or raise the iOS Copy / Look Up menu. His video showed
+   the menu popping up over the shutter and the banner sentence
+   fragmenting under the selection handles ("amera, enter y / lk, then
+   tap the"). No selectable text anywhere in the modal. */
+#custIdModal, #custIdModal *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
+/* cust-2026-12-11-10 green oval (nick): live alignment feedback — the
+   oval turns GREEN when the detected face is centred in it and sized
+   right (same condition that makes the shutter ready). White = move
+   your face; green = lined up, tap the shutter. */
+#custIdCard.face.selfie #custIdCrosshair.aligned{border-color:#22c55e!important;box-shadow:0 0 0 2px rgba(34,197,94,.35),0 0 18px rgba(34,197,94,.45)}
 /* cust-2026-12-11-06 screen flash (nick: Retina-Flash style — the face
    step's light source, replacing the torch the front camera does not
    have). Full white, brief, pointer-events:none so Cancel stays
@@ -1370,7 +1390,7 @@ body[data-page="landing"] .top-btn{background:#DE0202}
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 11, 2026 · Version cust-2026-12-11-09</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 11, 2026 · Version cust-2026-12-11-10</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -26393,7 +26413,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-11-09";
+var MENU_VERSION = "cust-2026-12-11-10";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -27852,7 +27872,7 @@ function _custIdScanFrame(src){
    screen flashes bright white at capture instead (Retina-Flash
    style, nick's idea) — brief, pointer-events:none so Cancel stays
    tappable, failsafe-cleared even if capture throws. */
-var _custIdFace = { active:false, stage:"", docRes:null, idCanvas:null, idDesc:null, live:false, blinkSeen:false, modelsPromise:null, modelsOk:false, eyeClosed:false, eyeClosedAt:0, stageAt:0, lastTickAt:0, tickBusy:false, compareBusy:false, pagePhoto:null, gen:0, retakes:0, lastLuma:null, lightPoor:false, lastLightAt:0, instructUntil:0, noticeTail:"", noticeUntil:0, noticeSticky:false, lightCanvas:null };
+var _custIdFace = { active:false, stage:"", docRes:null, idCanvas:null, idDesc:null, live:false, blinkSeen:false, modelsPromise:null, modelsOk:false, eyeClosed:false, eyeClosedAt:0, stageAt:0, lastTickAt:0, tickBusy:false, tickBusyAt:0, compareBusy:false, pagePhoto:null, gen:0, retakes:0, lastLuma:null, lightPoor:false, lastLightAt:0, instructUntil:0, noticeTail:"", noticeUntil:0, noticeSticky:false, lightCanvas:null, aligned:false, fallbackOn:false, lastAlign:null, lastAlignAt:0 };
 var _custIdFaceThreshold = 0.6;
 var _custIdFaceModelsUrl = "https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights";
 window.__custIdFace = _custIdFace; /* harness read-only state hook (same pattern as __custIdCheckLog) */
@@ -27940,13 +27960,72 @@ function _custIdFaceEar(eye){
   return (d(eye[1], eye[5]) + d(eye[2], eye[4])) / (2 * d(eye[0], eye[3]));
 }
 window.__custIdFaceEar = _custIdFaceEar; /* harness hook: unit-test the blink ratio on synthetic points */
+/* cust-2026-12-11-10 green oval (nick, Dec 11 2026): live alignment
+   feedback — the oval turns GREEN when the detected face is centred in
+   it and sized right, and that same condition makes the shutter ready.
+   The face box comes from the tick's TinyFaceDetector detection (320px
+   probe-canvas coords); it is mapped into the displayed video box
+   (object-fit:cover) and compared with the oval's live rect. Centre
+   within 15% of the oval centre on both axes, face height 60–90% of
+   the oval height. Mirroring does not matter: the oval is centred, so
+   a mirrored face sits the same distance from the centre. */
+function _custIdFaceApplyAlign(aligned, info){
+  var F = _custIdFace;
+  if(aligned) F.lastAlignAt = Date.now();
+  if(info) F.lastAlign = info;
+  if(F.aligned === aligned && !info) return;
+  F.aligned = aligned;
+  var ch = byId("custIdCrosshair"); if(ch) ch.classList.toggle("aligned", !!aligned);
+  _custIdFaceShutterSync();
+}
+function _custIdFaceShutterSync(){
+  /* Shutter gate (cust-2026-12-11-10): the button stays tappable —
+     it is dimmed, never hard-disabled, while the face is not lined up,
+     so a tap always answers with a hint instead of silence. Ready when
+     the face is aligned in the oval (green) OR the 15s no-blink
+     fallback has fired. Never re-enable it mid-comparison. */
+  var F = _custIdFace;
+  if(F.compareBusy) return;
+  var sh = byId("custIdFaceShutter"); if(!sh) return;
+  sh.classList.add("on"); sh.disabled = false;
+  sh.classList.toggle("dim", !(F.aligned || F.fallbackOn));
+}
+function _custIdFaceAlign(det){
+  var F = _custIdFace;
+  var ch = byId("custIdCrosshair");
+  var v = _custIdScan.video;
+  if(!det || !det.detection || !det.detection.box || !ch || !v || !(v.videoWidth > 0)){
+    _custIdFaceApplyAlign(false, { aligned:false, noFace:true, at:Date.now() });
+    return false;
+  }
+  var box = det.detection.box;
+  var vR = v.getBoundingClientRect(), oR = ch.getBoundingClientRect();
+  if(!vR.width || !vR.height || !oR.width || !oR.height){ _custIdFaceApplyAlign(false, { aligned:false, noFace:false, at:Date.now() }); return false; }
+  /* probe canvas is a uniform 320px-wide scale of the video frame */
+  var k = v.videoWidth / 320;
+  var scale = Math.max(vR.width / v.videoWidth, vR.height / v.videoHeight); /* object-fit:cover */
+  var offX = (vR.width - v.videoWidth * scale) / 2, offY = (vR.height - v.videoHeight * scale) / 2;
+  var dx = box.x * k * scale + offX, dy = box.y * k * scale + offY;
+  var dw = box.width * k * scale, dh = box.height * k * scale;
+  var ox = oR.x - vR.x, oy = oR.y - vR.y, ow = oR.width, oh = oR.height;
+  var fcx = dx + dw / 2, fcy = dy + dh / 2, ocx = ox + ow / 2, ocy = oy + oh / 2;
+  var ratio = dh / oh;
+  var aligned = Math.abs(fcx - ocx) <= 0.15 * ow && Math.abs(fcy - ocy) <= 0.15 * oh && ratio >= 0.6 && ratio <= 0.9;
+  _custIdFaceApplyAlign(aligned, { aligned:aligned, cx:+fcx.toFixed(1), cy:+fcy.toFixed(1), w:+dw.toFixed(1), h:+dh.toFixed(1), ox:+ocx.toFixed(1), oy:+ocy.toFixed(1), ow:+ow.toFixed(1), oh:+oh.toFixed(1), ratio:+ratio.toFixed(2), at:Date.now() });
+  return aligned;
+}
 function _custIdFaceTick(cap){
   /* Selfie-stage liveness: eye aspect ratio (EAR) from the 68-point
      landmarks, averaged over both eyes. Closed EAR < 0.20, open > 0.25;
      a blink is closed-then-open within 1500 ms of the last closed sample. Runs at most once per
      500 ms, one detection in flight at a time. */
-  if(!_custIdFace.active || _custIdFace.stage !== "selfie" || _custIdFace.tickBusy) return;
+  if(!_custIdFace.active || _custIdFace.stage !== "selfie") return;
   var now = Date.now();
+  /* cust-2026-12-11-10: the 15s fallback is checked BEFORE the
+     tickBusy gate — a detection stuck in flight must never hold the
+     shutter dead forever. (His video: shutter dimmed for the whole
+     40 s with no fallback notice, because the scanner loop itself had
+     died at the barcode decode — see _custIdLoopTick.) */
   if(!_custIdFace.blinkSeen && now - _custIdFace.stageAt > 15000){
     /* Fallback (deliberate): a real person in bad light should not be
        stuck forever. A printed photo reaches this too — but it must
@@ -27955,7 +28034,8 @@ function _custIdFaceTick(cap){
        check can clear it later in good light; the well-lit sentence is
        prepended only when the measured light is actually poor. */
     _custIdFace.live = false;
-    _custIdFaceShutter(true, true);
+    _custIdFace.fallbackOn = true;
+    _custIdFaceShutterSync();
     if(!_custIdFace.noticeTail){
       _custIdFace.noticeTail = "Blink not detected — you can still tap the shutter.";
       _custIdFace.noticeUntil = now + 15000;
@@ -27963,10 +28043,18 @@ function _custIdFaceTick(cap){
     }
     return;
   }
+  /* Stale alignment: no successful detection for 1.5 s means the face
+     left the oval — back to white, shutter dim again (unless the
+     fallback already fired). */
+  if(_custIdFace.aligned && now - (_custIdFace.lastAlignAt || 0) > 1500){ _custIdFaceApplyAlign(false); }
+  if(_custIdFace.tickBusy){
+    if(now - (_custIdFace.tickBusyAt || 0) > 5000){ _custIdFace.tickBusy = false; } /* stuck-detection watchdog: a promise that never settles must not wedge the tick */
+    else return;
+  }
   if(now - (_custIdFace.lastTickAt || 0) < 500) return;
   _custIdFace.lastTickAt = now;
   if(!_custIdFace.modelsOk || !(window.faceapi && window.faceapi.detectSingleFace)) return;
-  _custIdFace.tickBusy = true;
+  _custIdFace.tickBusy = true; _custIdFace.tickBusyAt = now;
   var gen = _custIdFace.gen; /* v1.74: stale-detection guard */
   var small = document.createElement("canvas");
   var sc = 320 / cap.width; small.width = 320; small.height = Math.round(cap.height * sc);
@@ -27974,30 +28062,33 @@ function _custIdFaceTick(cap){
   window.faceapi.detectSingleFace(small, new window.faceapi.TinyFaceDetectorOptions({ inputSize: 320, scoreThreshold: 0.5 })).withFaceLandmarks()
     .then(function(det){
       _custIdFace.tickBusy = false;
-      if(!det || !_custIdFace.active || _custIdFace.stage !== "selfie" || _custIdFace.gen !== gen) return;
+      if(!det || !_custIdFace.active || _custIdFace.stage !== "selfie" || _custIdFace.gen !== gen){ if(!det && _custIdFace.active && _custIdFace.stage === "selfie" && _custIdFace.gen === gen) _custIdFaceAlign(null); return; }
+      _custIdFaceAlign(det);
       var lm = det.landmarks;
       var ear = (_custIdFaceEar(lm.getLeftEye()) + _custIdFaceEar(lm.getRightEye())) / 2;
       if(ear < 0.20){ _custIdFace.eyeClosed = true; _custIdFace.eyeClosedAt = now; /* refresh on every closed sample: the tick samples ~every 640 ms, so the window must measure from the LAST closed sample, not the first - otherwise a real blink is missed by ~80 ms */ }
       else if(ear > 0.25){
         if(_custIdFace.eyeClosed && now - _custIdFace.eyeClosedAt <= 1500){
           _custIdFace.eyeClosed = false; _custIdFace.blinkSeen = true; _custIdFace.live = true;
-          _custIdFaceShutter(true, true);
+          _custIdFaceShutterSync();
           _custIdFace.noticeTail = ""; _custIdFace.noticeUntil = 0;
           _custIdFaceBanner(""); /* blink seen: the instruction is done — the banner clears, the enabled shutter is the cue */
         } else _custIdFace.eyeClosed = false;
       }
-    }).catch(function(){ _custIdFace.tickBusy = false; });
+    }).catch(function(){ _custIdFace.tickBusy = false; if(_custIdFace.active && _custIdFace.stage === "selfie") _custIdFaceAlign(null); });
 }
 function _custIdFaceSetStage(stage){
   _custIdFace.stage = stage; _custIdFace.stageAt = Date.now();
   _custIdFace.eyeClosed = false;
   _custIdFace.noticeSticky = false; _custIdFace.noticeTail = ""; _custIdFace.noticeUntil = 0;
+  _custIdFace.aligned = false; _custIdFace.fallbackOn = false; _custIdFace.lastAlign = null; _custIdFace.lastAlignAt = 0;
+  var ch0 = byId("custIdCrosshair"); if(ch0) ch0.classList.remove("aligned");
   if(stage === "selfie"){ _custIdFace.blinkSeen = false; _custIdFace.live = false; }
   var card = byId("custIdCard"); if(card){ card.classList.remove("idfront", "selfie"); card.classList.add(stage); }
   _custIdFace.instructUntil = Date.now() + 4000; /* brief stage instruction window — the light check clears it after that in good light */
   _custIdFaceBanner(_custIdFaceStageText(stage));
   if(stage === "idfront"){ _custIdFaceShutter(true, true); }
-  else { _custIdFaceShutter(true, false); }
+  else { _custIdFaceShutter(true, true); _custIdFaceShutterSync(); } /* cust-2026-12-11-10: selfie shutter starts enabled-but-dim (never hard-disabled) — the gate lives in the tap handler, so a tap always answers */
 }
 function _custIdFaceSwitchCamera(mode){
   var v = _custIdScan.video;
@@ -28023,8 +28114,9 @@ function _custIdFaceFinish(res){
 function _custIdExitFace(){
   _custIdFace.gen = (_custIdFace.gen || 0) + 1; /* v1.74: invalidate any in-flight face chain */
   _custIdFace.active = false; _custIdFace.stage = ""; _custIdFace.docRes = null; _custIdFace.idCanvas = null; _custIdFace.idDesc = null; _custIdFace.pagePhoto = null; _custIdFace.compareBusy = false; _custIdFace.tickBusy = false;
-  _custIdFace.retakes = 0; _custIdFace.noticeSticky = false; _custIdFace.noticeTail = ""; _custIdFace.noticeUntil = 0; _custIdFace.instructUntil = 0; _custIdFace.lastLuma = null; _custIdFace.lightPoor = false;
+  _custIdFace.retakes = 0; _custIdFace.noticeSticky = false; _custIdFace.noticeTail = ""; _custIdFace.noticeUntil = 0; _custIdFace.instructUntil = 0; _custIdFace.lastLuma = null; _custIdFace.lightPoor = false; _custIdFace.aligned = false; _custIdFace.fallbackOn = false; _custIdFace.lastAlign = null; _custIdFace.lastAlignAt = 0; _custIdFace.tickBusyAt = 0;
   var card = byId("custIdCard"); if(card) card.classList.remove("face", "idfront", "selfie");
+  var chE = byId("custIdCrosshair"); if(chE) chE.classList.remove("aligned");
   _custIdFaceBanner(""); _custIdFaceShutter(false, false); _custIdFaceRow(false);
   var f = byId("custIdFaceFlash"); if(f) f.classList.remove("on");
 }
@@ -28118,6 +28210,24 @@ function _custIdFaceShutterTap(){
     _custIdFaceFinish({ pass:false, requiredAge:_custIdFace.docRes.requiredAge, reason:"noface", docType:_custIdFace.docRes.docType || _custIdScan.docType, face:true, sub:"Could not read a face from the ID photo — hold the ID steady in good light and try again." });
     return;
   }
+  if(!_custIdFace.aligned && !_custIdFace.fallbackOn){
+    /* cust-2026-12-11-10: the face is not lined up yet (oval white) —
+       the tap still answers instead of doing nothing. */
+    _custIdFace.noticeTail = "Center your face in the oval — the oval turns green when you're lined up.";
+    _custIdFace.noticeUntil = Date.now() + 4000;
+    _custIdFaceBanner("Center your face in the oval — the oval turns green when you're lined up.");
+    return;
+  }
+  if(!_custIdFace.blinkSeen && !_custIdFace.fallbackOn){
+    /* cust-2026-12-11-10: aligned but no blink yet — liveness is still
+       required to PASS, but the button must never just do nothing. Do
+       not compare; prompt to blink and retake. The shutter stays
+       enabled while the face is aligned, so the next tap works. */
+    _custIdFace.noticeTail = "Blink, then tap the shutter again.";
+    _custIdFace.noticeUntil = Date.now() + 6000;
+    _custIdFaceBanner("Blink, then tap the shutter again.");
+    return;
+  }
   _custIdFace.compareBusy = true;
   _custIdFaceShutter(true, false);
   _custIdFaceFlash(); /* screen flash lights the face at capture */
@@ -28208,7 +28318,7 @@ function _custIdLoopTick(video){
         else _custIdScan.frames = (_custIdScan.frames || 0) + 1;
       }
       _custIdSetStatus("Scanning\u2026 frame " + _custIdScan.frames + " \u00b7 " + cap.width + "\u00d7" + cap.height + (_custIdScan.lastErr ? " \u00b7 reader: " + _custIdScan.lastErr : ""));
-      if(text){ _custIdOnPayload(text); return; }
+      if(text){ _custIdOnPayload(text); if(_custIdFace.active && _custIdScan.scanning){ _custIdScan.timer = setTimeout(function(){ _custIdLoopTick(video); }, 160); } return; } /* cust-2026-12-11-10: the loop MUST survive a barcode decode — the face step (blink tick + light check + green-oval alignment) runs in this same loop. Before this, the early return killed the timer chain the moment the barcode passed, so in the selfie stage nothing ever ran: no blink, no 15s fallback, the banner never cleared, and the shutter stayed disabled for the whole session (nick's video, Dec 11 2026). The fail path is unchanged — face.active is false there, so the loop still stops after a fail result. */
       if(!window.ZXing && window.BarcodeDetector && _custIdScan.docType !== "passport"){
         if(!_custIdScan.det) _custIdScan.det = new BarcodeDetector({ formats: ["pdf417"] });
         var deg2 = _custIdRotCycle[(_custIdScan.frames - 1) % _custIdRotCycle.length];
@@ -32087,6 +32197,8 @@ byId("custIdDocLicenseBtn").addEventListener("click", function(){ _custIdSetDocT
 byId("custIdDocMilitaryBtn").addEventListener("click", function(){ _custIdSetDocType("military"); });
 byId("custIdDocPassportBtn").addEventListener("click", function(){ _custIdSetDocType("passport"); });
 byId("custIdFaceShutter").addEventListener("click", function(){ _custIdFaceShutterTap(); });
+/* cust-2026-12-11-10: a long-press must never summon the iOS text-selection / Copy menu inside the scanner (his video) — the modal CSS kills selection, this kills the callout menu itself. */
+byId("custIdModal").addEventListener("contextmenu", function(e){ e.preventDefault(); });
 byId("reqBtn").addEventListener("click", async function(e){
   e.preventDefault();
   if(sendingOrder) return;
