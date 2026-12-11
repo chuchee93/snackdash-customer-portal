@@ -727,9 +727,28 @@ body[data-page="about"] .topbar{display:none}
    and the "no menu yet" empty state are gone. Walmart and Food Lion untouched. */
 body[data-page="cart"] .main-nav{display:none}
 body[data-page="cart"] .top-btn{display:none !important} /* cust-18: fixed Top button sat on top of the checkout payHint text */
-#walletRow{display:none;gap:10px;margin:0 0 10px}
+#walletRow{display:none;gap:8px;margin:0 0 10px}
 #walletRow>*{flex:1 1 0;min-width:0}
 #walletDynamic>*{width:100%}
+#walletDynamic button,#walletDynamic div{white-space:nowrap}
+/* cust-2026-12-10-19 (nick, Dec 11 2026): the Square wallet buttons render
+   at their own natural width (Cash App Pay ~320px, Google Pay long ~240px)
+   unless told to fill — that is what pushed the Cash App button past the
+   viewport on cust-18. The attach calls now pass width:"full" /
+   buttonSizeMode:"fill", and fitWalletButtons() below scales any button
+   whose content still overruns its half-row cell down to fit, so both
+   labels stay fully readable with no horizontal overflow. */
+#walletRow #cashAppPay>*,#walletRow #googlePay>*{max-width:100%}
+#walletRow #cashAppPay,#walletRow #googlePay{overflow:visible}
+/* cust-2026-12-10-19 (nick, Dec 11 2026): the "How you'll pay" picker is
+   logo-only — a Square logo image and a Venmo logo image, no text pill.
+   The buttons keep their old tap zones and data-pay behaviour; the logo is
+   the whole visible label, with aria-label + img alt naming the method.
+   Active is a navy ring on white (not a navy fill) so the dark Square mark
+   and the blue Venmo wordmark stay readable. */
+#paySeg button{display:flex;align-items:center;justify-content:center;flex:1 1 0;min-width:0;background:#fff;min-height:52px}
+#paySeg button img{height:24px;max-width:100%;object-fit:contain;display:block}
+#paySeg button.active{background:#eef3fb;border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
 body[data-page="about"] .busy-banner{position:sticky;top:0;z-index:46}
 body[data-page="about"] footer{padding-bottom:180px}
 body[data-page="about"] .hero{padding-top:18px}
@@ -1153,10 +1172,10 @@ body[data-page="landing"] .top-btn{background:#DE0202}
 
         <div class="field"><label>How you'll pay</label>
           <div class="seg" id="paySeg">
-            <button class="active" data-pay="square">Pay with Square</button>
-            <button data-pay="venmo">Pay with Venmo — after Nick accepts</button>
+            <button class="active" data-pay="square" type="button" aria-label="Pay with Square"><img src="assets/square-logo.svg" alt="Pay with Square"></button>
+            <button data-pay="venmo" type="button" aria-label="Pay with Venmo"><img src="assets/venmo-logo.svg" alt="Pay with Venmo"></button>
           </div>
-          <div id="squareCardBox" style="margin-top:10px"><div id="walletRow"><div id="walletDynamic" style="display:none"><button type="button" id="applePayBtn" aria-label="Apple Pay" style="display:none;height:48px;border:0;border-radius:10px;background:#000;color:#fff;font-size:17px;font-weight:700"> Apple Pay</button><div id="googlePay" style="display:none;min-height:48px"></div></div><div id="cashAppPay" style="display:none;min-height:48px"></div></div><div id="squareCard"></div><p class="disclaimer" id="squareCardNote" style="margin:6px 0 0">Enter your card now.</p></div>
+          <div id="squareCardBox" style="margin-top:10px"><div id="walletRow"><div id="walletDynamic" style="display:none"><button type="button" id="applePayBtn" aria-label="Apple Pay" style="display:none;height:48px;border:0;border-radius:10px;background:#000;color:#fff;font-size:15px;font-weight:700;padding:0 8px;white-space:nowrap"> Apple Pay</button><div id="googlePay" style="display:none;min-height:48px"></div></div><div id="cashAppPay" style="display:none;min-height:48px"></div></div><div id="squareCard"></div><p class="disclaimer" id="squareCardNote" style="margin:6px 0 0">Enter your card now.</p></div>
           <p class="disclaimer" id="payHint" style="margin:8px 0 0">Paying with Square: enter your card above. When Nick accepts, a hold goes on your card; you are charged once at checkout for the final total.</p>
         </div>
 
@@ -1254,7 +1273,7 @@ body[data-page="landing"] .top-btn{background:#DE0202}
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 10, 2026 · Version cust-2026-12-10-18</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 10, 2026 · Version cust-2026-12-10-19</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -25328,7 +25347,44 @@ function layoutWalletRow(){
   }
   dyn.style.display = dynVisible ? "block" : "none";
   row.style.display = (dynVisible || cashVisible) ? "flex" : "none";
+  if(row.style.display === "flex") queueWalletFit();
 }
+/* Wallet-button fit (nick, Dec 11 2026 — cust-2026-12-10-19): even in fill
+   mode the SDK buttons keep a minimum content width (Cash App Pay ~200px,
+   Google Pay long ~152px), wider than a half-row cell on a phone (~161px
+   at 390px). If the rendered content overruns its cell, scale the SDK's
+   root node down just enough to fit — transform scales the tap target
+   with it, so the button stays fully tappable. Never scales up. Runs
+   after every attach, after the row shows, and on resize. */
+var _walletFitQueued = false;
+function queueWalletFit(){
+  if(_walletFitQueued) return; _walletFitQueued = true;
+  requestAnimationFrame(function(){ _walletFitQueued = false; fitWalletButtons(); });
+}
+function fitWalletButton(boxId){
+  var box = byId(boxId); if(!box || box.style.display === "none") return;
+  var root = box.firstElementChild; if(!root) return;
+  root.style.transform = "";
+  var cellW = box.clientWidth; if(cellW <= 0) return;
+  var left = Infinity, right = -Infinity, i, r;
+  var nodes = [root];
+  var all = root.querySelectorAll("*");
+  for(i = 0; i < all.length; i++) nodes.push(all[i]);
+  for(i = 0; i < nodes.length; i++){
+    r = nodes[i].getBoundingClientRect();
+    if(r.width > 0){ if(r.left < left) left = r.left; if(r.right > right) right = r.right; }
+  }
+  if(!isFinite(left) || !isFinite(right)) return;
+  var contentW = right - left;
+  if(contentW > cellW + 1){
+    var s = cellW / contentW;
+    root.style.transform = "scale(" + s.toFixed(3) + ")";
+    root.style.transformOrigin = "left center";
+  }
+}
+function fitWalletButtons(){ fitWalletButton("cashAppPay"); fitWalletButton("googlePay"); }
+var _walletFitResizeTimer = null;
+window.addEventListener("resize", function(){ clearTimeout(_walletFitResizeTimer); _walletFitResizeTimer = setTimeout(fitWalletButtons, 150); });
 function cashAppSyncTotal(){
   var box = byId("cashAppPay"); if(!box || typeof calc !== "function") return;
   var c; try{ c = calc(); }catch(e){ return; }
@@ -25369,9 +25425,9 @@ async function cashAppBuild(total){
       var n2 = byId("squareCardNote"); if(n2) n2.textContent = "Cash App Pay ready — tap Request Order. You are charged when Nick accepts.";
       showToast("Cash App Pay ready — tap Request Order");
     });
-    await cap.attach("#cashAppPay", { shape: "semiround" });
+    await cap.attach("#cashAppPay", { shape: "semiround", size: "medium", width: "full" });
     _sqCashApp = cap; _cashAppBuiltTotal = total;
-    layoutWalletRow();
+    layoutWalletRow(); fitWalletButtons();
   }catch(e){
     _sqCashApp = null; _cashAppBuiltTotal = null;
     var box2 = byId("cashAppPay"); if(box2){ box2.innerHTML = ""; }
@@ -25414,9 +25470,9 @@ async function googlePayBuild(total){
     box.style.display = "block";
     var req = _sqPayments.paymentRequest({ countryCode: "US", currencyCode: "USD", total: { amount: total.toFixed(2), label: "Carolina Dasher" } });
     var gp = await _sqPayments.googlePay(req);
-    await gp.attach("#googlePay", { buttonColor: "default", buttonType: "long" });
+    await gp.attach("#googlePay", { buttonColor: "default", buttonType: "long", buttonSizeMode: "fill" });
     _sqGooglePay = gp; _googlePayBuiltTotal = total;
-    layoutWalletRow();
+    layoutWalletRow(); fitWalletButtons();
   }catch(e){
     _sqGooglePay = null; _googlePayBuiltTotal = null;
     var box2 = byId("googlePay");
@@ -25619,7 +25675,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-10-18";
+var MENU_VERSION = "cust-2026-12-10-19";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
