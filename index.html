@@ -1310,7 +1310,7 @@ body[data-page="landing"] .top-btn{background:#DE0202}
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 11, 2026 · Version cust-2026-12-11-01</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 11, 2026 · Version cust-2026-12-11-02</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -26324,7 +26324,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-11-01";
+var MENU_VERSION = "cust-2026-12-11-02";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -31657,6 +31657,15 @@ var MENU_API_STORES = ["walmart", "foodlion", "fastfood", "gas"];
 var menuApiVersions = {}; /* store -> version last loaded from the API */
 var menuApiInFlight = {}; /* store -> in-flight fetch promise */
 var menuApiBuiltinIds = null; /* snapshot of baked-in ids (scan-added items are not in it) */
+var bakedSec = null; /* cust-2026-12-11-02 (nick, Dec 11 2026): id -> the baked-in
+   section fields (ffSec / mcdCat / wenCat / tacCat / dunCat / bojCat / wafSec).
+   The menu worker's cleanItem() whitelist drops ffSec, bojCat and dunCat on
+   every seed, so the live central fast-food menu arrives WITHOUT sections
+   for Bojangles, Dunkin' and all 17 DoorDash spots — and on load central
+   replaces the baked items, so brwItemSec() returned null and the filter
+   row showed only "All". Same pattern as the PHOTO GUARD below: restore
+   the section from the baked-in copy for the same id. Nothing invented —
+   a chip only exists if the baked menu really carries that section. */
 function menuApiStoreOf(p){
   if(!p) return "walmart";
   if(p.cat === "foodlion") return "foodlion";
@@ -31667,7 +31676,18 @@ function menuApiStoreOf(p){
 function menuApiReplaceStore(store, items, deletedIds){
   if(!menuApiBuiltinIds){
     menuApiBuiltinIds = {};
-    PRODUCTS.forEach(function(p){ menuApiBuiltinIds[p.id] = true; });
+    bakedSec = {};
+    PRODUCTS.forEach(function(p){
+      menuApiBuiltinIds[p.id] = true;
+      /* cust-2026-12-11-02: snapshot the baked-in section fields now, while
+         PRODUCTS is still the baked menu — the removal loop below deletes
+         them, so this is the only chance to keep them. */
+      if(p && p.id){
+        var sec = {};
+        ["ffSec","mcdCat","wenCat","tacCat","dunCat","bojCat","wafSec"].forEach(function(k){ if(typeof p[k] === "string" && p[k]) sec[k] = p[k]; });
+        if(Object.keys(sec).length) bakedSec[p.id] = sec;
+      }
+    });
   }
   /* Remove only built-in items for this store; scan-added items (not in the
      baked-in snapshot) are kept. CHAIN GUARD (v93 Dunkin'): if the central
@@ -31707,6 +31727,14 @@ function menuApiReplaceStore(store, items, deletedIds){
        a photo keep their baked-in photo — the API must never blank a
        picture the portal already has (56 Taco Bell items lost theirs). */
     if(!it.img && bakedImg[it.id]) it.img = bakedImg[it.id];
+    /* SECTION GUARD (cust-2026-12-11-02, nick Dec 11 2026): central items
+       that arrive without a section field keep their baked-in section —
+       the worker strips ffSec / bojCat / dunCat on seed, so without this
+       the filter row for Bojangles, Dunkin' and every DoorDash spot showed
+       only "All". McDonald's / Taco Bell / Wendy's / Waffle House keep
+       theirs in central, so this is a no-op for them. */
+    var bs = bakedSec && bakedSec[it.id];
+    if(bs){ Object.keys(bs).forEach(function(k){ if(!it[k]) it[k] = bs[k]; }); }
     PRODUCTS.push(it);
     menuApiBuiltinIds[it.id] = true;
     MENU_BASE[it.id] = {price: it.price, aisle: (typeof it.aisle === "number" ? it.aisle : null), oos: !!it.oos};
