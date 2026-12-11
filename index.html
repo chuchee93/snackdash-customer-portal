@@ -588,23 +588,35 @@ body .pg.pg-hidden{display:none !important}
 #custIdPassportFrame .pfc.tr{top:-2px;right:-2px;border-top-width:4px;border-right-width:4px;border-top-right-radius:6px}
 #custIdPassportFrame .pfc.bl{bottom:-2px;left:-2px;border-bottom-width:4px;border-left-width:4px;border-bottom-left-radius:6px}
 #custIdPassportFrame .pfc.br{bottom:-2px;right:-2px;border-bottom-width:4px;border-right-width:4px;border-bottom-right-radius:6px}
-/* cust-2026-12-11-06 face-match (nick, Dec 11 2026): second step INSIDE
-   the same ID scanner screen — same modal, same card, same buttons.
-   Only the frame swaps (ID rectangle -> face oval below the banner),
-   the banner + shutter appear inside the camera box, and the torch
-   hides. Nothing else moves: the torch button keeps its layout box
-   (visibility, not display), the picker row stays put but inert,
-   Cancel/Scan-again keep their exact rects. */
+/* cust-2026-12-11-08 face-match (nick, Dec 11 2026): second step INSIDE
+   the same ID scanner screen — same modal, same card. Changes from the
+   Dec 11 08:19 screenshot + follow-ups:
+   - BIGGER window: the frame goes square (aspect 1/1) in face mode, so
+     the face itself is bigger on screen; the card still fits at 390px.
+   - VERTICAL oval: the selfie crosshair is a tall portrait oval
+     (46% wide, 84% tall — height clearly greater than width), rotated
+     90 degrees from the old wide horizontal ellipse.
+   - SNAP BUTTON below the frame: the shutter is its own separate button
+     in #custIdFaceRow, directly under the camera box and above the
+     Scan again / Cancel row — never inside the frame, never overlapping
+     the video or the oval. The row is display:none outside the face
+     step, so the doc-step layout is pixel-identical to before; inside
+     the face step the shutter + banner reserve their space (visibility,
+     not display), so showing/hiding the banner never moves anything.
+   - BANNER is light-measured (see _custIdFaceLightCheck): the well-lit
+     warning shows only while the live frame is actually dark. */
 #custIdCard.face #custIdTorchBtn{visibility:hidden}
 #custIdCard.face .custIdDocBtn{pointer-events:none;opacity:.55}
 #custIdCard.face #custIdScanLine{display:none}
 #custIdCard.face #custIdPassportFrame{display:none!important}
+#custIdCard.face #custIdScannerBox{aspect-ratio:1/1}
 #custIdCard.face.idfront #custIdCrosshair{top:40%!important;bottom:auto!important;height:54%!important;border-radius:14px}
-#custIdCard.face.selfie #custIdCrosshair{top:40%!important;bottom:auto!important;left:50%!important;right:auto!important;width:52%!important;height:54%!important;transform:translateX(-50%);border-radius:50%!important}
-#custIdFaceBanner{position:absolute;top:8px;left:8px;right:8px;z-index:6;background:rgba(0,0,0,.82);border:1px solid rgba(255,255,255,.4);border-radius:10px;color:#fff;font-size:12px;font-weight:800;line-height:1.3;text-align:center;padding:6px 8px;pointer-events:none;display:none}
-#custIdFaceBanner.on{display:block}
-#custIdFaceShutter{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:6;width:64px;height:64px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.3);cursor:pointer;display:none;padding:0}
-#custIdFaceShutter.on{display:block}
+#custIdCard.face.selfie #custIdCrosshair{top:8%!important;bottom:auto!important;left:50%!important;right:auto!important;width:46%!important;height:84%!important;transform:translateX(-50%);border-radius:50%!important}
+#custIdFaceRow{display:none;margin-top:10px}
+#custIdFaceBanner{margin-top:8px;box-sizing:border-box;min-height:59px;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.82);border:1px solid rgba(255,255,255,.4);border-radius:10px;color:#fff;font-size:12px;font-weight:800;line-height:1.3;text-align:center;padding:6px 8px;pointer-events:none;visibility:hidden}
+#custIdFaceBanner.on{visibility:visible}
+#custIdFaceShutter{width:64px;height:64px;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.3);cursor:pointer;padding:0;visibility:hidden}
+#custIdFaceShutter.on{visibility:visible}
 #custIdFaceShutter:disabled{opacity:.45;cursor:default}
 /* cust-2026-12-11-06 screen flash (nick: Retina-Flash style — the face
    step's light source, replacing the torch the front camera does not
@@ -1358,7 +1370,7 @@ body[data-page="landing"] .top-btn{background:#DE0202}
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 11, 2026 · Version cust-2026-12-11-07</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 11, 2026 · Version cust-2026-12-11-08</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -1371,8 +1383,8 @@ body[data-page="landing"] .top-btn{background:#DE0202}
       <button type="button" class="custIdDocBtn" id="custIdDocMilitaryBtn">Military ID</button>
       <button type="button" class="custIdDocBtn" id="custIdDocPassportBtn">Passport</button>
     </div>
-    <div id="custIdScannerBox" style="position:relative;background:#000;border-radius:12px;overflow:hidden"><div id="custIdReader"></div><div id="custIdCrosshair" style="position:absolute;pointer-events:none;border:3px solid rgba(255,255,255,.85);border-radius:14px"></div><div id="custIdPassportFrame"><i class="pfc tl"></i><i class="pfc tr"></i><i class="pfc bl"></i><i class="pfc br"></i></div><div id="custIdScanLine"></div><div id="custIdFaceBanner"></div><button type="button" id="custIdFaceShutter" aria-label="Take photo"></button><div id="custIdResult" hidden><div id="custIdResultCircle"></div><div id="custIdResultText" style="font-size:22px;font-weight:900;text-align:center"></div><p id="custIdResultSub" style="color:#c8d3e0;text-align:center"></p></div></div>
-    <div id="custIdFaceFlash"></div><div style="display:flex;justify-content:center;margin-top:8px"><button type="button" class="custTorchBtn" id="custIdTorchBtn" aria-pressed="false" aria-label="Torch not available on this camera" title="Torch not available on this camera" disabled>🔦</button></div>
+    <div id="custIdScannerBox" style="position:relative;background:#000;border-radius:12px;overflow:hidden"><div id="custIdReader"></div><div id="custIdCrosshair" style="position:absolute;pointer-events:none;border:3px solid rgba(255,255,255,.85);border-radius:14px"></div><div id="custIdPassportFrame"><i class="pfc tl"></i><i class="pfc tr"></i><i class="pfc bl"></i><i class="pfc br"></i></div><div id="custIdScanLine"></div><div id="custIdResult" hidden><div id="custIdResultCircle"></div><div id="custIdResultText" style="font-size:22px;font-weight:900;text-align:center"></div><p id="custIdResultSub" style="color:#c8d3e0;text-align:center"></p></div></div>
+    <div id="custIdFaceFlash"></div><div id="custIdFaceRow"><div style="display:flex;justify-content:center"><button type="button" id="custIdFaceShutter" aria-label="Take photo"></button></div><div id="custIdFaceBanner"></div></div><div style="display:flex;justify-content:center;margin-top:8px"><button type="button" class="custTorchBtn" id="custIdTorchBtn" aria-pressed="false" aria-label="Torch not available on this camera" title="Torch not available on this camera" disabled>🔦</button></div>
     <p id="custIdErr" style="color:#fca5a5;font-weight:700;min-height:20px;margin:2px 0"></p>
     <div style="margin-top:10px;display:flex;gap:10px">
       <button type="button" id="custIdAgainBtn" style="flex:1">Scan again</button>
@@ -26381,7 +26393,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-11-07";
+var MENU_VERSION = "cust-2026-12-11-08";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -27840,7 +27852,7 @@ function _custIdScanFrame(src){
    screen flashes bright white at capture instead (Retina-Flash
    style, nick's idea) — brief, pointer-events:none so Cancel stays
    tappable, failsafe-cleared even if capture throws. */
-var _custIdFace = { active:false, stage:"", docRes:null, idCanvas:null, idDesc:null, live:false, blinkSeen:false, modelsPromise:null, modelsOk:false, eyeClosed:false, eyeClosedAt:0, stageAt:0, lastTickAt:0, tickBusy:false, compareBusy:false, pagePhoto:null, gen:0 };
+var _custIdFace = { active:false, stage:"", docRes:null, idCanvas:null, idDesc:null, live:false, blinkSeen:false, modelsPromise:null, modelsOk:false, eyeClosed:false, eyeClosedAt:0, stageAt:0, lastTickAt:0, tickBusy:false, compareBusy:false, pagePhoto:null, gen:0, retakes:0, lastLuma:null, lightPoor:false, lastLightAt:0, instructUntil:0, noticeTail:"", noticeUntil:0, noticeSticky:false, lightCanvas:null };
 var _custIdFaceThreshold = 0.6;
 var _custIdFaceModelsUrl = "https://cdn.jsdelivr.net/gh/justadudewhohacks/face-api.js@master/weights";
 window.__custIdFace = _custIdFace; /* harness read-only state hook (same pattern as __custIdCheckLog) */
@@ -27858,6 +27870,50 @@ function _custIdFaceLoadModels(){
 }
 function _custIdFaceBanner(t){ var b = byId("custIdFaceBanner"); if(!b) return; b.textContent = t || ""; b.classList.toggle("on", !!t); }
 function _custIdFaceShutter(on, enabled){ var s = byId("custIdFaceShutter"); if(!s) return; s.classList.toggle("on", !!on); s.disabled = !enabled; }
+function _custIdFaceRow(on){ var r = byId("custIdFaceRow"); if(r) r.style.display = on ? "block" : "none"; }
+/* cust-2026-12-11-08 light-measured banner (nick, Dec 11 2026): the
+   "well-lit area" warning is driven by the ACTUAL light in the live
+   video frame — mean luma (Rec. 601) sampled at 32x18 from the loop's
+   capture canvas. Below 60 (of 255) is poor light and the warning
+   shows; at/above 60 the banner clears once the brief stage
+   instruction has played (or the blink is seen). No sensor is
+   invented — the video frame itself is the measurement. */
+var _custIdFaceLightPoorAt = 60; /* mean-luma threshold, 0–255; documented for the harness */
+function _custIdFaceMeanLuma(canvas){
+  if(!canvas) return null;
+  try{
+    var c = _custIdFace.lightCanvas || (_custIdFace.lightCanvas = document.createElement("canvas"));
+    c.width = 32; c.height = 18;
+    var x = c.getContext("2d", { willReadFrequently: true });
+    x.drawImage(canvas, 0, 0, 32, 18);
+    var d = x.getImageData(0, 0, 32, 18).data, sum = 0, n = d.length / 4, i;
+    for(i = 0; i < d.length; i += 4) sum += 0.2126 * d[i] + 0.7152 * d[i + 1] + 0.0722 * d[i + 2];
+    return sum / n;
+  }catch(e){ return null; }
+}
+window.__custIdFaceMeanLuma = _custIdFaceMeanLuma; /* harness hook: unit-test the luma math on synthetic canvases */
+function _custIdFaceStageText(stage){
+  var tail = stage === "idfront"
+    ? (_custIdScan.docType === "passport" ? "Photograph the photo page of your passport." : "Photograph the front of your ID.")
+    : "Now look at the camera. Center your face in the oval — blink, then tap the shutter.";
+  return (_custIdFace.lightPoor ? "Please stand in a well-lit area before scanning your face. " : "") + tail;
+}
+function _custIdFaceLightCheck(cap){
+  if(!_custIdFace.active || (_custIdFace.stage !== "idfront" && _custIdFace.stage !== "selfie")) return;
+  var now = Date.now();
+  if(now - (_custIdFace.lastLightAt || 0) < 700) return;
+  _custIdFace.lastLightAt = now;
+  var luma = _custIdFaceMeanLuma(cap);
+  if(luma === null || luma === undefined) return; /* no frame yet: leave the stage instruction alone */
+  _custIdFace.lastLuma = luma;
+  _custIdFace.lightPoor = luma < _custIdFaceLightPoorAt;
+  if(_custIdFace.blinkSeen){ _custIdFaceBanner(""); return; }
+  if(_custIdFace.noticeSticky) return; /* retake notice stays until the next tap or stage change */
+  if(now < (_custIdFace.noticeUntil || 0) && _custIdFace.noticeTail){ _custIdFaceBanner((_custIdFace.lightPoor ? "Please stand in a well-lit area before scanning your face. " : "") + _custIdFace.noticeTail); return; }
+  if(now < (_custIdFace.instructUntil || 0)){ _custIdFaceBanner(_custIdFaceStageText(_custIdFace.stage)); return; }
+  if(_custIdFace.lightPoor){ _custIdFaceBanner(_custIdFaceStageText(_custIdFace.stage)); return; }
+  _custIdFaceBanner("");
+}
 function _custIdFaceFlash(){
   var f = byId("custIdFaceFlash"); if(!f) return;
   f.classList.add("on");
@@ -27894,10 +27950,17 @@ function _custIdFaceTick(cap){
   if(!_custIdFace.blinkSeen && now - _custIdFace.stageAt > 15000){
     /* Fallback (deliberate): a real person in bad light should not be
        stuck forever. A printed photo reaches this too — but it must
-       still match the ID descriptor, and the driver re-checks in person. */
+       still match the ID descriptor, and the driver re-checks in person.
+       The notice is set once (not re-armed every tick) so the light
+       check can clear it later in good light; the well-lit sentence is
+       prepended only when the measured light is actually poor. */
     _custIdFace.live = false;
     _custIdFaceShutter(true, true);
-    _custIdFaceBanner("Please stand in a well-lit area before scanning your face. Blink not detected — you can still tap the shutter.");
+    if(!_custIdFace.noticeTail){
+      _custIdFace.noticeTail = "Blink not detected — you can still tap the shutter.";
+      _custIdFace.noticeUntil = now + 15000;
+      _custIdFaceBanner((_custIdFace.lightPoor ? "Please stand in a well-lit area before scanning your face. " : "") + _custIdFace.noticeTail);
+    }
     return;
   }
   if(now - (_custIdFace.lastTickAt || 0) < 500) return;
@@ -27919,7 +27982,8 @@ function _custIdFaceTick(cap){
         if(_custIdFace.eyeClosed && now - _custIdFace.eyeClosedAt <= 1500){
           _custIdFace.eyeClosed = false; _custIdFace.blinkSeen = true; _custIdFace.live = true;
           _custIdFaceShutter(true, true);
-          _custIdFaceBanner("Please stand in a well-lit area before scanning your face. Blink seen — tap the shutter to take your selfie.");
+          _custIdFace.noticeTail = ""; _custIdFace.noticeUntil = 0;
+          _custIdFaceBanner(""); /* blink seen: the instruction is done — the banner clears, the enabled shutter is the cue */
         } else _custIdFace.eyeClosed = false;
       }
     }).catch(function(){ _custIdFace.tickBusy = false; });
@@ -27927,15 +27991,13 @@ function _custIdFaceTick(cap){
 function _custIdFaceSetStage(stage){
   _custIdFace.stage = stage; _custIdFace.stageAt = Date.now();
   _custIdFace.eyeClosed = false;
+  _custIdFace.noticeSticky = false; _custIdFace.noticeTail = ""; _custIdFace.noticeUntil = 0;
   if(stage === "selfie"){ _custIdFace.blinkSeen = false; _custIdFace.live = false; }
   var card = byId("custIdCard"); if(card){ card.classList.remove("idfront", "selfie"); card.classList.add(stage); }
-  if(stage === "idfront"){
-    _custIdFaceBanner(_custIdScan.docType === "passport" ? "Please stand in a well-lit area before scanning your face. Hold the photo page in the frame — tap the shutter to snap its photo." : "Please stand in a well-lit area before scanning your face. Hold the FRONT of your ID in the frame — tap the shutter to snap its photo.");
-    _custIdFaceShutter(true, true);
-  } else {
-    _custIdFaceBanner("Please stand in a well-lit area before scanning your face. Center your face in the oval — blink, then tap the shutter.");
-    _custIdFaceShutter(true, false);
-  }
+  _custIdFace.instructUntil = Date.now() + 4000; /* brief stage instruction window — the light check clears it after that in good light */
+  _custIdFaceBanner(_custIdFaceStageText(stage));
+  if(stage === "idfront"){ _custIdFaceShutter(true, true); }
+  else { _custIdFaceShutter(true, false); }
 }
 function _custIdFaceSwitchCamera(mode){
   var v = _custIdScan.video;
@@ -27961,15 +28023,18 @@ function _custIdFaceFinish(res){
 function _custIdExitFace(){
   _custIdFace.gen = (_custIdFace.gen || 0) + 1; /* v1.74: invalidate any in-flight face chain */
   _custIdFace.active = false; _custIdFace.stage = ""; _custIdFace.docRes = null; _custIdFace.idCanvas = null; _custIdFace.idDesc = null; _custIdFace.pagePhoto = null; _custIdFace.compareBusy = false; _custIdFace.tickBusy = false;
+  _custIdFace.retakes = 0; _custIdFace.noticeSticky = false; _custIdFace.noticeTail = ""; _custIdFace.noticeUntil = 0; _custIdFace.instructUntil = 0; _custIdFace.lastLuma = null; _custIdFace.lightPoor = false;
   var card = byId("custIdCard"); if(card) card.classList.remove("face", "idfront", "selfie");
-  _custIdFaceBanner(""); _custIdFaceShutter(false, false);
+  _custIdFaceBanner(""); _custIdFaceShutter(false, false); _custIdFaceRow(false);
   var f = byId("custIdFaceFlash"); if(f) f.classList.remove("on");
 }
 function _custIdEnterFace(res){
   _custIdFace.gen = (_custIdFace.gen || 0) + 1; var gen = _custIdFace.gen; /* v1.74: every async chain below checks gen — a restart (Scan again / Cancel) invalidates stale chains, so an old compare can never overwrite a new scan's result */
   _custIdFace.docRes = res; _custIdFace.active = true; _custIdFace.live = false; _custIdFace.blinkSeen = false; _custIdFace.idCanvas = null; _custIdFace.idDesc = null;
   var card = byId("custIdCard"); if(card) card.classList.add("face");
-  _custIdFaceBanner("Please stand in a well-lit area before scanning your face. Loading face check...");
+  _custIdFace.retakes = 0;
+  _custIdFaceRow(true);
+  _custIdFaceBanner("Loading face check...");
   _custIdFaceShutter(false, false);
   _custIdFaceLoadModels(); /* warm the models so the blink tick can run */
   if(_custIdScan.docType === "passport" && _custIdScan.lastCap){
@@ -28008,17 +28073,51 @@ function _custIdFaceShutterTap(){
     var snap = _custIdFaceSnapVideo();
     if(!snap){ _custIdFaceFinish({ pass:false, requiredAge:_custIdFace.docRes.requiredAge, reason:"noface", docType:_custIdFace.docRes.docType || _custIdScan.docType, face:true, sub:"Could not capture the ID photo — hold the ID steady and tap Scan again." }); return; }
     _custIdFace.idCanvas = snap;
+    _custIdFace.idDesc = null;
     _custIdFaceShutter(true, false);
-    _custIdFaceBanner("Please stand in a well-lit area before scanning your face. Switching to the front camera...");
+    _custIdFace.noticeSticky = false; _custIdFace.noticeTail = ""; _custIdFace.noticeUntil = 0;
+    _custIdFaceBanner("Checking the ID photo...");
     var gen = _custIdFace.gen; /* v1.74: stale-switch guard */
-    _custIdFaceSwitchCamera("user").then(function(ok){
+    /* cust-2026-12-11-08 (nick): a barcode carries text only — no photo —
+       so the face can only be confirmed against the FRONT of the ID. The
+       front photo must actually contain a face BEFORE the face step
+       starts: no face, no advance — retake, and fail closed after 3
+       tries. Once the face is confirmed, the front camera starts right
+       away, no tap or pause in between. */
+    _custIdFaceLoadModels().then(function(ok){
       if(!_custIdFace.active || _custIdFace.gen !== gen) return;
-      if(!ok){ _custIdFaceFinish({ pass:false, requiredAge:_custIdFace.docRes.requiredAge, reason:"noface", docType:_custIdFace.docRes.docType || _custIdScan.docType, face:true, sub:"The front camera could not start — tap Scan again." }); return; }
-      _custIdFaceSetStage("selfie");
+      if(!ok){ _custIdFaceFinish({ pass:false, requiredAge:_custIdFace.docRes.requiredAge, reason:"faceload", docType:_custIdFace.docRes.docType || _custIdScan.docType, face:true, sub:"Face check could not load — check your connection, then tap Scan again." }); return; }
+      return _custIdFaceDesc(snap);
+    }).then(function(desc){
+      if(!_custIdFace.active || _custIdFace.gen !== gen) return;
+      if(!desc){
+        _custIdFace.idCanvas = null;
+        _custIdFace.retakes = (_custIdFace.retakes || 0) + 1;
+        if(_custIdFace.retakes >= 3){
+          _custIdFaceFinish({ pass:false, requiredAge:_custIdFace.docRes.requiredAge, reason:"noface", docType:_custIdFace.docRes.docType || _custIdScan.docType, face:true, sub:"Could not read a face from the ID photo — hold the ID steady in good light and try again." });
+          return;
+        }
+        _custIdFace.noticeSticky = true;
+        _custIdFaceBanner("No face found in the ID photo — hold the front of your ID steady in good light and tap the shutter to retake.");
+        _custIdFaceShutter(true, true);
+        return;
+      }
+      _custIdFace.idDesc = desc;
+      _custIdFace.retakes = 0;
+      _custIdFaceSwitchCamera("user").then(function(ok2){
+        if(!_custIdFace.active || _custIdFace.gen !== gen) return;
+        if(!ok2){ _custIdFaceFinish({ pass:false, requiredAge:_custIdFace.docRes.requiredAge, reason:"noface", docType:_custIdFace.docRes.docType || _custIdScan.docType, face:true, sub:"The front camera could not start — tap Scan again." }); return; }
+        _custIdFaceSetStage("selfie");
+      });
     });
     return;
   }
   if(_custIdFace.stage !== "selfie") return;
+  if(!_custIdFace.idDesc && !_custIdFace.idCanvas){
+    /* Fail closed: the face step must never run with nothing to compare against (the idfront gate normally guarantees a reference). */
+    _custIdFaceFinish({ pass:false, requiredAge:_custIdFace.docRes.requiredAge, reason:"noface", docType:_custIdFace.docRes.docType || _custIdScan.docType, face:true, sub:"Could not read a face from the ID photo — hold the ID steady in good light and try again." });
+    return;
+  }
   _custIdFace.compareBusy = true;
   _custIdFaceShutter(true, false);
   _custIdFaceFlash(); /* screen flash lights the face at capture */
@@ -28033,6 +28132,12 @@ function _custIdFaceShutterTap(){
 function _custIdFaceCompare(selfieCanvas){
   var res = _custIdFace.docRes;
   var gen = _custIdFace.gen; /* v1.74: stale-chain guard (see _custIdEnterFace) */
+  if(!_custIdFace.idDesc && !_custIdFace.idCanvas){
+    /* No reference photo at all — fail closed, never pass on a guess. */
+    _custIdFace.compareBusy = false;
+    _custIdFaceFinish({ pass:false, requiredAge:res.requiredAge, reason:"noface", docType:res.docType || _custIdScan.docType, face:true, sub:"Could not read a face from the ID photo — hold the ID steady in good light and try again." });
+    return;
+  }
   _custIdFaceLoadModels().then(function(ok){
     if(!_custIdFace.active || _custIdFace.gen !== gen) return;
     if(!ok){ _custIdFace.compareBusy = false; _custIdFaceFinish({ pass:false, requiredAge:res.requiredAge, reason:"faceload", docType:res.docType || _custIdScan.docType, face:true, sub:"Face check could not load — check your connection, then tap Scan again." }); return; }
@@ -28082,6 +28187,7 @@ function _custIdLoopTick(video){
       if(_custIdFace.active){
         /* cust-2026-12-11-06: face step runs in the same loop — document
            decode is paused; the tick only watches for a blink on the selfie. */
+        _custIdFaceLightCheck(cap); /* cust-2026-12-11-08: measured-light banner */
         _custIdFaceTick(cap);
       } else if(_custIdScan.docType === "passport"){
         /* cust-2026-12-11-05: passport mode reads the MRZ by OCR, not barcode decode. */
