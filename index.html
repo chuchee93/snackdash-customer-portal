@@ -647,6 +647,15 @@ body .pg.pg-hidden{display:none !important}
    as selected — navy border + soft fill — so the heading and the card agree. */
 .brw-store.sel{border-color:var(--brw-ink);background:var(--brw-accent-soft);box-shadow:0 0 0 2px var(--brw-ink)}
 .brw-back{border:1px solid var(--brw-line);background:var(--brw-surface2);border-radius:999px;padding:0 16px;font-weight:700;color:var(--brw-ink);cursor:pointer;min-height:40px;margin-top:10px}
+/* cust-2026-12-10-16 (nick, Dec 10 voice call): the in-menu filter row — its
+   own little section between the top tab row and the heading, inside the
+   sticky header so it stays put while the menu below scrolls. Small pills
+   that filter what shows below; NOT the top tab row, NOT search. */
+.brw-filters{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.brw-filters::-webkit-scrollbar{display:none}
+.brw-filters:empty{display:none}
+.brw-chip{flex:0 0 auto;border:1px solid var(--brw-line);background:var(--brw-surface);color:var(--brw-ink);border-radius:999px;padding:0 14px;font-weight:700;font-size:13px;min-height:36px;cursor:pointer;white-space:nowrap}
+.brw-chip[aria-pressed="true"]{background:var(--brw-ink);color:var(--brw-surface);border-color:var(--brw-ink)}
 .brw-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;padding:12px 0 6px}
 .brw-card{border:0;background:none;text-align:left;padding:0;color:var(--brw-ink);position:relative;font:inherit}
 .brw-phwrap{position:relative}
@@ -813,6 +822,11 @@ body[data-page="landing"] .top-btn{background:#DE0202}
           <button class="brw-tab" type="button" data-brw-tab="alcohol" id="browseAlcoholTab" aria-selected="false"><span aria-hidden="true">🔒</span> Alcohol · 21+</button>
           <button class="brw-tab" type="button" data-brw-tab="gas" aria-selected="false">Convenience</button>
         </nav>
+        <!-- cust-2026-12-10-16 (nick, Dec 10 voice call): the in-menu filter
+             row lives HERE — between the tab row and the heading, inside the
+             sticky header. Rendered by brwRenderFilters(): general filters
+             until a store is picked, then THAT store's own real sections. -->
+        <div id="browseFilters" class="brw-filters" aria-label="Menu filters"></div>
       </div>
     </div>
     <div class="brw-inner">
@@ -1236,7 +1250,7 @@ body[data-page="landing"] .top-btn{background:#DE0202}
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 10, 2026 · Version cust-2026-12-10-15</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 10, 2026 · Version cust-2026-12-10-16</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -25520,7 +25534,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-10-15";
+var MENU_VERSION = "cust-2026-12-10-16";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -27043,7 +27057,14 @@ function showPage(page, skipHash){
       b.classList.toggle("active", b.getAttribute("data-nav") === (NAV_PARENT[page] || page));
     });
     brwSetTab(rt[0], true);
-    if(rt[1]){ brwSub = rt[1]; renderBrowse(false); }
+    if(rt[1]){ brwSub = rt[1];
+      /* cust-2026-12-10-16: time-based default inside a picked store —
+         breakfast hours -> Breakfast, lunch hours -> Lunch. Only stores
+         with a real breakfast/lunch split get one (McDonald's, Taco Bell);
+         everywhere else the filter stays on All. */
+      var defChain = (rt[0] === "fastfood" && typeof BRW_FF_LIVE_BY_NAME !== "undefined") ? BRW_FF_LIVE_BY_NAME[rt[1]] : null;
+      brwFilter = (defChain && typeof brwDaypartDefault === "function") ? brwDaypartDefault(defChain) : "";
+      renderBrowse(false); }
     window.scrollTo({top:0, behavior:"auto"});
     if(!skipHash){ try{ history.replaceState(null, "", "#/"+page); }catch(e){} }
     return;
@@ -30970,6 +30991,11 @@ var BRW_WM_CAT = {"Snacks":"snacks","Candy":"candies","Drinks":"drinks","Produce
    items until a category is picked. brwTab "" = no category picked yet;
    brwSub "" = no sub-filter within the picked category. */
 var brwTab = "", brwSub = "", brwQuery = "";
+/* cust-2026-12-10-16 (nick, Dec 10 voice call): the active in-menu filter
+   chip — "" (no filter), a real section name, or "Breakfast"/"Lunch".
+   Separate from brwSub (the STORE you're inside of) so a store and a
+   filter can be active at once. */
+var brwFilter = "";
 var brwShown = {fastfood:8, shopping:8, alcohol:8, gas:8};
 var brwSeq = 0, brwSkeletonActive = false;
 var browseInitDone = false, browseLastRev = -1, browseLastCartSig = "";
@@ -31014,12 +31040,19 @@ function brwMatchQ(p){
   var q = brwQuery.toLowerCase();
   return (p.name + " " + p.size + " " + brwStoreShort(p) + " " + (p.sub || "") + " " + (p.cat || "")).toLowerCase().indexOf(q) > -1;
 }
-function brwFFTypeMatch(p){
-  if(brwSub === "Breakfast") return !!p.breakfast || /breakfast|pancake|waffle|hash brown/i.test(p.name || "");
-  var kws = BRW_FF_TYPES[brwSub] || [];
+function brwFFTypeMatchVal(p, v){
+  /* Daypart chips: "allday" items (drinks, desserts, coffee) are served in
+     both dayparts, so they show under both Breakfast and Lunch. */
+  if(v === "Breakfast") return p.daypart === "breakfast" || p.daypart === "allday";
+  if(v === "Lunch") return p.daypart === "lunch" || p.daypart === "allday";
+  var kws = BRW_FF_TYPES[v] || [];
   var n = (p.name || "").toLowerCase();
   for(var i = 0; i < kws.length; i++){ if(n.indexOf(kws[i]) > -1) return true; }
   return false;
+}
+function brwFFTypeMatch(p){
+  if(brwSub === "Breakfast") return !!p.breakfast || /breakfast|pancake|waffle|hash brown/i.test(p.name || "");
+  return brwFFTypeMatchVal(p, brwSub);
 }
 function brwFFPool(){
   var out = [];
@@ -31032,16 +31065,40 @@ function brwFFPool(){
     if(chain) out = out.filter(function(p){ return p.cat === chain; });
     else out = out.filter(brwFFTypeMatch);
   }
+  /* cust-2026-12-10-16: the in-menu filter chip narrows the store's menu
+     below. Inside a picked store the chip means the store's SECTION — a
+     section name that also happens to be a general food type ("Burgers",
+     "Drinks", "Sandwiches") must match the section, not the keyword list,
+     or McDonald's "Burgers" would return 1 item instead of 5. With no
+     store picked the general type chips match by keyword as before. */
+  if(brwFilter){
+    if(brwFilter === "Breakfast" || brwFilter === "Lunch") out = out.filter(function(p){ return brwFFTypeMatchVal(p, brwFilter); });
+    else if(brwSub && BRW_FF_LIVE_BY_NAME[brwSub]) out = out.filter(function(p){ return brwItemSec(p) === brwFilter; });
+    else if(BRW_FF_TYPES[brwFilter]) out = out.filter(function(p){ return brwFFTypeMatchVal(p, brwFilter); });
+    else out = out.filter(function(p){ return brwItemSec(p) === brwFilter; });
+    /* Daypart filter shows the daypart's own items first (breakfast food
+       before all-day drinks), then the all-day items. */
+    if(brwFilter === "Breakfast" || brwFilter === "Lunch"){
+      var dp = brwFilter === "Breakfast" ? "breakfast" : "lunch";
+      out = out.slice().sort(function(a, b){ return (a.daypart === dp ? 0 : 1) - (b.daypart === dp ? 0 : 1); });
+    }
+  }
   return out.filter(brwMatchQ);
 }
 function brwShopPool(){
   var wm = [], fl = [];
-  var wmCat = BRW_WM_CAT[brwSub];
-  if(brwSub === "" || brwSub === "Walmart" || wmCat){
+  /* cust-2026-12-10-16: the picked STORE (brwSub = "Walmart"/"Food Lion")
+     and the category filter chip (brwFilter = a WM category) are
+     independent now — a store can be picked AND filtered to one category
+     at once. Same results as before when only one of them is set. */
+  var storeSel = (brwSub === "Walmart") ? "wm" : (brwSub === "Food Lion" ? "fl" : null);
+  var wmCat = BRW_WM_CAT[brwSub] || BRW_WM_CAT[brwFilter];
+  var wantWm = storeSel !== "fl", wantFl = storeSel !== "wm";
+  if(wantWm){
     var cats = wmCat ? [wmCat] : BRW_WM_CATS;
     cats.forEach(function(c){ getPageList(c).forEach(function(p){ if(!p.hidden) wm.push(p); }); });
   }
-  if(brwSub === "" || brwSub === "Food Lion" || wmCat){
+  if(wantFl){
     getPageList("foodlion").forEach(function(p){
       if(p.hidden) return;
       if(wmCat && p.sub !== wmCat) return;
@@ -31059,8 +31116,9 @@ function brwAlcoholItems(){
     var r = restrictedForItem(p);
     return r && r.category === "alcohol" && r.requiredAge >= 21;
   }).filter(brwMatchQ).filter(function(p){
-    if(brwSub === "Beer") return /beer|ale|lager|stout|pilsner|ipa/i.test(p.name || "");
-    if(brwSub === "Wine") return /wine|moscato|marsala|sherry/i.test(p.name || "");
+    /* cust-2026-12-10-16: Beer/Wine now come from the filter row, not brwSub. */
+    if(brwFilter === "Beer") return /beer|ale|lager|stout|pilsner|ipa/i.test(p.name || "");
+    if(brwFilter === "Wine") return /wine|moscato|marsala|sherry/i.test(p.name || "");
     return true;
   });
 }
@@ -31122,6 +31180,67 @@ function brwSelectedStore(){
 }
 function brwClearBtn(label){
   return '<div><button type="button" class="brw-back" data-brw-clear="1">← ' + escapeHtml(label) + '</button></div>';
+}
+/* Section of one menu item, from the real menu data — every chain carries
+   its own field (DoorDash spots ffSec, McDonald's mcdCat, Wendy's wenCat,
+   Taco Bell tacCat, Dunkin' dunCat, Bojangles bojCat, Waffle House wafSec).
+   Nothing invented: a chip only exists if at least one visible item has it. */
+function brwItemSec(p){ return p.ffSec || p.mcdCat || p.wenCat || p.tacCat || p.dunCat || p.bojCat || p.wafSec || null; }
+/* Time-based default (nick, Dec 10 voice call): during breakfast hours the
+   store's menu defaults to Breakfast, during lunch hours to Lunch — but
+   only for stores with a real breakfast/lunch split in the data. Only
+   McDonald's (breakfast 5:00–10:30 AM) and Taco Bell (9:00–10:45 AM) have
+   one; every other chain is all-day, so no default applies there. The
+   customer can still tap any other chip — breakfast stays reachable at
+   lunch and vice versa. "Allday" items (drinks, desserts, coffee) are
+   served in both dayparts, so they show under both filters. */
+function brwDaypartDefault(chain){
+  var items = getPageList(chain).filter(function(p){ return !p.hidden; });
+  var hasB = items.some(function(p){ return p.daypart === "breakfast" || p.breakfast; });
+  var hasL = items.some(function(p){ return p.daypart === "lunch"; });
+  if(!hasB || !hasL) return "";
+  return breakfastAvailable(chain) ? "Breakfast" : "Lunch";
+}
+function brwFilterOptions(){
+  /* Chips for the filter row between the tabs and the heading. No store
+     picked yet -> the category's general filters; a store picked -> THAT
+     store's own real sections. */
+  if(!brwTab || (!brwTab && brwQuery)) return [];
+  if(brwTab === "fastfood"){
+    if(!brwSub) return ["All","Breakfast","Lunch","Burgers","Chicken","Tacos","Sandwiches","Sides","Drinks"];
+    var chain = BRW_FF_LIVE_BY_NAME[brwSub];
+    if(!chain) return ["All"];
+    var opts = ["All"];
+    var items = getPageList(chain).filter(function(p){ return !p.hidden; });
+    var hasB = items.some(function(p){ return p.daypart === "breakfast" || p.breakfast; });
+    var hasL = items.some(function(p){ return p.daypart === "lunch"; });
+    if(hasB) opts.push("Breakfast");
+    if(hasL) opts.push("Lunch");
+    var seen = {};
+    /* A section can share a daypart chip's name (Taco Bell has a real
+       "Breakfast" section as well as the Breakfast daypart chip) — list
+       each name once. */
+    items.forEach(function(p){ var s = brwItemSec(p); if(s && !seen[s] && opts.indexOf(s) === -1){ seen[s] = 1; opts.push(s); } });
+    return opts;
+  }
+  if(brwTab === "shopping"){
+    return ["All","Snacks","Candy","Drinks","Produce","Dairy & Eggs","Pantry","Frozen","Bakery & Deli"];
+  }
+  if(brwTab === "alcohol"){
+    if(brwAlcoholState() !== "passed") return [];
+    return ["All","Beer","Wine"];
+  }
+  return []; /* gas: only 2 items, no filter row */
+}
+function brwRenderFilters(){
+  var box = byId("browseFilters"); if(!box) return;
+  var opts = brwFilterOptions();
+  if(!opts.length){ box.innerHTML = ""; return; }
+  box.innerHTML = opts.map(function(o){
+    var v = (o === "All") ? "__all" : o;
+    var on = (o === "All") ? (brwFilter === "") : (brwFilter === o);
+    return '<button type="button" class="brw-chip" data-brw-filter="' + escapeHtml(v) + '" aria-pressed="' + (on ? "true" : "false") + '">' + escapeHtml(o) + '</button>';
+  }).join("");
 }
 /* cust-2026-12-10-15 (nick, Dec 10 video): the store carousel "sprang back"
    to Burrito Shack because every renderBrowse replaced #browseSections'
@@ -31216,7 +31335,7 @@ function brwFastFoodHtml(){
     + (sel ? brwSectionHead(sel.name, sel.sub, "fastfood") + brwClearBtn(sel.back)
            : brwSectionHead("Fast Food", "23 spots · Burrito Shack to Dunkin’ · Clinton, NC", "fastfood"));
   h += brwStoreStrip(BRW_FF_SPOTS);
-  h += shown.length ? '<div class="brw-rows">' + shown.map(brwRowHtml).join("") + '</div>' + '<div class="brw-count">Showing ' + shown.length + ' of ' + items.length + ' dishes' + (function(){ var ch = BRW_FF_LIVE_BY_NAME[brwSub]; if(ch) return ' · ' + brwTotalFor({live:ch}) + ' menu items at ' + brwSub + ' (meal options included)'; var t = 0; BRW_FF_SPOTS.forEach(function(x){ if(x.live) t += brwTotalFor(x); }); return ' · ' + t + ' menu items in total across the live restaurants (meal options included)'; })() + '</div>' + brwMoreBtn("fastfood", shown.length, items.length)
+  h += shown.length ? '<div class="brw-rows">' + shown.map(brwRowHtml).join("") + '</div>' + '<div class="brw-count">Showing ' + shown.length + ' of ' + items.length + ' dishes' + (function(){ var ch = BRW_FF_LIVE_BY_NAME[brwSub]; if(ch) return ' · ' + brwTotalFor({live:ch}) + ' menu items at ' + brwSub + ' (meal options included)'; var t = 0; BRW_FF_SPOTS.forEach(function(x){ if(x.live) t += brwTotalFor(x); }); return ' · ' + t + ' menu items in total across the live restaurants (meal options included)'; })() + (brwFilter ? ' · Filter: ' + escapeHtml(brwFilter) : '') + '</div>' + brwMoreBtn("fastfood", shown.length, items.length)
     : '<div class="brw-empty">' + (brwQuery || brwSub !== "" ? 'Nothing matches that search. Try a store or item name.' : 'Pick a restaurant card above to see its menu.') + '</div>';
   return h + '</section>';
 }
@@ -31326,6 +31445,9 @@ function brwRenderNow(){
      the tapped store first (overrides the restore for its own strip). */
   brwRestoreStrips();
   brwScrollSelectedIntoView();
+  /* cust-2026-12-10-16: re-render the filter row for the current tab /
+     store — it lives outside #browseSections, so it isn't rebuilt here. */
+  brwRenderFilters();
   var sen = byId("browseSentinel");
   if(sen){
     var more = false;
@@ -31357,12 +31479,12 @@ function renderBrowse(withSkeleton){
 }
 function brwSetTab(tab, skipScan){
   if(tab === "alcohol" && brwAlcoholState() !== "passed" && !skipScan){
-    brwTab = "alcohol"; brwSub = ""; brwShown.alcohol = 8;
+    brwTab = "alcohol"; brwSub = ""; brwFilter = ""; brwShown.alcohol = 8;
     renderBrowse(true);
     openCustIdScanner({requiredAge:21, category:"alcohol"});
     return;
   }
-  brwTab = tab; brwSub = "";
+  brwTab = tab; brwSub = ""; brwFilter = "";
   brwShown.fastfood = 8; brwShown.shopping = 8; brwShown.alcohol = 8; brwShown.gas = 8;
   window.__brwTabScrollPending = true;
   renderBrowse(true);
@@ -31492,10 +31614,24 @@ function browseInit(){
     var deb = null;
     search.addEventListener("input", function(){
       clearTimeout(deb);
-      deb = setTimeout(function(){ brwQuery = search.value.trim(); renderBrowse(false); }, 200);
+      /* cust-2026-12-10-16: a new search starts fresh — the filter chip
+         clears so search results aren't silently narrowed by it. */
+      deb = setTimeout(function(){ brwQuery = search.value.trim(); brwFilter = ""; renderBrowse(false); }, 200);
     });
-    search.addEventListener("search", function(){ brwQuery = search.value.trim(); renderBrowse(false); });
+    search.addEventListener("search", function(){ brwQuery = search.value.trim(); brwFilter = ""; renderBrowse(false); });
   }
+  /* cust-2026-12-10-16 (nick, Dec 10 voice call): filter-chip taps. Tap a
+     chip to filter the menu below; tap the active chip again (or All) to
+     clear back to the store's full list. */
+  var fb = byId("browseFilters");
+  if(fb) fb.addEventListener("click", function(e){
+    var b = e.target.closest ? e.target.closest("[data-brw-filter]") : null;
+    if(!b) return;
+    var v = b.getAttribute("data-brw-filter");
+    brwFilter = (v === "__all" || brwFilter === v) ? "" : v;
+    if(brwTab && brwShown[brwTab] != null) brwShown[brwTab] = 8;
+    renderBrowse(false);
+  });
   var cartBtn = byId("browseCartBtn");
   if(cartBtn) cartBtn.addEventListener("click", function(){ showPage("cart"); });
   var lm = byId("browseLoadMore");
