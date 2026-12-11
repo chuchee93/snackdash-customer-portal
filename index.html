@@ -452,6 +452,9 @@ body .pg.pg-hidden{display:none !important}
    cards stack price over full-width quantity/Add controls, cart lines
    breathe, and every tap target stays at least 44px. */
 @media (max-width:700px){
+  .brw-tab{padding:0 12px;font-size:13px;min-height:38px}
+  .brw-sub{padding:0 11px;font-size:12.5px;min-height:34px}
+  .top-btn{right:auto;left:calc(12px + env(safe-area-inset-left,0px))}
   /* cust-2026-12-10-05: overflow-x:clip (not hidden) — hidden forces
      overflow-y to auto, which makes body a scroll container and breaks
      position:sticky for the topbar and the browse bar on phones. clip
@@ -590,14 +593,15 @@ body .pg.pg-hidden{display:none !important}
 .brw-search{display:flex;align-items:center;gap:8px;background:var(--brw-surface2);border:1px solid var(--brw-line);border-radius:999px;padding:0 14px;margin:6px 0 10px}
 .brw-search input{border:0;background:transparent;outline:none;width:100%;height:44px;color:var(--brw-ink);font-size:15px;font-weight:600}
 .brw-search input::placeholder{color:var(--brw-muted)}
-.brw-tabs{position:sticky;top:var(--cd-top,120px);display:flex;gap:8px;overflow-x:auto;padding:8px 0 10px;scrollbar-width:none}
+.brw-tabs{display:flex;gap:8px;overflow-x:auto;padding:8px 0 10px;scrollbar-width:none;scroll-snap-type:x proximity}
+.brw-tabs::after,.brw-subs::after{content:"";flex:0 0 6px}
 .brw-tabs::-webkit-scrollbar{display:none}
-.brw-tab{flex:0 0 auto;border:1px solid var(--brw-line);background:var(--brw-surface);color:var(--brw-ink);border-radius:999px;padding:0 16px;font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:6px;min-height:40px;cursor:pointer;white-space:nowrap}
+.brw-tab{flex:0 0 auto;scroll-snap-align:start;border:1px solid var(--brw-line);background:var(--brw-surface);color:var(--brw-ink);border-radius:999px;padding:0 16px;font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:6px;min-height:40px;cursor:pointer;white-space:nowrap}
 .brw-tab[aria-selected="true"]{background:var(--brw-ink);color:var(--brw-surface);border-color:var(--brw-ink)}
 .brw-tab.failed{opacity:.45;filter:grayscale(1)}
-.brw-subs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.brw-subs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none;scroll-snap-type:x proximity}
 .brw-subs::-webkit-scrollbar{display:none}
-.brw-sub{flex:0 0 auto;border:0;background:var(--brw-surface2);color:var(--brw-muted);border-radius:999px;padding:0 13px;font-size:13px;font-weight:650;min-height:36px;cursor:pointer;white-space:nowrap}
+.brw-sub{flex:0 0 auto;scroll-snap-align:start;border:0;background:var(--brw-surface2);color:var(--brw-muted);border-radius:999px;padding:0 13px;font-size:13px;font-weight:650;min-height:36px;cursor:pointer;white-space:nowrap}
 .brw-sub[aria-selected="true"]{background:var(--brw-accent-soft);color:var(--brw-accent)}
 .brw-note{margin:10px 0 0;background:var(--brw-accent-soft);border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.45}
 .brw-note b{color:var(--brw-accent)}
@@ -665,6 +669,23 @@ body .pg.pg-hidden{display:none !important}
 .brw-gasrow .brw-plus{position:static;flex:0 0 auto;margin-left:auto;box-shadow:none}
 .brw-empty{padding:26px 16px;text-align:center;color:var(--brw-muted);font-size:14px;font-weight:600}
 .brw-count{font-size:12.5px;color:var(--brw-muted);font-weight:700;margin:6px 0 0}
+/* cust-2026-12-10-06 (nick): the browse landing is ONE sticky header only.
+   The old navy topbar is hidden on the browse/landing page (it returns on
+   every other page) so there is no double header. The fixed cart bar and
+   Top button go teal on the browse page (browse palette #0b6e5d light /
+   #2eb598 dark) — no DoorDash red in the browse layer. */
+body[data-page="landing"] .topbar{display:none}
+body[data-page="landing"] .mobile-bar{background:#0b6e5d}
+body[data-page="landing"] .mobile-bar button{background:#fff !important;color:#0b6e5d !important}
+body[data-page="landing"] .top-btn{background:#0b6e5d}
+@media (prefers-color-scheme: dark){
+  body[data-page="landing"] .mobile-bar{background:#2eb598}
+  body[data-page="landing"] .mobile-bar button{color:#0b6e5d !important}
+  body[data-page="landing"] .top-btn{background:#2eb598}
+}
+/* cust-2026-12-10-06: browse layer gets bottom clearance for the fixed
+   cart bar, so the last items are never covered by it. */
+#browse{padding-bottom:130px}
 /* Browse-opened item detail: preview spec (4:3 hero, 22px name, 18px
    price, sticky 52px Add bar). Scoped to browse opens only — the
    existing detail sheet is unchanged for every other flow. */
@@ -675,6 +696,7 @@ body .pg.pg-hidden{display:none !important}
 </style>
 </head>
 <body>
+<script>try{document.body.dataset.page=((location.hash||"").replace("#/","")||"landing");}catch(e){}</script>
 
 <header class="topbar">
   <div class="wrap topbar-in">
@@ -685,12 +707,14 @@ body .pg.pg-hidden{display:none !important}
     <button data-nav="shopping">Shopping</button>
     <button data-nav="fastfood">Fast Food</button>
     <button data-nav="gasstation">Gas Station</button>
+    <button data-nav="about">How It Works</button>
   </nav>
 </header>
 
 <div class="busy-banner" id="busyBanner" style="display:none" role="alert"><div class="wrap" id="busyBannerText">Nick is on a delivery right now — not available to take requests right now. Please try again later.</div></div>
 
-<div class="hero pg pg-landing">
+<div class="hero pg pg-about">
+  <div class="wrap" style="padding-bottom:0"><button class="back-btn" data-nav="landing" style="background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.5);color:#fff">← Back to browse</button></div>
   <div class="wrap">
     <h1>Snacks, fast food<br>&amp; more — <em>delivered for you.</em></h1>
     <p class="lead"><strong>Carolina Dasher</strong> is Nick's independent delivery service in Clinton — not affiliated with Walmart, and not Walmart Spark. Browse snacks, candy and drinks from <strong>Walmart Supercenter #2580</strong>, fast food from local restaurants, and packaged goods from the Han-Dee Hugo's gas station. You pay only after Nick accepts your order — he picks it up and brings it straight to your door.</p>
@@ -744,6 +768,7 @@ body .pg.pg-hidden{display:none !important}
       <div class="brw-note" id="browseNote"><b>One delivery at a time, up to 30 miles.</b> Fee is $3 flat through 3 miles, then $3 + 75¢ per extra mile, $23.25 max. Pay with Square or Venmo after your order is accepted. Prices are menu prices — Nick confirms the exact in-store price before you pay.</div>
       <div id="browseSections"></div>
       <div class="brw-sentinel" id="browseSentinel"><button class="brw-loadmore" id="browseLoadMore" type="button">Load more items</button><div style="margin-top:8px">Items load a few at a time to stay fast.</div></div>
+      <div style="text-align:center;padding:20px 0 8px"><button class="brw-loadmore" type="button" data-nav="about">How it works — delivery, fees &amp; tips →</button></div>
     </div>
   </section>
 
@@ -770,7 +795,7 @@ body .pg.pg-hidden{display:none !important}
   </section>
 
 
-  <section id="fees" class="pg pg-landing" style="padding-top:6px">
+  <section id="fees" class="pg pg-about" style="padding-top:6px">
     <div class="sec-head"><div><h2>Service fee / Delivery &amp; tips — clear and upfront</h2><p>No surprises. You see the full total before you pay, and tips are always optional.</p></div></div>
     <div class="fees">
       <div class="fee-card">
@@ -1138,7 +1163,7 @@ body .pg.pg-hidden{display:none !important}
     </div>
   </section>
 
-  <section class="pg pg-landing" style="padding-top:4px">
+  <section class="pg pg-about" style="padding-top:4px">
     <div class="panel">
       <h3 style="font-family:Archivo">Good to know</h3>
       <p class="disclaimer" style="font-size:15px;color:var(--ink);font-weight:600">If something is out of stock, Nick will message you before substituting or removing it, and your total adjusts to match the receipt. Each card shows a photo of the real product. Walmart items are shopped at Walmart Supercenter #2580, 1415 Sunset Ave, Clinton, NC 28328, open daily 6 AM–11 PM. Fast food is picked up at each restaurant, and gas station items at Han-Dee Hugo's, 926 Sunset Ave. Menu prices are based on each store's listings — Nick confirms the exact price and stock in store before you pay.</p>
@@ -1147,7 +1172,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 10, 2026 · Version cust-2026-12-10-05</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 10, 2026 · Version cust-2026-12-10-06</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -24027,7 +24052,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-10-05";
+var MENU_VERSION = "cust-2026-12-10-06";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -25447,12 +25472,17 @@ function renderMenu(){
 }
 
 /* --- page navigation: one page visible at a time --- */
-var NAV_PARENT = {shopping:"shopping",walmart:"shopping",foodlion:"shopping",snacks:"shopping",candies:"shopping",drinks:"shopping",produce:"shopping",dairy:"shopping",pantry:"shopping",frozen:"shopping",bakery:"shopping",mcdonalds:"fastfood",wendys:"fastfood",tacobell:"fastfood",wafflehouse:"fastfood",dunkin:"fastfood",gas:"gasstation",gasstation:"gasstation",fastfood:"fastfood",cart:"cart"};
-var PAGES = ["landing","shopping","walmart","foodlion","snacks","candies","drinks","produce","dairy","pantry","frozen","bakery","fastfood","mcdonalds","wendys","tacobell","wafflehouse","dunkin","gasstation","gas","cart"];
+var NAV_PARENT = {shopping:"shopping",walmart:"shopping",foodlion:"shopping",snacks:"shopping",candies:"shopping",drinks:"shopping",produce:"shopping",dairy:"shopping",pantry:"shopping",frozen:"shopping",bakery:"shopping",mcdonalds:"fastfood",wendys:"fastfood",tacobell:"fastfood",wafflehouse:"fastfood",dunkin:"fastfood",gas:"gasstation",gasstation:"gasstation",fastfood:"fastfood",cart:"cart",about:"about"};
+var PAGES = ["landing","about","shopping","walmart","foodlion","snacks","candies","drinks","produce","dairy","pantry","frozen","bakery","fastfood","mcdonalds","wendys","tacobell","wafflehouse","dunkin","gasstation","gas","cart"];
 var currentPage = "landing";
 function showPage(page, skipHash){
   if(PAGES.indexOf(page) < 0) page = "landing";
   currentPage = page;
+  try{ document.body.dataset.page = page; }catch(e){}
+  /* cust-2026-12-10-06: the old topbar is display:none on the browse
+     page, so the sticky browse header's top offset must be re-measured
+     once the page (and its header visibility) has flipped. */
+  if(typeof brwMeasure === "function"){ try{ brwMeasure(); }catch(e){} }
   renderMenu(); // lazy render: build the newly visible page's grid
   /* Central menu API: Food Lion loads on first view (it is ~5.5 MB). The
      baked-in Food Lion items render first; the live copy replaces them
@@ -29588,6 +29618,11 @@ function brwMarkTabs(){
 }
 function brwRenderNow(){
   var el = byId("browseSections"); if(!el) return;
+  /* cust-2026-12-10-06: a re-render (menu arriving, cart change, Load
+     more) must not move the page — capture the scroll position and put
+     it back after the DOM swap, unless a tab change is about to scroll
+     to its section on purpose. */
+  var keepY = window.__brwTabScrollPending ? null : window.scrollY;
   brwMarkTabs(); brwRenderSubs();
   var html = "";
   if(brwTab === "all" || brwTab === "fastfood") html += brwFastFoodHtml();
@@ -29597,6 +29632,7 @@ function brwRenderNow(){
   if(!html) html = '<div class="brw-empty">Nothing matches that search. Try a store or item name.</div>';
   el.innerHTML = html;
   brwSyncQty();
+  if(keepY != null && Math.abs(window.scrollY - keepY) > 2){ try{ window.scrollTo(0, keepY); }catch(e){} }
   var sen = byId("browseSentinel");
   if(sen){
     var more = false;
@@ -29626,9 +29662,13 @@ function brwSetTab(tab, skipScan){
   }
   brwTab = tab; brwSub = "All";
   brwShown.fastfood = 8; brwShown.shopping = 8; brwShown.alcohol = 8; brwShown.gas = 8;
+  window.__brwTabScrollPending = true;
   renderBrowse(true);
+  /* Snap the chosen tab fully into view — no half-cut label at the edge. */
+  try{ var sel = document.querySelector('#browseTabs .brw-tab[data-brw-tab="' + tab + '"]'); if(sel && sel.scrollIntoView) sel.scrollIntoView({behavior:"smooth", inline:"nearest", block:"nearest"}); }catch(e){}
   var sec = byId("brw-sec-" + tab);
-  if(sec && tab !== "all") setTimeout(function(){ sec.scrollIntoView({behavior:"smooth", block:"start"}); }, 700);
+  if(sec && tab !== "all") setTimeout(function(){ sec.scrollIntoView({behavior:"smooth", block:"start"}); window.__brwTabScrollPending = false; }, 700);
+  else setTimeout(function(){ window.__brwTabScrollPending = false; }, 750);
 }
 function brwLoadMoreActive(){
   var grew = false;
@@ -29686,9 +29726,11 @@ function brwMeasure(){
     var root = document.documentElement;
     var tb = document.querySelector(".topbar");
     var st = byId("browseSticky");
-    var top = tb ? tb.offsetHeight : 120;
+    /* display:none topbar (browse page) measures 0 — the browse header
+       then sticks at the safe-area top instead of below a hidden bar. */
+    var top = tb ? tb.offsetHeight : 0;
     var sh = st ? st.offsetHeight : 170;
-    root.style.setProperty("--cd-top", top + "px");
+    root.style.setProperty("--cd-top", top > 0 ? top + "px" : "env(safe-area-inset-top, 0px)");
     root.style.setProperty("--cd-anchor", (top + sh + 12) + "px");
   }catch(e){}
 }
