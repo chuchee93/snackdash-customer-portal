@@ -16,6 +16,7 @@
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <script src="https://unpkg.com/@zxing/library@0.21.3/umd/index.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/zxing-wasm@3.1.8/dist/iife/reader/index.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800;900&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap" rel="stylesheet">
@@ -564,6 +565,28 @@ body .pg.pg-hidden{display:none !important}
 #custIdCard h2{font-size:17px;margin:0 0 4px}
 #custIdCat{font-size:12px;margin:0}
 #custIdAgainBtn,#custIdCloseBtn{padding:8px;font-size:14px;min-height:38px}
+/* cust-2026-12-11-05 (nick, Dec 11 2026): document-type picker for the ID
+   scanner — Driver's license / Military ID / Passport. Same compact row
+   treatment as the driver (flex:1, same height); it sits above the camera
+   box so every existing button keeps its size and x — buttons below it
+   shift down by exactly this row's height, tap zones follow the live rects. */
+.custIdDocBtn{flex:1;padding:7px 2px;font-size:13px;font-weight:800;min-height:36px;border-radius:10px;border:1px solid #555;background:#1c1c1c;color:#fff;cursor:pointer}
+.custIdDocBtn.sel{background:#DE0202;color:#fff;border-color:#DE0202}
+/* cust-2026-12-11-05 passport mode: the guide frame becomes a wide short
+   band at the bottom of the camera box, where the two MRZ lines sit. */
+#custIdScannerBox.mrz #custIdCrosshair{top:auto!important;bottom:6%!important;height:18%!important}
+/* cust-2026-12-11-05 passport alignment grid (nick, Dec 11 2026): a
+   passport-page-shaped frame (landscape outline + gold corner guides)
+   the customer lines the open passport up inside before capture, so the
+   page is straight and the MRZ lines sit readable in the wide band.
+   Passport mode only. */
+#custIdPassportFrame{position:absolute;inset:7% 5%;border:2px solid rgba(255,255,255,.9);border-radius:6px;pointer-events:none;display:none}
+#custIdPassportFrame.on{display:block}
+#custIdPassportFrame .pfc{position:absolute;width:24px;height:24px;border:0 solid #facc15}
+#custIdPassportFrame .pfc.tl{top:-2px;left:-2px;border-top-width:4px;border-left-width:4px;border-top-left-radius:6px}
+#custIdPassportFrame .pfc.tr{top:-2px;right:-2px;border-top-width:4px;border-right-width:4px;border-top-right-radius:6px}
+#custIdPassportFrame .pfc.bl{bottom:-2px;left:-2px;border-bottom-width:4px;border-left-width:4px;border-bottom-left-radius:6px}
+#custIdPassportFrame .pfc.br{bottom:-2px;right:-2px;border-bottom-width:4px;border-right-width:4px;border-bottom-right-radius:6px}
 /* cust-14 ID landscape guide + live feedback (same fix as driver v1.00) */
 #custIdScannerBox{aspect-ratio:1.586/1;width:100%}
 #custIdReader,#custIdReader video{position:absolute;inset:0;width:100%!important;height:100%!important;object-fit:cover}
@@ -1310,7 +1333,7 @@ body[data-page="landing"] .top-btn{background:#DE0202}
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 11, 2026 · Version cust-2026-12-11-04</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 11, 2026 · Version cust-2026-12-11-05</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -1318,7 +1341,12 @@ body[data-page="landing"] .top-btn{background:#DE0202}
   <div id="custIdCard">
     <h2>Scan your ID — age check</h2>
     <p id="custIdCat" style="color:#c8d3e0">Hold your ID sideways (landscape) and fit the whole card in the frame before adding this item. Nothing from your ID is stored — only pass/fail. Nick will scan it again at drop-off.</p>
-    <div id="custIdScannerBox" style="position:relative;background:#000;border-radius:12px;overflow:hidden"><div id="custIdReader"></div><div id="custIdCrosshair" style="position:absolute;pointer-events:none;border:3px solid rgba(255,255,255,.85);border-radius:14px"></div><div id="custIdScanLine"></div><div id="custIdResult" hidden><div id="custIdResultCircle"></div><div id="custIdResultText" style="font-size:22px;font-weight:900;text-align:center"></div><p id="custIdResultSub" style="color:#c8d3e0;text-align:center"></p></div></div>
+    <div id="custIdDocRow" style="display:flex;gap:8px;margin:10px 0 0">
+      <button type="button" class="custIdDocBtn sel" id="custIdDocLicenseBtn">Driver's license</button>
+      <button type="button" class="custIdDocBtn" id="custIdDocMilitaryBtn">Military ID</button>
+      <button type="button" class="custIdDocBtn" id="custIdDocPassportBtn">Passport</button>
+    </div>
+    <div id="custIdScannerBox" style="position:relative;background:#000;border-radius:12px;overflow:hidden"><div id="custIdReader"></div><div id="custIdCrosshair" style="position:absolute;pointer-events:none;border:3px solid rgba(255,255,255,.85);border-radius:14px"></div><div id="custIdPassportFrame"><i class="pfc tl"></i><i class="pfc tr"></i><i class="pfc bl"></i><i class="pfc br"></i></div><div id="custIdScanLine"></div><div id="custIdResult" hidden><div id="custIdResultCircle"></div><div id="custIdResultText" style="font-size:22px;font-weight:900;text-align:center"></div><p id="custIdResultSub" style="color:#c8d3e0;text-align:center"></p></div></div>
     <div style="display:flex;justify-content:center;margin-top:8px"><button type="button" class="custTorchBtn" id="custIdTorchBtn" aria-pressed="false" aria-label="Torch not available on this camera" title="Torch not available on this camera" disabled>🔦</button></div>
     <p id="custIdErr" style="color:#fca5a5;font-weight:700;min-height:20px;margin:2px 0"></p>
     <div style="margin-top:10px;display:flex;gap:10px">
@@ -26328,7 +26356,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-11-04";
+var MENU_VERSION = "cust-2026-12-11-05";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -27389,9 +27417,9 @@ function ageBadgeHtml(p){ var r = restrictedForItem(p); return r ? '<span class=
    drop-off (second, independent gate). Privacy: AAMVA payload parsed
    in memory and discarded — only pass/fail + required age +
    category + timestamp are kept/sent. Never ID number/name/DOB. */
-var _custIdPass = { pass:false, requiredAge:0, category:"", checkedAt:null };
+var _custIdPass = { pass:false, requiredAge:0, category:"", checkedAt:null, docType:"" };
 var _custIdPending = null;
-var _custIdScan = { requiredAge:21, category:"", html5:null, lastAt:0, stream:null, timer:null, frames:0, scanning:false, reader:null, det:null, lastErr:"", errCount:0 };
+var _custIdScan = { requiredAge:21, category:"", html5:null, lastAt:0, stream:null, timer:null, frames:0, scanning:false, reader:null, det:null, lastErr:"", errCount:0, docType:"license", ocrBusy:false, ocrFails:0, ocrGen:0, lastOcrAt:0 };
 /* cust-2026-12-10-21: customer ID torch (same gate as driver v1.53 torch).
    Button lives centered below the camera box; track is set when the camera
    stream starts, reset when the scanner stops. iOS Safari exposes no torch
@@ -27413,8 +27441,124 @@ function _custAamvaDate(v){
   if(dt.getFullYear()!==y || dt.getMonth()!==m-1 || dt.getDate()!==d) return null;
   return dt;
 }
-function verifyCustIdPayload(payload, requiredAge, now){
-  var fail = function(reason){ return { pass:false, requiredAge:requiredAge, reason:reason }; };
+/* cust-2026-12-11-05 (nick, Dec 11 2026): Military ID + Passport support —
+   same picker, same parsers, same results as the driver portal v1.71, so a
+   customer who passes with a passport or military ID can be re-checked
+   with that same document type at driver drop-off. The verify functions
+   return ONLY {pass, requiredAge, reason, docType} — no ID number, name,
+   address or birth date is ever kept or sent. */
+/* Shared age/expiry tail for every document type: expired beats underage,
+   age outside 0..130 is unparseable (bad dates), never a guess. */
+function _idAgeExpiry(dob, exp, requiredAge, now, docType){
+  var fail = function(reason){ return { pass:false, requiredAge:requiredAge, reason:reason, docType:docType }; };
+  var today = now ? new Date(now) : new Date(); today.setHours(0,0,0,0);
+  if(exp < today) return fail("expired");
+  var age = today.getFullYear()-dob.getFullYear();
+  var md = today.getMonth()-dob.getMonth();
+  if(md<0 || (md===0 && today.getDate()<dob.getDate())) age--;
+  if(age<0 || age>130) return fail("unparseable");
+  if(age<requiredAge) return fail("underage");
+  return { pass:true, requiredAge:requiredAge, reason:"ok", docType:docType };
+}
+/* Military ID — CAC PDF417 version "N", 89 chars fixed-width (DMDC
+   Technical Bulletin "Implementation of SSN Removal from DoD ID Card
+   Barcodes", Dec 20 2011, App. B Table 2; DoD ID Card Bar Codes & SDK
+   v7.4): [0]="N" version, [61-64] DOB, [79-82] card issue date,
+   [83-86] card expiry date — each a 4-char base-32 count of days since
+   1 Jan 1000 (alphabet 0-9 then A=10 .. V=31). Verified against the
+   document's samples: "AVFE"=359918=1985-06-04, "B8MH"=369361=
+   2011-04-12, "BBQ3"=372547=2020-01-01. Only "N" + exactly 89 chars +
+   all three dates valid; anything else is unparseable, fail closed.
+   The older Teslin dependent "IDUS" v3 format is NOT parsed: its raw
+   payload is variable-length (the name field varies) and the source
+   gives only OCR-garbled samples, no fixed-width layout — guessing a
+   parse could read the wrong date as the expiry, so it fails closed.
+   Newer cards (incl. the 2026 USID card) may use a different version —
+   also fail closed, never guessed. */
+var _ID_B32 = "0123456789ABCDEFGHIJKLMNOPQRSTUV";
+function _idMilDate(s){
+  s = String(s || "");
+  if(!/^[0-9A-V]{4}$/.test(s)) return null;
+  var days = 0;
+  for(var i = 0; i < 4; i++){ days = days * 32 + _ID_B32.indexOf(s.charAt(i)); }
+  var base = Date.UTC(1000, 0, 1), t = base + days * 86400000;
+  var utc = new Date(t);
+  if(Math.round((utc.getTime() - base) / 86400000) !== days) return null;
+  return new Date(utc.getUTCFullYear(), utc.getUTCMonth(), utc.getUTCDate());
+}
+function verifyMilIdPayload(payload, requiredAge, now){
+  var fail = function(reason){ return { pass:false, requiredAge:requiredAge, reason:reason, docType:"military" }; };
+  try{
+    var text = String(payload || "").replace(/[\r\n]+$/, "");
+    if(text.length !== 89 || text.charAt(0) !== "N") return fail("unparseable");
+    var dob = _idMilDate(text.slice(61, 65)), iss = _idMilDate(text.slice(79, 83)), exp = _idMilDate(text.slice(83, 87));
+    if(!dob || !iss || !exp) return fail("unparseable");
+    return _idAgeExpiry(dob, exp, requiredAge, now, "military");
+  }catch(e){ return fail("unparseable"); }
+}
+/* Passport — ICAO Doc 9303 TD3 MRZ, two 44-char lines. Line 2: document
+   number (9) + check (1) + nationality (3) + DOB YYMMDD (6) + check (1)
+   + sex (1) + expiry YYMMDD (6) + check (1) + optional data (14) +
+   check (1) + composite check (1). Check digits: weights 7,3,1
+   repeating, mod 10, '<' = 0, A=10 .. Z=35. Every check digit must
+   verify — a bad one is unparseable, never a guess. DOB YY rule: a
+   birth date in the future means 19YY, not 20YY. Expiry is 20YY
+   unless it lands more than 11 years out (passports run at most
+   10 years), in which case it meant 19YY. */
+function _mrzVal(ch){
+  if(ch === "<") return 0;
+  if(ch >= "0" && ch <= "9") return ch.charCodeAt(0) - 48;
+  if(ch >= "A" && ch <= "Z") return ch.charCodeAt(0) - 55;
+  return -1;
+}
+function _mrzCheck(s){
+  var w = [7, 3, 1], sum = 0;
+  for(var i = 0; i < s.length; i++){ var v = _mrzVal(s.charAt(i)); if(v < 0) return -1; sum += v * w[i % 3]; }
+  return sum % 10;
+}
+function _mrzYmd(s){
+  if(!/^\d{6}$/.test(String(s || ""))) return null;
+  var yy = +s.slice(0, 2), mo = +s.slice(2, 4), dd = +s.slice(4, 6);
+  var dt = new Date(2000 + yy, mo - 1, dd);
+  if(dt.getFullYear() !== 2000 + yy || dt.getMonth() !== mo - 1 || dt.getDate() !== dd) return null;
+  return dt;
+}
+function verifyPassportMrz(payload, requiredAge, now){
+  var fail = function(reason){ return { pass:false, requiredAge:requiredAge, reason:reason, docType:"passport" }; };
+  try{
+    var lines = String(payload || "").toUpperCase().replace(/\r/g, "").split("\n")
+      .map(function(l){ return l.replace(/ /g, "").trim(); }).filter(function(l){ return l.length > 0; });
+    var l2 = null;
+    for(var i = 0; i + 1 < lines.length; i++){
+      if(lines[i].length === 44 && lines[i + 1].length === 44
+        && /^[A-Z0-9<]{44}$/.test(lines[i]) && /^[A-Z0-9<]{44}$/.test(lines[i + 1])
+        && lines[i].charAt(0) === "P"){ l2 = lines[i + 1]; break; }
+    }
+    if(!l2) return fail("unparseable");
+    if(_mrzCheck(l2.slice(0, 9)) !== +l2.charAt(9)) return fail("unparseable");
+    if(_mrzCheck(l2.slice(13, 19)) !== +l2.charAt(19)) return fail("unparseable");
+    if(_mrzCheck(l2.slice(21, 27)) !== +l2.charAt(27)) return fail("unparseable");
+    if(_mrzCheck(l2.slice(28, 42)) !== +l2.charAt(42)) return fail("unparseable");
+    if(_mrzCheck(l2.slice(0, 10) + l2.slice(13, 20) + l2.slice(21, 43)) !== +l2.charAt(43)) return fail("unparseable");
+    var today = now ? new Date(now) : new Date();
+    today.setHours(0, 0, 0, 0);
+    var dob = _mrzYmd(l2.slice(13, 19));
+    if(!dob) return fail("unparseable");
+    if(dob > today) dob = new Date(dob.getFullYear() - 100, dob.getMonth(), dob.getDate());
+    var exp = _mrzYmd(l2.slice(21, 27));
+    if(!exp) return fail("unparseable");
+    if(exp.getTime() > today.getTime() + 11 * 366 * 86400000) exp = new Date(exp.getFullYear() - 100, exp.getMonth(), exp.getDate());
+    return _idAgeExpiry(dob, exp, requiredAge, now, "passport");
+  }catch(e){ return fail("unparseable"); }
+}
+function verifyCustIdPayload(payload, requiredAge, now, docType){
+  /* Returns ONLY {pass, requiredAge, reason, docType} — no personal data.
+     docType: "license" (default, AAMVA PDF417), "military" (CAC "N"),
+     "passport" (MRZ text from OCR). A payload for the wrong selected
+     type is unparseable — the picker must match the document. */
+  if(docType === "military") return verifyMilIdPayload(payload, requiredAge, now);
+  if(docType === "passport") return verifyPassportMrz(payload, requiredAge, now);
+  var fail = function(reason){ return { pass:false, requiredAge:requiredAge, reason:reason, docType:"license" }; };
   try{
     var text = String(payload || "");
     if(text.indexOf("ANSI")===-1 && text.indexOf("DBB")===-1) return fail("unparseable");
@@ -27422,14 +27566,7 @@ function verifyCustIdPayload(payload, requiredAge, now){
     if(!dobM || !expM) return fail("unparseable");
     var dob=_custAamvaDate(dobM[1]), exp=_custAamvaDate(expM[1]);
     if(!dob || !exp) return fail("unparseable");
-    var today = now ? new Date(now) : new Date(); today.setHours(0,0,0,0);
-    if(exp < today) return fail("expired");
-    var age = today.getFullYear()-dob.getFullYear();
-    var md = today.getMonth()-dob.getMonth();
-    if(md<0 || (md===0 && today.getDate()<dob.getDate())) age--;
-    if(age<0 || age>130) return fail("unparseable");
-    if(age<requiredAge) return fail("underage");
-    return { pass:true, requiredAge:requiredAge, reason:"ok" };
+    return _idAgeExpiry(dob, exp, requiredAge, now, "license");
   }catch(e){ return fail("unparseable"); }
 }
 function custRestrictedNeeded(lines){
@@ -27485,9 +27622,9 @@ function _custIdShowResult(res){
     : "This item was not added. You must pass the ID check to buy it.";
   if(ch) ch.style.borderColor = res.pass ? "#22c55e" : "#ef4444";
   window.__custIdCheckLog = window.__custIdCheckLog || [];
-  window.__custIdCheckLog.push({pass:res.pass, requiredAge:res.requiredAge, reason:res.reason, t:Date.now()});
+  window.__custIdCheckLog.push({pass:res.pass, requiredAge:res.requiredAge, reason:res.reason, docType:res.docType || _custIdScan.docType || "license", t:Date.now()});
   if(res.pass){
-    _custIdPass = { pass:true, requiredAge:res.requiredAge, category:_custIdScan.category||"", checkedAt:Date.now() };
+    _custIdPass = { pass:true, requiredAge:res.requiredAge, category:_custIdScan.category||"", checkedAt:Date.now(), docType:res.docType || _custIdScan.docType || "license" };
     var pend=_custIdPending; _custIdPending=null;
     stopCustIdScanner();
     setTimeout(function(){
@@ -27506,9 +27643,73 @@ function _custIdOnPayload(text){
   var now=Date.now();
   if(now-_custIdScan.lastAt<2500) return;
   _custIdScan.lastAt=now;
-  var res=verifyCustIdPayload(text,_custIdScan.requiredAge);
+  var res=verifyCustIdPayload(text,_custIdScan.requiredAge,undefined,_custIdScan.docType);
   text=null;
   _custIdShowResult(res);
+}
+/* cust-2026-12-11-05 passport OCR: a passport has no barcode, so the loop
+   captures a still frame of the data page, crops the MRZ band (bottom
+   quarter), upscales it 2x, thresholds it to black-on-white, and reads it
+   with Tesseract.js (same CDN pattern as the other reader libs). Honest
+   limits: phone-camera OCR of MRZ is decent in good light with a steady,
+   well-framed page, but NOT as reliable as a barcode decode — expect
+   misreads, which is why every MRZ check digit must verify and a failed
+   read fails closed. An OCR result that does not parse is NOT a fail on
+   its own (it is usually a misread) — the loop keeps trying; after 6
+   straight unparseable reads it prompts "Couldn't read the
+   passport — line it up inside the frame and try again" and keeps
+   scanning; the customer is never passed on a guess. */
+function _custIdMrzBandCanvas(cap){
+  var bc = _custIdScan.mrzCanvas || (_custIdScan.mrzCanvas = document.createElement("canvas"));
+  var sw = Math.round(cap.width * 0.92), sh = Math.round(cap.height * 0.25);
+  var sx = Math.round(cap.width * 0.04), sy = cap.height - sh;
+  bc.width = sw * 2; bc.height = sh * 2;
+  var x = bc.getContext("2d", { willReadFrequently: true });
+  x.imageSmoothingEnabled = false;
+  x.drawImage(cap, sx, sy, sw, sh, 0, 0, bc.width, bc.height);
+  var img = x.getImageData(0, 0, bc.width, bc.height), d = img.data;
+  for(var i = 0; i < d.length; i += 4){ var g = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]; var v = g < 150 ? 0 : 255; d[i] = d[i + 1] = d[i + 2] = v; }
+  x.putImageData(img, 0, 0);
+  return bc;
+}
+function _custIdOnMrzText(text){
+  if(!_custIdScan.scanning) return;
+  var res = verifyPassportMrz(text, _custIdScan.requiredAge);
+  if(res.reason === "unparseable"){
+    /* cust-2026-12-11-05 passport grid (nick): an unreadable capture is
+       NOT a fail — prompt a re-line-up inside the frame and keep
+       scanning, so a tilted or half-out-of-frame page gets another try
+       instead of failing the customer outright. Nothing is passed on a
+       guess. (The custIdScanStatus line was removed, so the visible
+       channel is #custIdErr.) */
+    _custIdScan.ocrFails = (_custIdScan.ocrFails || 0) + 1;
+    var e = byId("custIdErr");
+    if(_custIdScan.ocrFails >= 6){
+      _custIdScan.ocrFails = 0;
+      if(e) e.textContent = "Couldn't read the passport — line it up inside the frame and try again";
+      _custIdSetStatus("Couldn't read the passport — line it up inside the frame and try again");
+      return;
+    }
+    if(e) e.textContent = "Passport text not clear — hold the page steady in the frame (" + _custIdScan.ocrFails + "/6)";
+    _custIdSetStatus("Passport text not clear — hold the page steady in the frame (" + _custIdScan.ocrFails + "/6)");
+    return;
+  }
+  _custIdScan.ocrFails = 0;
+  _custIdShowResult(res);
+}
+function _custIdPassportTick(cap){
+  if(!(window.Tesseract && window.Tesseract.recognize)) return;
+  var now = Date.now();
+  if(_custIdScan.ocrBusy || (now - (_custIdScan.lastOcrAt || 0)) < 2000) return;
+  _custIdScan.ocrBusy = true; _custIdScan.lastOcrAt = now;
+  var gen = _custIdScan.ocrGen, band;
+  try{ band = _custIdMrzBandCanvas(cap); }
+  catch(e){ _custIdScan.ocrBusy = false; _custIdScan.lastErr = "mrz crop: " + String((e && e.message) || e).slice(0, 60); return; }
+  try{
+    window.Tesseract.recognize(band, "eng", { tessedit_char_whitelist: "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789<", tessedit_pageseg_mode: "6" })
+      .then(function(r){ if(gen !== _custIdScan.ocrGen) return; _custIdScan.ocrBusy = false; var t = r && r.data && r.data.text ? r.data.text : ""; if(t) _custIdOnMrzText(t); })
+      .catch(function(e){ if(gen !== _custIdScan.ocrGen) return; _custIdScan.ocrBusy = false; _custIdScan.lastErr = "ocr: " + String((e && e.message) || e).slice(0, 60); });
+  }catch(e){ _custIdScan.ocrBusy = false; _custIdScan.lastErr = "ocr: " + String((e && e.message) || e).slice(0, 60); }
 }
 /* v1.00/cust-14 ID orientation + live decode loop (nick video Dec 8):
    the old html5-qrcode qrbox cropped a tall portrait region out of the
@@ -27590,6 +27791,8 @@ function _custIdScanFrame(src){
 function stopCustIdScanner(){
   _custIdTorchReset();
   _custIdScan.scanning = false;
+  _custIdScan.ocrGen++; /* stale OCR promises from a closed session are ignored */
+  _custIdScan.ocrBusy = false;
   if(_custIdScan.timer){ clearTimeout(_custIdScan.timer); _custIdScan.timer = null; }
   if(_custIdScan.html5){ try{ var p = _custIdScan.html5.stop(); if(p && p.catch) p.catch(function(){}); }catch(e){} _custIdScan.html5 = null; }
   if(_custIdScan.stream){ try{ _custIdScan.stream.getTracks().forEach(function(t){ t.stop(); }); }catch(e){} _custIdScan.stream = null; }
@@ -27607,12 +27810,18 @@ function _custIdLoopTick(video){
       cap.getContext("2d", { willReadFrequently: true }).drawImage(video, 0, 0, cap.width, cap.height);
       _custIdScan.frameW = cap.width; _custIdScan.frameH = cap.height;
       var text = null;
-      _custIdWasmDecode(cap);
-      if(window.ZXing && ZXing.PDF417Reader) text = _custIdScanFrame(cap);
-      else _custIdScan.frames = (_custIdScan.frames || 0) + 1;
+      if(_custIdScan.docType === "passport"){
+        /* cust-2026-12-11-05: passport mode reads the MRZ by OCR, not barcode decode. */
+        _custIdScan.frames = (_custIdScan.frames || 0) + 1;
+        _custIdPassportTick(cap);
+      } else {
+        _custIdWasmDecode(cap);
+        if(window.ZXing && ZXing.PDF417Reader) text = _custIdScanFrame(cap);
+        else _custIdScan.frames = (_custIdScan.frames || 0) + 1;
+      }
       _custIdSetStatus("Scanning\u2026 frame " + _custIdScan.frames + " \u00b7 " + cap.width + "\u00d7" + cap.height + (_custIdScan.lastErr ? " \u00b7 reader: " + _custIdScan.lastErr : ""));
       if(text){ _custIdOnPayload(text); return; }
-      if(!window.ZXing && window.BarcodeDetector){
+      if(!window.ZXing && window.BarcodeDetector && _custIdScan.docType !== "passport"){
         if(!_custIdScan.det) _custIdScan.det = new BarcodeDetector({ formats: ["pdf417"] });
         var deg2 = _custIdRotCycle[(_custIdScan.frames - 1) % _custIdRotCycle.length];
         var rc = _custIdRotatedCanvas(cap, deg2);
@@ -27633,8 +27842,17 @@ function startCustIdScanner(){
   byId("custIdResult").hidden=true;
   var ch = byId("custIdCrosshair"); if(ch) ch.style.borderColor = "rgba(255,255,255,.85)";
   byId("custIdErr").textContent = "";
-  _custIdScan.frames = 0; _custIdScan.lastErr = ""; _custIdScan.errCount = 0;
-  if(!_custIdReaderReady()){
+  _custIdScan.frames = 0; _custIdScan.lastErr = ""; _custIdScan.errCount = 0; _custIdScan.ocrFails = 0;
+  if(_custIdScan.docType === "passport"){
+    /* cust-2026-12-11-05: passport mode needs Tesseract, not the PDF417
+       readers. If it did not load, say so and do not start the camera — a
+       passport scan with no OCR engine would spin forever. */
+    if(!(window.Tesseract && window.Tesseract.recognize)){
+      byId("custIdErr").textContent = "Passport reader did not load \u2014 check your connection, then tap Scan again.";
+      _custIdSetStatus("Scanner not ready");
+      return;
+    }
+  } else if(!_custIdReaderReady()){
     byId("custIdErr").textContent = "PDF417 reader did not load \u2014 check your connection, then tap Scan again.";
     _custIdSetStatus("Scanner not ready");
     return;
@@ -27661,9 +27879,31 @@ function startCustIdScanner(){
     _custIdSetStatus("Camera blocked \u2014 tap Scan again after allowing camera access");
   });
 }
+function _custIdCatText(){
+  var pre = "This is a "+_custIdScan.requiredAge+"+ item ("+(_custIdScan.category||"restricted")+"). ";
+  if(_custIdScan.docType==="military") return pre+"Hold the military ID sideways (landscape), barcode on the back, and fit the whole card in the frame before adding it. Nothing from your ID is stored — only pass/fail. Nick will scan it again at drop-off.";
+  if(_custIdScan.docType==="passport") return pre+"Hold your passport open to the photo page and fit the whole page in the frame. Line up your passport inside the frame — the two lines of small print at the bottom go inside the wide box. Nothing from your ID is stored — only pass/fail. Nick will scan it again at drop-off.";
+  return pre+"Hold your ID sideways (landscape), barcode on the back, and fit the whole card in the frame before adding it. Nothing from your ID is stored — only pass/fail. Nick will scan it again at drop-off.";
+}
+function _custIdSetDocType(t){
+  /* cust-2026-12-11-05: document-type picker. Switching restarts the
+     scanner so the loop uses the right reader (PDF417 for
+     license/military, OCR for passport). The choice persists across
+     opens in this session, so the drop-off re-scan can use the same
+     document type the customer passed with. */
+  if(t!=="license" && t!=="military" && t!=="passport") t="license";
+  if(_custIdScan.docType===t) return;
+  _custIdScan.docType=t;
+  var map={license:"custIdDocLicenseBtn",military:"custIdDocMilitaryBtn",passport:"custIdDocPassportBtn"};
+  Object.keys(map).forEach(function(k){ var b=byId(map[k]); if(b) b.classList.toggle("sel", k===t); });
+  var box=byId("custIdScannerBox"); if(box) box.classList.toggle("mrz", t==="passport");
+  var pf=byId("custIdPassportFrame"); if(pf) pf.classList.toggle("on", t==="passport");
+  byId("custIdCat").textContent=_custIdCatText();
+  if(byId("custIdModal").hidden===false) startCustIdScanner();
+}
 function openCustIdScanner(r){
   _custIdScan.requiredAge=r.requiredAge; _custIdScan.category=r.category||"";
-  byId("custIdCat").textContent="This is a "+r.requiredAge+"+ item ("+(r.category||"restricted")+"). Hold your ID sideways (landscape), barcode on the back, and fit the whole card in the frame before adding it. Nothing from your ID is stored — only pass/fail. Nick will scan it again at drop-off.";
+  byId("custIdCat").textContent=_custIdCatText();
   byId("custIdModal").hidden=false;
   startCustIdScanner();
 }
@@ -31431,7 +31671,7 @@ byId("custIdCloseBtn").addEventListener("click", closeCustIdScanner);
     return { left: r.left + dx, top: r.top + dy, right: r.right + dx, bottom: r.bottom + dy, width: r.width, height: r.height }; }
   modal.addEventListener("pointerdown", function(e){
     armed = null;
-    ["custIdAgainBtn", "custIdCloseBtn"].forEach(function(id){
+    ["custIdAgainBtn", "custIdCloseBtn", "custIdDocLicenseBtn", "custIdDocMilitaryBtn", "custIdDocPassportBtn"].forEach(function(id){
       var b = byId(id); if(!b) return; var z = zone(b);
       if(z.width && e.clientX >= z.left && e.clientX <= z.right && e.clientY >= z.top && e.clientY <= z.bottom)
         armed = { el: b, x: e.clientX, y: e.clientY };
@@ -31445,7 +31685,7 @@ byId("custIdCloseBtn").addEventListener("click", closeCustIdScanner);
     }
   }, true);
   modal.addEventListener("click", function(e){
-    if(!firing && lastFire && Date.now() - lastFire < 600 && (e.target.id === "custIdAgainBtn" || e.target.id === "custIdCloseBtn")){
+    if(!firing && lastFire && Date.now() - lastFire < 600 && (e.target.id === "custIdAgainBtn" || e.target.id === "custIdCloseBtn" || e.target.id === "custIdDocLicenseBtn" || e.target.id === "custIdDocMilitaryBtn" || e.target.id === "custIdDocPassportBtn")){
       /* swallow the browser echo of the geometry-fired tap once */
       lastFire = 0; e.stopPropagation(); e.preventDefault();
     }
@@ -31453,6 +31693,9 @@ byId("custIdCloseBtn").addEventListener("click", closeCustIdScanner);
 })();
 byId("custIdAgainBtn").addEventListener("click", function(){ _custIdScan.lastAt=0; startCustIdScanner(); });
 byId("custIdTorchBtn").addEventListener("click", function(){ _custIdTorchToggle(); });
+byId("custIdDocLicenseBtn").addEventListener("click", function(){ _custIdSetDocType("license"); });
+byId("custIdDocMilitaryBtn").addEventListener("click", function(){ _custIdSetDocType("military"); });
+byId("custIdDocPassportBtn").addEventListener("click", function(){ _custIdSetDocType("passport"); });
 byId("reqBtn").addEventListener("click", async function(e){
   e.preventDefault();
   if(sendingOrder) return;
