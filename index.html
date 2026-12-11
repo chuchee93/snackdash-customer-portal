@@ -452,7 +452,11 @@ body .pg.pg-hidden{display:none !important}
    cards stack price over full-width quantity/Add controls, cart lines
    breathe, and every tap target stays at least 44px. */
 @media (max-width:700px){
-  html,body{max-width:100%;overflow-x:hidden}
+  /* cust-2026-12-10-05: overflow-x:clip (not hidden) — hidden forces
+     overflow-y to auto, which makes body a scroll container and breaks
+     position:sticky for the topbar and the browse bar on phones. clip
+     still prevents any horizontal scrolling, without breaking sticky. */
+  html,body{max-width:100%;overflow-x:clip}
   .wrap{padding-left:calc(12px + env(safe-area-inset-left,0px));padding-right:calc(12px + env(safe-area-inset-right,0px))}
   section{padding:20px 0}
   .panel{padding:16px;border-radius:16px;min-width:0}
@@ -549,6 +553,125 @@ body .pg.pg-hidden{display:none !important}
 #custIdResultCircle{width:150px;height:150px;margin:10px auto;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:88px;font-weight:900;line-height:1}
 #custIdResultCircle.pass{border:8px solid #22c55e;color:#22c55e;box-shadow:0 0 32px rgba(34,197,94,.45)}
 #custIdResultCircle.fail{border:8px solid #ef4444;color:#ef4444;box-shadow:0 0 32px rgba(239,68,68,.45)}
+
+</style>
+<style id="browse-css">
+/* ---- Browse layout (cust-2026-12-10-05, nick Dec 10 2026): preview layout
+   (carolina-dasher-portal-preview) implemented on the live landing page.
+   Palette is the preview's Carolina Dasher teal (NOT DoorDash red), scoped
+   to #browse only — the existing portal chrome (navy topbar, buttons,
+   grids, detail sheet) is untouched. ---- */
+#browse{
+  --brw-bg:#e8ecef; --brw-surface:#ffffff; --brw-surface2:#f4f6f7;
+  --brw-ink:#14201d; --brw-muted:#5c6b66; --brw-line:#dde3e0;
+  --brw-accent:#0b6e5d; --brw-accent-soft:#e3f2ee;
+  --brw-amber:#b7791f; --brw-danger:#b42318; --brw-ok:#12805c;
+  --brw-shadow:0 10px 30px rgba(20,32,29,.14);
+  color:var(--brw-ink);
+}
+@media (prefers-color-scheme: dark){
+  #browse{
+    --brw-bg:#0c1210; --brw-surface:#151d1a; --brw-surface2:#1c2622;
+    --brw-ink:#eef4f1; --brw-muted:#a7b5af; --brw-line:#2a3631;
+    --brw-accent:#2eb598; --brw-accent-soft:#173a33;
+    --brw-shadow:0 10px 30px rgba(0,0,0,.5);
+  }
+}
+.brw-inner{max-width:720px;margin:0 auto}
+#browseSticky{position:sticky;top:var(--cd-top,120px);z-index:35;background:var(--brw-surface);border-bottom:1px solid var(--brw-line);margin:0 -18px;padding:0 18px}
+.brw-brandrow{display:flex;align-items:center;gap:10px;padding:12px 0 6px}
+.brw-brand{font-weight:800;letter-spacing:-.02em;font-size:19px;line-height:1}
+.brw-brand span{color:var(--brw-accent)}
+.brw-deliver{font-size:12.5px;color:var(--brw-muted);margin-top:3px}
+.brw-deliver b{color:var(--brw-ink);font-weight:650}
+.brw-cartbtn{margin-left:auto;position:relative;border:1px solid var(--brw-line);background:var(--brw-surface2);border-radius:999px;width:44px;height:44px;min-height:44px;display:grid;place-items:center;font-size:19px;color:var(--brw-ink);cursor:pointer;flex:0 0 auto}
+.brw-cartcount{position:absolute;top:-5px;right:-5px;background:var(--brw-accent);color:#fff;font-size:11px;font-weight:800;min-width:20px;height:20px;border-radius:999px;display:grid;place-items:center;padding:0 5px}
+.brw-cartcount.zero{display:none}
+.brw-search{display:flex;align-items:center;gap:8px;background:var(--brw-surface2);border:1px solid var(--brw-line);border-radius:999px;padding:0 14px;margin:6px 0 10px}
+.brw-search input{border:0;background:transparent;outline:none;width:100%;height:44px;color:var(--brw-ink);font-size:15px;font-weight:600}
+.brw-search input::placeholder{color:var(--brw-muted)}
+.brw-tabs{position:sticky;top:var(--cd-top,120px);display:flex;gap:8px;overflow-x:auto;padding:8px 0 10px;scrollbar-width:none}
+.brw-tabs::-webkit-scrollbar{display:none}
+.brw-tab{flex:0 0 auto;border:1px solid var(--brw-line);background:var(--brw-surface);color:var(--brw-ink);border-radius:999px;padding:0 16px;font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:6px;min-height:40px;cursor:pointer;white-space:nowrap}
+.brw-tab[aria-selected="true"]{background:var(--brw-ink);color:var(--brw-surface);border-color:var(--brw-ink)}
+.brw-tab.failed{opacity:.45;filter:grayscale(1)}
+.brw-subs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.brw-subs::-webkit-scrollbar{display:none}
+.brw-sub{flex:0 0 auto;border:0;background:var(--brw-surface2);color:var(--brw-muted);border-radius:999px;padding:0 13px;font-size:13px;font-weight:650;min-height:36px;cursor:pointer;white-space:nowrap}
+.brw-sub[aria-selected="true"]{background:var(--brw-accent-soft);color:var(--brw-accent)}
+.brw-note{margin:10px 0 0;background:var(--brw-accent-soft);border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.45}
+.brw-note b{color:var(--brw-accent)}
+.brw-sec{padding:18px 0 4px;scroll-margin-top:var(--cd-anchor,230px)}
+.brw-sec-head{display:flex;align-items:baseline;gap:10px}
+.brw-sec-head h2{font-size:19px;margin:0;letter-spacing:-.01em;font-family:"Archivo",system-ui,sans-serif}
+.brw-sec-head p{margin:2px 0 0;font-size:12.5px;color:var(--brw-muted);font-weight:600}
+.brw-seeall{margin-left:auto;border:0;background:none;color:var(--brw-accent);font-weight:750;font-size:13.5px;padding:8px 4px;min-height:36px;white-space:nowrap;cursor:pointer}
+.brw-stores{display:flex;gap:10px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
+.brw-stores::-webkit-scrollbar{display:none}
+.brw-store{flex:0 0 148px;border:1px solid var(--brw-line);border-radius:14px;padding:11px;text-align:left;background:var(--brw-surface);min-height:44px;cursor:pointer;color:var(--brw-ink);font:inherit}
+.brw-store b{display:block;font-size:13.5px;line-height:1.25}
+.brw-store span{display:block;font-size:12px;color:var(--brw-muted);margin-top:4px;line-height:1.35}
+.brw-store .stars{color:var(--brw-amber);font-weight:700}
+.brw-store.coming{border-style:dashed}
+.brw-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;padding:12px 0 6px}
+.brw-card{border:0;background:none;text-align:left;padding:0;color:var(--brw-ink);position:relative;font:inherit}
+.brw-phwrap{position:relative}
+.brw-ph{display:block}
+.brw-phbtn{display:block;width:100%;border:0;background:none;padding:0;cursor:pointer;text-align:left}
+.brw-ph{position:relative;border-radius:14px;overflow:hidden;background:#fff;border:1px solid var(--brw-line);aspect-ratio:1/1}
+.brw-ph img{width:100%;height:100%;object-fit:contain;display:block}
+.brw-tile{width:100%;height:100%;display:grid;place-items:center;font-size:40px;font-weight:800;color:var(--brw-accent);background:linear-gradient(145deg,var(--brw-accent-soft),var(--brw-surface2))}
+.brw-price{font-weight:800;font-size:15px;margin-top:8px}
+.brw-price small{font-weight:600;color:var(--brw-muted);font-size:12px}
+.brw-verified{font-size:10.5px;font-weight:800;color:var(--brw-accent);letter-spacing:.04em;text-transform:uppercase}
+.brw-name{font-size:14px;font-weight:600;line-height:1.3;margin-top:2px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.brw-meta,.brw-stock{font-size:12px;color:var(--brw-muted);margin-top:2px;line-height:1.35}
+.brw-stock::before{content:"● ";color:var(--brw-ok);font-size:9px;vertical-align:2px}
+.brw-stock.oos::before{color:var(--brw-danger)}
+.brw-plus{position:absolute;right:8px;bottom:8px;width:40px;height:40px;min-height:40px;border-radius:999px;border:1px solid var(--brw-line);background:var(--brw-surface);color:var(--brw-accent);font-size:22px;font-weight:700;line-height:1;box-shadow:0 3px 10px rgba(0,0,0,.14);display:grid;place-items:center;z-index:2;cursor:pointer}
+.brw-plus:disabled{opacity:.45;cursor:not-allowed}
+.brw-qtybadge{position:absolute;left:8px;top:8px;min-width:24px;height:24px;border-radius:999px;background:var(--brw-accent);color:#fff;font-size:12px;font-weight:800;display:grid;place-items:center;padding:0 6px;z-index:2}
+.brw-rows{padding:8px 0 4px;display:flex;flex-direction:column}
+.brw-rowitem{display:flex;gap:12px;width:100%;border:0;border-bottom:1px solid var(--brw-line);background:none;text-align:left;padding:12px 0;color:var(--brw-ink);align-items:flex-start;cursor:pointer;font:inherit}
+.brw-rowitem:last-child{border-bottom:0}
+.brw-rowtext{flex:1;min-width:0}
+.brw-rowtext .brw-price{margin-top:0}
+.brw-rowimg{width:104px;height:104px;flex:0 0 104px;border-radius:12px;overflow:hidden;background:#fff;border:1px solid var(--brw-line);position:relative}
+.brw-rowimg img{width:100%;height:100%;object-fit:contain;display:block}
+.brw-rowimg .brw-plus{right:6px;bottom:6px;width:36px;height:36px;min-height:36px;font-size:20px}
+.brw-rowimg .brw-tile{font-size:32px}
+.brw-skel{border-radius:14px;background:var(--brw-surface2);overflow:hidden}
+.brw-skel .a{aspect-ratio:1/1;background:linear-gradient(100deg,var(--brw-surface2) 40%,var(--brw-line) 50%,var(--brw-surface2) 60%);background-size:200% 100%;animation:brw-sh 1.1s infinite}
+.brw-skel .b{height:12px;margin:10px 0 6px;border-radius:6px;background:var(--brw-line)}
+.brw-skel .c{height:12px;width:60%;border-radius:6px;background:var(--brw-line)}
+@keyframes brw-sh{to{background-position:-200% 0}}
+@media (prefers-reduced-motion: reduce){.brw-skel .a{animation:none}}
+.brw-sentinel{text-align:center;color:var(--brw-muted);font-size:13px;padding:14px}
+.brw-loadmore{border:1px solid var(--brw-line);background:var(--brw-surface2);border-radius:999px;padding:0 18px;font-weight:700;color:var(--brw-ink);cursor:pointer;min-height:44px}
+.brw-lockedbox{margin:12px 0;border:1.5px dashed var(--brw-line);border-radius:16px;padding:20px 16px;text-align:center}
+.brw-lockedbox .big{font-size:34px}
+.brw-lockedbox h3{margin:8px 0 4px;font-size:16px}
+.brw-lockedbox p{margin:0 auto 12px;font-size:13px;color:var(--brw-muted);line-height:1.5;max-width:320px}
+.brw-primary{background:var(--brw-accent);color:#fff;border:0;border-radius:999px;padding:0 20px;font-weight:800;min-height:46px;cursor:pointer}
+.brw-greyed{opacity:.42;filter:grayscale(.9);pointer-events:none}
+.brw-statuschip{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:700;border-radius:999px;padding:6px 11px;margin:10px 0 0}
+.brw-statuschip.pass{background:#e6f4ec;color:var(--brw-ok)}
+.brw-statuschip.fail{background:#fdecea;color:var(--brw-danger)}
+.brw-gaslist{margin:8px 0;border:1px solid var(--brw-line);border-radius:16px;overflow:hidden}
+.brw-gasrow{display:flex;gap:12px;padding:13px 14px;border-bottom:1px solid var(--brw-line);align-items:center;background:var(--brw-surface);width:100%;border:0;border-bottom:1px solid var(--brw-line);text-align:left;color:var(--brw-ink);font:inherit;cursor:pointer}
+.brw-gasrow:last-child{border-bottom:0}
+.brw-gasrow b{font-size:14.5px}
+.brw-gasrow span{display:block;font-size:12.5px;color:var(--brw-muted);margin-top:2px}
+.brw-gasrow .brw-plus{position:static;flex:0 0 auto;margin-left:auto;box-shadow:none}
+.brw-empty{padding:26px 16px;text-align:center;color:var(--brw-muted);font-size:14px;font-weight:600}
+.brw-count{font-size:12.5px;color:var(--brw-muted);font-weight:700;margin:6px 0 0}
+/* Browse-opened item detail: preview spec (4:3 hero, 22px name, 18px
+   price, sticky 52px Add bar). Scoped to browse opens only — the
+   existing detail sheet is unchanged for every other flow. */
+#itemDetail.browse-detail .detail-hero img{aspect-ratio:4/3;max-height:none;object-fit:cover}
+#itemDetail.browse-detail .detail-body h3{font-size:22px}
+#itemDetail.browse-detail .detail-price{font-size:18px}
+#itemDetail.browse-detail .detail-add{position:sticky;bottom:12px;min-height:52px;z-index:5}
 </style>
 </head>
 <body>
@@ -591,6 +714,39 @@ body .pg.pg-hidden{display:none !important}
 </div>
 
 <main class="wrap">
+
+  <!-- Browse layout (cust-2026-12-10-05, nick Dec 10 2026): preview layout on
+       the live landing page. Customer-only — no Driver tab/switch. Store
+       cards link into the existing store pages; item cards open the existing
+       item detail; the + buttons use the existing cart + ID-gate flows. -->
+  <section id="browse" class="pg pg-landing" aria-label="Browse stores and menus">
+    <div id="browseSticky">
+      <div class="brw-inner">
+        <div class="brw-brandrow">
+          <div>
+            <div class="brw-brand">Carolina <span>Dasher</span></div>
+            <div class="brw-deliver">Deliver to · <b>Clinton, NC</b> &nbsp;·&nbsp; Guest — no login needed</div>
+          </div>
+          <button class="brw-cartbtn" id="browseCartBtn" type="button" aria-label="Open cart">🛒<span class="brw-cartcount zero" id="browseCartCount">0</span></button>
+        </div>
+        <label class="brw-search"><span aria-hidden="true">⌕</span><input id="browseSearch" type="search" placeholder="Search Walmart, Food Lion, McDonald’s…" autocomplete="off" aria-label="Search stores and items"></label>
+        <nav class="brw-tabs" id="browseTabs" aria-label="Categories">
+          <button class="brw-tab" type="button" data-brw-tab="all" aria-selected="true">All</button>
+          <button class="brw-tab" type="button" data-brw-tab="fastfood" aria-selected="false">Fast Food</button>
+          <button class="brw-tab" type="button" data-brw-tab="shopping" aria-selected="false">Shopping</button>
+          <button class="brw-tab" type="button" data-brw-tab="alcohol" id="browseAlcoholTab" aria-selected="false"><span aria-hidden="true">🔒</span> Alcohol · 21+</button>
+          <button class="brw-tab" type="button" data-brw-tab="gas" aria-selected="false">Convenience</button>
+        </nav>
+        <div class="brw-subs" id="browseSubs" aria-label="Subcategories"></div>
+      </div>
+    </div>
+    <div class="brw-inner">
+      <div class="brw-note" id="browseNote"><b>One delivery at a time, up to 30 miles.</b> Fee is $3 flat through 3 miles, then $3 + 75¢ per extra mile, $23.25 max. Pay with Square or Venmo after your order is accepted. Prices are menu prices — Nick confirms the exact in-store price before you pay.</div>
+      <div id="browseSections"></div>
+      <div class="brw-sentinel" id="browseSentinel"><button class="brw-loadmore" id="browseLoadMore" type="button">Load more items</button><div style="margin-top:8px">Items load a few at a time to stay fast.</div></div>
+    </div>
+  </section>
+
 
   
   <section id="page-shopping" class="pg pg-shopping" style="padding-top:22px">
@@ -991,7 +1147,7 @@ body .pg.pg-hidden{display:none !important}
 
 </main>
 
-<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 10, 2026 · Version cust-2026-12-10-04</div></footer>
+<footer class="pg pg-landing"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 10, 2026 · Version cust-2026-12-10-05</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -23871,7 +24027,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-10-04";
+var MENU_VERSION = "cust-2026-12-10-05";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -25286,6 +25442,7 @@ function renderMenu(){
   });
   lastGridKey = gridKey();
   renderFlChips();
+  browseMaybeRefresh();
   if(gridChanged) prewarmFirstPhotos();
 }
 
@@ -29149,6 +29306,499 @@ fetchAddedItems(); // Scan-to-add items from the Driver Portal (incl. gas statio
    stays in use. */
 menuApiFetchStore("walmart"); menuApiFetchStore("fastfood"); menuApiFetchStore("gas");
 setInterval(menuApiPoll, 300000); // re-check loaded stores every 5 minutes; the worker's cache headers make this a cheap revalidation
+
+/* ---- Browse layout (cust-2026-12-10-05, nick Dec 10 2026): the preview
+   layout (carolina-dasher-portal-preview) on the live landing page.
+   Customer-only — no Driver tab/switch anywhere in this layer.
+   - Store carousels link into the existing store pages (showPage).
+   - Item cards/rows open the existing item detail (openDetail); the +
+     buttons use the existing cart + ID-gate flows (addLineQty).
+   - Alcohol uses the REAL customer ID scanner (openCustIdScanner) — the
+     preview's demo pass/fail buttons are NOT carried over. Only
+     pass/fail + 21+ + timestamp are kept, per the existing scanner.
+   - New fast-food spots and Carlie C's IGA get store cards only, with
+     "Menu coming soon" — no invented prices, photos or items.
+   - Food Lion pagination (60/page, Show more) is untouched; this layer
+     only samples the first few items per view and never re-trims.
+   - The central menu is NOT force-fetched here (Food Lion is ~5.5 MB):
+     browse renders from whatever PRODUCTS holds and re-renders when the
+     central menu arrives (menuDataRev bump, via browseMaybeRefresh). ---- */
+var BRW_FF_SPOTS = [
+  {name:"Burrito Shack", meta:"Clinton, NC · Hot & ready"},
+  {name:"McDonald’s", meta:"4.3 ★ · 0.8 mi · ~17 min", live:"mcdonalds"},
+  {name:"Bojangles", meta:"4.3 ★ · 2.6 mi · ~31 min"},
+  {name:"Wendy’s", meta:"4.2 ★ · 0.8 mi · ~21 min", live:"wendys"},
+  {name:"Burger King", meta:"4.3 ★ · 0.8 mi · ~22 min"},
+  {name:"Ruby Tuesday", meta:"Clinton, NC · Hot & ready"},
+  {name:"Domino’s", meta:"Clinton, NC · Hot & ready"},
+  {name:"Taco Bell", meta:"4.2 ★ · 1.9 mi · ~20 min", live:"tacobell"},
+  {name:"Popeyes Louisiana Chicken", meta:"4.1 ★ · 1.8 mi · ~29 min"},
+  {name:"Subway", meta:"4.3 ★ · 1.2 mi · ~23 min"},
+  {name:"Little Caesars", meta:"Clinton, NC · Hot & ready"},
+  {name:"Don Augustine Restaurant", meta:"Clinton, NC · Hot & ready"},
+  {name:"KFC", meta:"Clinton, NC · Hot & ready"},
+  {name:"Pizza Hut", meta:"Clinton, NC · Hot & ready"},
+  {name:"MrBeast Burgers", meta:"Same location as Ruby Tuesday · Clinton, NC"},
+  {name:"Smithfield’s Chicken and Barbecue", meta:"Clinton, NC · Hot & ready"},
+  {name:"Jersey Mike’s Subs", meta:"Clinton, NC · Hot & ready"},
+  {name:"Tokyo Express", meta:"Clinton, NC · Hot & ready"},
+  {name:"Ted’s Charcoal Steakhouse", meta:"Clinton, NC · Hot & ready"},
+  {name:"Arby’s", meta:"Clinton, NC · Hot & ready"},
+  {name:"La Hacienda Mexican Restaurant", meta:"Clinton, NC · Hot & ready"},
+  {name:"Waffle House", meta:"1308 Sunset Ave · Open 24 hours", live:"wafflehouse"},
+  {name:"Dunkin’", meta:"925 Sunset Ave · 5 AM–10 PM", live:"dunkin"}
+];
+var BRW_FF_LIVE_BY_NAME = {"McDonald's":"mcdonalds", "Wendy's":"wendys", "Taco Bell":"tacobell", "Waffle House":"wafflehouse", "Dunkin'":"dunkin"};
+var BRW_FF_TYPES = {
+  "Burgers":["burger","whopper"],
+  "Chicken":["chicken","nugget","tender"],
+  "Tacos":["taco","burrito","quesadilla","nacho"],
+  "Sandwiches":["sandwich","sub","wrap","melt","biscuit","muffin","mcgriddle","croissant","bagel"],
+  "Sides":["fries","hash brown","tots","rings","salad","apple slices"],
+  "Drinks":["drink","coffee","tea","lemonade","shake","frosty","soda","cola","juice","milk","latte","espresso","refresher"]
+};
+var BRW_SHOP_STORES = [
+  {name:"Walmart Supercenter #2580", meta:"1415 Sunset Ave · 6 AM–11 PM", page:"walmart"},
+  {name:"Food Lion", meta:"4.8 ★ · 347 North Blvd · 1.6 mi · ~28 min", page:"foodlion"},
+  {name:"Carlie C’s IGA", meta:"332 NE Blvd · 1.2 mi · ~22 min · Menu coming soon", coming:true}
+];
+var BRW_WM_CATS = ["snacks","candies","drinks","produce","dairy","pantry","frozen","bakery"];
+var BRW_WM_CAT = {"Snacks":"snacks","Candy":"candies","Drinks":"drinks","Produce":"produce","Dairy & Eggs":"dairy","Pantry":"pantry","Frozen":"frozen","Bakery & Deli":"bakery"};
+var BRW_SUBS = {
+  all:["All"],
+  fastfood:["All","McDonald's","Wendy's","Taco Bell","Waffle House","Dunkin'","Burgers","Chicken","Tacos","Sandwiches","Sides","Breakfast","Drinks"],
+  shopping:["All","Walmart","Food Lion","Carlie C’s IGA","Snacks","Candy","Drinks","Produce","Dairy & Eggs","Pantry","Frozen","Bakery & Deli"],
+  alcohol:["All","Beer","Wine"],
+  gas:["All"]
+};
+var brwTab = "all", brwSub = "All", brwQuery = "";
+var brwShown = {fastfood:8, shopping:8, alcohol:8, gas:8};
+var brwSeq = 0, brwSkeletonActive = false;
+var browseInitDone = false, browseLastRev = -1, browseLastCartSig = "";
+function brwStoreShort(p){ var s = STORES[storeOfProduct(p)]; return s ? s.short : (p.store || ""); }
+function brwUnit(p){ try{ return lineUnitPrice({id:p.id, opts:{}}); }catch(e){ return null; } }
+function brwMedia(p){
+  if(p.img) return '<img loading="lazy" src="' + p.img + '" alt="" onerror="this.onerror=null;this.src=PHOTO_PLACEHOLDER">';
+  return '<div class="brw-tile" aria-hidden="true">' + escapeHtml((p.name || "?").charAt(0)) + '</div>';
+}
+function brwPriceHtml(p){
+  var u = brwUnit(p);
+  if(u == null) return '<div class="brw-price"><small>In-store price</small></div>';
+  return '<div class="brw-price">' + money(u) + (p.img ? ' <span class="brw-verified">✓ Verified</span>' : '') + '</div>';
+}
+function brwQtyBadge(p){
+  var q = qtyForProduct(p.id);
+  return '<span class="brw-qtybadge" data-brw-qty="' + p.id + '"' + (q > 0 ? '' : ' style="display:none"') + '>' + q + '</span>';
+}
+function brwCardHtml(p){
+  var u = brwUnit(p), gated = isGated(p);
+  return '<article class="brw-card" data-brw-card="' + p.id + '">'
+    + '<div class="brw-phwrap"><button type="button" class="brw-phbtn" data-brw-open="' + p.id + '" aria-label="' + escapeHtml(p.name) + '"><span class="brw-ph">' + brwMedia(p) + '</span></button>'
+    + brwQtyBadge(p)
+    + '<button type="button" class="brw-plus" data-brw-add="' + p.id + '" aria-label="Add ' + escapeHtml(p.name) + '"' + ((u == null || gated || p.oos) ? ' disabled' : '') + '>+</button></div>'
+    + brwPriceHtml(p)
+    + '<div class="brw-name">' + escapeHtml(p.name) + '</div>'
+    + '<div class="brw-meta">' + escapeHtml(brwStoreShort(p) + ' · ' + p.size) + '</div>'
+    + '<div class="brw-stock' + (p.oos ? ' oos' : '') + '">' + (p.oos ? 'Out of stock' : 'In stock') + '</div></article>';
+}
+function brwRowHtml(p){
+  var u = brwUnit(p), gated = isGated(p);
+  return '<div class="brw-rowitem" role="button" tabindex="0" data-brw-open="' + p.id + '">'
+    + '<div class="brw-rowtext">' + brwPriceHtml(p)
+    + '<div class="brw-name">' + escapeHtml(p.name) + '</div>'
+    + '<div class="brw-meta">' + escapeHtml(brwStoreShort(p) + ' · ' + p.size) + '</div>'
+    + '<div class="brw-stock' + (p.oos ? ' oos' : '') + '">' + (p.oos ? 'Out of stock' : 'In stock') + '</div></div>'
+    + '<div class="brw-rowimg">' + brwMedia(p) + brwQtyBadge(p)
+    + '<button type="button" class="brw-plus" data-brw-add="' + p.id + '" aria-label="Add ' + escapeHtml(p.name) + '"' + ((u == null || gated || p.oos) ? ' disabled' : '') + '>+</button></div></div>';
+}
+function brwMatchQ(p){
+  if(!brwQuery) return true;
+  var q = brwQuery.toLowerCase();
+  return (p.name + " " + p.size + " " + brwStoreShort(p) + " " + (p.sub || "") + " " + (p.cat || "")).toLowerCase().indexOf(q) > -1;
+}
+function brwFFTypeMatch(p){
+  if(brwSub === "Breakfast") return !!p.breakfast || /breakfast|pancake|waffle|hash brown/i.test(p.name || "");
+  var kws = BRW_FF_TYPES[brwSub] || [];
+  var n = (p.name || "").toLowerCase();
+  for(var i = 0; i < kws.length; i++){ if(n.indexOf(kws[i]) > -1) return true; }
+  return false;
+}
+function brwFFPool(){
+  var out = [];
+  BRW_FF_SPOTS.forEach(function(sp){
+    if(!sp.live) return;
+    getPageList(sp.live).forEach(function(p){ if(!p.hidden) out.push(p); });
+  });
+  if(brwSub !== "All"){
+    var chain = BRW_FF_LIVE_BY_NAME[brwSub];
+    if(chain) out = out.filter(function(p){ return p.cat === chain; });
+    else out = out.filter(brwFFTypeMatch);
+  }
+  return out.filter(brwMatchQ);
+}
+function brwShopPool(){
+  var wm = [], fl = [];
+  var wmCat = BRW_WM_CAT[brwSub];
+  if(brwSub === "All" || brwSub === "Walmart" || wmCat){
+    var cats = wmCat ? [wmCat] : BRW_WM_CATS;
+    cats.forEach(function(c){ getPageList(c).forEach(function(p){ if(!p.hidden) wm.push(p); }); });
+  }
+  if(brwSub === "All" || brwSub === "Food Lion" || wmCat){
+    getPageList("foodlion").forEach(function(p){
+      if(p.hidden) return;
+      if(wmCat && p.sub !== wmCat) return;
+      fl.push(p);
+    });
+  }
+  wm = wm.filter(brwMatchQ); fl = fl.filter(brwMatchQ);
+  var out = [], i = 0;
+  while(i < wm.length || i < fl.length){ if(i < wm.length) out.push(wm[i]); if(i < fl.length) out.push(fl[i]); i++; }
+  return out;
+}
+function brwAlcoholItems(){
+  return PRODUCTS.filter(function(p){
+    if(p.hidden) return false;
+    var r = restrictedForItem(p);
+    return r && r.category === "alcohol" && r.requiredAge >= 21;
+  }).filter(brwMatchQ).filter(function(p){
+    if(brwSub === "Beer") return /beer|ale|lager|stout|pilsner|ipa/i.test(p.name || "");
+    if(brwSub === "Wine") return /wine|moscato|marsala|sherry/i.test(p.name || "");
+    return true;
+  });
+}
+function brwGasItems(){ return getPageList("gas").filter(function(p){ return !p.hidden; }).filter(brwMatchQ); }
+function brwAlcoholState(){
+  if(_custIdPass && _custIdPass.pass && _custIdPass.requiredAge >= 21) return "passed";
+  var log = window.__custIdCheckLog || [];
+  for(var i = log.length - 1; i >= 0; i--){ if(log[i].requiredAge >= 21) return log[i].pass ? "passed" : "failed"; }
+  return "locked";
+}
+function brwLastCheckLabel(){
+  var t = null;
+  if(_custIdPass && _custIdPass.pass && _custIdPass.checkedAt) t = _custIdPass.checkedAt;
+  else { var log = window.__custIdCheckLog || []; for(var i = log.length - 1; i >= 0; i--){ if(log[i].requiredAge >= 21){ t = log[i].t; break; } } }
+  if(!t) return "";
+  try{ return new Date(t).toLocaleString("en-US", {timeZone:"America/New_York", hour:"numeric", minute:"2-digit", month:"short", day:"numeric", hour12:true}) + " ET"; }
+  catch(e){ return new Date(t).toLocaleString(); }
+}
+function brwStoreCardHtml(sp){
+  var meta = sp.meta || "";
+  var liveCount = sp.live ? getPageList(sp.live).filter(function(p){ return !p.hidden; }).length : 0;
+  if(sp.live){
+    meta += liveCount > 0 ? " · Menu live · " + liveCount + " items"
+      : (menuApiVersions && menuApiVersions.fastfood ? " · Menu coming soon" : " · Loading menu…");
+  }
+  var stars = meta.replace(/(\d\.\d ★)/, '<span class="stars">$1</span>');
+  var attr = sp.live ? ' data-brw-store="chain:' + sp.live + '"'
+    : (sp.page ? ' data-brw-store="page:' + sp.page + '"'
+    : (sp.coming ? ' data-brw-store="coming:' + escapeHtml(sp.name) + '"' : ' data-brw-store="alcohol"'));
+  return '<button type="button" class="brw-store' + (sp.coming ? ' coming' : '') + '"' + attr + '><b>' + escapeHtml(sp.name) + '</b><span>' + stars + '</span></button>';
+}
+function brwStoreStrip(list){
+  if(!list.length) return "";
+  return '<div class="brw-stores">' + list.map(brwStoreCardHtml).join("") + '</div>';
+}
+function brwSectionHead(title, sub, cat){
+  return '<div class="brw-sec-head"><div><h2>' + title + '</h2><p>' + sub + '</p></div>'
+    + '<button type="button" class="brw-seeall" data-brw-seeall="' + cat + '">See All</button></div>';
+}
+function brwCountLine(shown, total){
+  return '<div class="brw-count">Showing ' + shown + ' of ' + total + '</div>';
+}
+function brwMoreBtn(cat, shown, total){
+  return shown < total ? '<div style="text-align:center;padding:12px 0 4px"><button type="button" class="brw-loadmore" data-brw-more="' + cat + '">Load more</button></div>' : '';
+}
+function brwSkeletonHtml(){
+  var s = '<div class="brw-grid">';
+  for(var i = 0; i < 6; i++) s += '<div class="brw-skel"><div class="a"></div><div class="b"></div><div class="c"></div></div>';
+  return s + '</div>';
+}
+function brwFastFoodHtml(){
+  var items = brwFFPool();
+  var shown = items.slice(0, brwShown.fastfood);
+  var h = '<section class="brw-sec" id="brw-sec-fastfood">' + brwSectionHead("Fast Food", "23 spots · Burrito Shack to Dunkin’ · Clinton, NC", "fastfood");
+  h += brwStoreStrip(BRW_FF_SPOTS);
+  h += shown.length ? '<div class="brw-rows">' + shown.map(brwRowHtml).join("") + '</div>' + brwCountLine(shown.length, items.length) + brwMoreBtn("fastfood", shown.length, items.length)
+    : '<div class="brw-empty">' + (brwQuery || brwSub !== "All" ? 'Nothing matches that search. Try a store or item name.' : 'Fast-food menus are loading — tap a restaurant card to open its full menu.') + '</div>';
+  return h + '</section>';
+}
+function brwShoppingHtml(){
+  var items = brwShopPool();
+  var shown = items.slice(0, brwShown.shopping);
+  var h = '<section class="brw-sec" id="brw-sec-shopping">' + brwSectionHead("Shopping", "Walmart #2580 · Food Lion · Carlie C’s IGA", "shopping");
+  h += brwStoreStrip(BRW_SHOP_STORES);
+  if(brwSub === "Carlie C’s IGA"){
+    h += '<div class="brw-empty">Carlie C’s IGA has no menu in the portal yet — coming soon. No items have been added for it, so nothing is listed here.</div>';
+  } else if(shown.length){
+    h += '<div class="brw-grid">' + shown.map(brwCardHtml).join("") + '</div>' + brwCountLine(shown.length, items.length) + brwMoreBtn("shopping", shown.length, items.length);
+  } else {
+    h += '<div class="brw-empty">' + (brwQuery || brwSub !== "All" ? 'Nothing matches that search. Try a store or item name.' : 'Grocery items are loading — tap a store card to open its full menu.') + '</div>';
+  }
+  return h + '</section>';
+}
+function brwAlcoholHtml(){
+  var st = brwAlcoholState();
+  var h = '<section class="brw-sec' + (st === "failed" ? ' brw-greyed' : '') + '" id="brw-sec-alcohol">' + brwSectionHead("Alcohol", "21+ · ID scan required · delivery certificate held", "alcohol");
+  h += brwStoreStrip([{name:"Food Lion — Alcohol", meta:"Beer & wine · 21+ · ID scan required"}, {name:"Walmart Supercenter #2580 — Alcohol", meta:"Beer & wine · 21+ · ID scan required"}]);
+  if(st === "passed"){
+    var items = brwAlcoholItems();
+    var shown = items.slice(0, brwShown.alcohol);
+    h += '<div class="brw-statuschip pass">✓ ID verified · PASS · 21+ · ' + escapeHtml(brwLastCheckLabel()) + ' — alcohol unlocked</div>';
+    h += shown.length ? '<div class="brw-grid">' + shown.map(brwCardHtml).join("") + '</div>' + brwCountLine(shown.length, items.length) + brwMoreBtn("alcohol", shown.length, items.length)
+      : '<div class="brw-empty">No alcohol items are in the live menu right now. Nick checks ID again at drop-off for any alcohol order.</div>';
+    h += '<p class="brw-count">Nick checks your ID again at drop-off — have it ready.</p>';
+  } else {
+    if(st === "failed") h += '<div class="brw-statuschip fail">✕ Last ID check: FAIL · 21+ required · ' + escapeHtml(brwLastCheckLabel()) + '</div>';
+    h += '<div class="brw-lockedbox"><div class="big" aria-hidden="true">🔒</div><h3>Alcohol is locked — ID scan required</h3>'
+      + '<p>Guest checkout, no login. Tap below to run the real ID check with your phone camera. Green check unlocks alcohol; a failed check greys this section out and returns you to the landing page.</p>'
+      + '<button type="button" class="brw-primary" data-brw-scan>Scan ID to unlock</button>'
+      + '<p style="margin-top:10px;font-size:12px">The scan keeps only pass/fail, the 21+ requirement, and the time — never an ID number, name, address, or birth date.</p></div>';
+  }
+  return h + '</section>';
+}
+function brwGasHtml(){
+  var items = brwGasItems();
+  var shown = items.slice(0, brwShown.gas);
+  var h = '<section class="brw-sec" id="brw-sec-gas">' + brwSectionHead("Convenience", "Han-Dee Hugo’s — the gas station already in the portal", "gas");
+  h += brwStoreStrip([{name:"Han-Dee Hugo’s", meta:"926 Sunset Ave · Open 24 hours", page:"gas"}]);
+  h += shown.length ? '<div class="brw-gaslist">' + shown.map(function(p){
+      var u = brwUnit(p);
+      return '<div class="brw-gasrow" role="button" tabindex="0" data-brw-open="' + p.id + '"><div><b>' + escapeHtml(p.name) + '</b><span>' + escapeHtml(brwStoreShort(p) + ' · ' + p.size) + '</span></div>'
+        + '<button type="button" class="brw-plus" data-brw-add="' + p.id + '" aria-label="Add ' + escapeHtml(p.name) + '"' + ((u == null || p.oos) ? ' disabled' : '') + '>+</button></div>';
+    }).join("") + '</div>' + brwCountLine(shown.length, items.length) + brwMoreBtn("gas", shown.length, items.length)
+    : '<div class="brw-empty">Nothing scanned in yet — items appear here once Nick scans them in at Han-Dee Hugo’s.</div>';
+  return h + '</section>';
+}
+function brwRenderSubs(){
+  var list = BRW_SUBS[brwTab] || ["All"];
+  if(list.indexOf(brwSub) === -1) brwSub = "All";
+  var el = byId("browseSubs"); if(!el) return;
+  el.innerHTML = list.map(function(s){ return '<button type="button" class="brw-sub" data-brw-sub="' + escapeHtml(s) + '" aria-selected="' + (s === brwSub) + '">' + escapeHtml(s) + '</button>'; }).join("");
+}
+function brwMarkTabs(){
+  document.querySelectorAll("#browseTabs .brw-tab").forEach(function(t){
+    t.setAttribute("aria-selected", t.getAttribute("data-brw-tab") === brwTab ? "true" : "false");
+  });
+  var at = byId("browseAlcoholTab");
+  if(at){
+    var st = brwAlcoholState();
+    at.classList.toggle("failed", st === "failed");
+    at.innerHTML = st === "passed" ? "✓ Alcohol · 21+" : (st === "failed" ? "✕ Alcohol · 21+ — locked" : '<span aria-hidden="true">🔒</span> Alcohol · 21+');
+  }
+}
+function brwRenderNow(){
+  var el = byId("browseSections"); if(!el) return;
+  brwMarkTabs(); brwRenderSubs();
+  var html = "";
+  if(brwTab === "all" || brwTab === "fastfood") html += brwFastFoodHtml();
+  if(brwTab === "all" || brwTab === "shopping") html += brwShoppingHtml();
+  if(brwTab === "all" || brwTab === "alcohol") html += brwAlcoholHtml();
+  if(brwTab === "all" || brwTab === "gas") html += brwGasHtml();
+  if(!html) html = '<div class="brw-empty">Nothing matches that search. Try a store or item name.</div>';
+  el.innerHTML = html;
+  brwSyncQty();
+  var sen = byId("browseSentinel");
+  if(sen){
+    var more = false;
+    if(brwTab === "all" || brwTab === "fastfood") more = more || brwFFPool().length > brwShown.fastfood;
+    if(brwTab === "all" || brwTab === "shopping") more = more || brwShopPool().length > brwShown.shopping;
+    if(brwTab === "all" || brwTab === "alcohol") more = more || brwAlcoholItems().length > brwShown.alcohol;
+    if(brwTab === "all" || brwTab === "gas") more = more || brwGasItems().length > brwShown.gas;
+    sen.style.display = more ? "" : "none";
+  }
+}
+function renderBrowse(withSkeleton){
+  var el = byId("browseSections"); if(!el) return;
+  if(withSkeleton){
+    brwSeq++; var s = brwSeq; brwSkeletonActive = true;
+    el.innerHTML = brwSkeletonHtml();
+    setTimeout(function(){ brwSkeletonActive = false; if(s === brwSeq) brwRenderNow(); }, 650);
+    return;
+  }
+  brwRenderNow();
+}
+function brwSetTab(tab, skipScan){
+  if(tab === "alcohol" && brwAlcoholState() !== "passed" && !skipScan){
+    brwTab = "alcohol"; brwSub = "All"; brwShown.alcohol = 8;
+    renderBrowse(true);
+    openCustIdScanner({requiredAge:21, category:"alcohol"});
+    return;
+  }
+  brwTab = tab; brwSub = "All";
+  brwShown.fastfood = 8; brwShown.shopping = 8; brwShown.alcohol = 8; brwShown.gas = 8;
+  renderBrowse(true);
+  var sec = byId("brw-sec-" + tab);
+  if(sec && tab !== "all") setTimeout(function(){ sec.scrollIntoView({behavior:"smooth", block:"start"}); }, 700);
+}
+function brwLoadMoreActive(){
+  var grew = false;
+  function grow(cat, pool){ if(pool().length > brwShown[cat]){ brwShown[cat] += 8; grew = true; } }
+  if(brwTab === "all" || brwTab === "fastfood") grow("fastfood", brwFFPool);
+  if(brwTab === "all" || brwTab === "shopping") grow("shopping", brwShopPool);
+  if(brwTab === "all" || brwTab === "alcohol") grow("alcohol", brwAlcoholItems);
+  if(brwTab === "all" || brwTab === "gas") grow("gas", brwGasItems);
+  if(grew) renderBrowse(false);
+  return grew;
+}
+function brwCartSig(){
+  try{ return Object.keys(cart).sort().map(function(k){ return k + "=" + cart[k].qty; }).join("|"); }catch(e){ return ""; }
+}
+function brwSyncQty(){
+  var cc = byId("browseCartCount");
+  if(cc){
+    var n = 0;
+    try{ n = calc().count; }catch(e){}
+    cc.textContent = n;
+    cc.classList.toggle("zero", n === 0);
+  }
+  document.querySelectorAll("[data-brw-qty]").forEach(function(el){
+    var q = qtyForProduct(el.getAttribute("data-brw-qty"));
+    el.textContent = q;
+    el.style.display = q > 0 ? "grid" : "none";
+  });
+}
+/* Re-render browse when the live menu arrives (menuDataRev bump) or the
+   cart changes while landing is visible. Called from renderMenu(). */
+function browseMaybeRefresh(){
+  if(!browseInitDone) return;
+  if(typeof currentPage !== "undefined" && currentPage !== "landing") return;
+  var revChanged = (typeof menuDataRev !== "undefined" && menuDataRev !== browseLastRev);
+  var sig = brwCartSig();
+  var cartChanged = (sig !== browseLastCartSig);
+  if(revChanged){ browseLastRev = menuDataRev; browseLastCartSig = sig; renderBrowse(false); }
+  else if(cartChanged){ browseLastCartSig = sig; brwSyncQty(); }
+}
+function brwAdd(id){
+  var p = prodById(id); if(!p) return;
+  if(isGated(p)){ gateToastFor(p.store, daypartOf(p)); return; }
+  if(p.oos){ showToast("Out of stock"); return; }
+  var r = restrictedForItem(p);
+  if(r && !(_custIdPass.pass && _custIdPass.requiredAge >= r.requiredAge)){
+    _custIdPending = {id:id, opts:{}, qty:1};
+    openCustIdScanner(r);
+    return;
+  }
+  if(lineUnitPrice({id:id, opts:{}}) == null){ showToast("Price confirmed in store — Nick prices it at pickup"); return; }
+  if(addLineQty(id, {}, 1)){ update(); brwSyncQty(); showToast("Added to your cart"); }
+}
+function brwMeasure(){
+  try{
+    var root = document.documentElement;
+    var tb = document.querySelector(".topbar");
+    var st = byId("browseSticky");
+    var top = tb ? tb.offsetHeight : 120;
+    var sh = st ? st.offsetHeight : 170;
+    root.style.setProperty("--cd-top", top + "px");
+    root.style.setProperty("--cd-anchor", (top + sh + 12) + "px");
+  }catch(e){}
+}
+function brwWatchIdModal(){
+  var m = byId("custIdModal"); if(!m || brwWatchIdModal.done) return;
+  brwWatchIdModal.done = true;
+  new MutationObserver(function(){
+    if(!m.hidden) return;
+    if(typeof currentPage !== "undefined" && currentPage !== "landing") return;
+    /* Only a fresh 21+ check (last 2 min) drives the browse alcohol state —
+       closing the scanner after an unrelated cancel must not replay an old fail. */
+    var log = window.__custIdCheckLog || [], last21 = null;
+    for(var li = log.length - 1; li >= 0; li--){ if(log[li].requiredAge >= 21){ last21 = log[li]; break; } }
+    var st = brwAlcoholState();
+    if(st === "passed"){ renderBrowse(false); showToast("✓ ID verified — alcohol unlocked"); return; }
+    if(last21 && (Date.now() - last21.t <= 120000) && !last21.pass){
+      /* Fresh FAIL: grey the section out and kick back to the landing view. */
+      if(brwTab === "alcohol"){ brwTab = "all"; brwSub = "All"; renderBrowse(false); window.scrollTo({top:0}); }
+      else renderBrowse(false);
+      showToast("✕ ID check failed — alcohol is greyed out");
+      return;
+    }
+    /* Plain cancel / close with no fresh result: back to the landing view, no toast. */
+    if(brwTab === "alcohol"){ brwTab = "all"; brwSub = "All"; renderBrowse(false); }
+  }).observe(m, {attributes:true, attributeFilter:["hidden"]});
+}
+function browseInit(){
+  if(browseInitDone || !byId("browseSections")) return;
+  browseInitDone = true;
+  browseLastRev = (typeof menuDataRev !== "undefined") ? menuDataRev : -1;
+  browseLastCartSig = brwCartSig();
+  var tabs = byId("browseTabs");
+  if(tabs) tabs.addEventListener("click", function(e){
+    var b = e.target.closest ? e.target.closest("[data-brw-tab]") : null;
+    if(b) brwSetTab(b.getAttribute("data-brw-tab"));
+  });
+  var subs = byId("browseSubs");
+  if(subs) subs.addEventListener("click", function(e){
+    var b = e.target.closest ? e.target.closest("[data-brw-sub]") : null;
+    if(!b) return;
+    brwSub = b.getAttribute("data-brw-sub");
+    renderBrowse(true);
+  });
+  var search = byId("browseSearch");
+  if(search){
+    var deb = null;
+    search.addEventListener("input", function(){
+      clearTimeout(deb);
+      deb = setTimeout(function(){ brwQuery = search.value.trim(); renderBrowse(false); }, 200);
+    });
+    search.addEventListener("search", function(){ brwQuery = search.value.trim(); renderBrowse(false); });
+  }
+  var cartBtn = byId("browseCartBtn");
+  if(cartBtn) cartBtn.addEventListener("click", function(){ showPage("cart"); });
+  var lm = byId("browseLoadMore");
+  if(lm) lm.addEventListener("click", function(){ if(!brwLoadMoreActive()) showToast("You’ve seen everything here"); });
+  var secs = byId("browseSections");
+  secs.addEventListener("click", function(e){
+    var add = e.target.closest ? e.target.closest("[data-brw-add]") : null;
+    if(add){ e.stopPropagation(); brwAdd(add.getAttribute("data-brw-add")); return; }
+    var scan = e.target.closest ? e.target.closest("[data-brw-scan]") : null;
+    if(scan){ openCustIdScanner({requiredAge:21, category:"alcohol"}); return; }
+    var more = e.target.closest ? e.target.closest("[data-brw-more]") : null;
+    if(more){ var c = more.getAttribute("data-brw-more"); brwShown[c] += 8; renderBrowse(false); return; }
+    var see = e.target.closest ? e.target.closest("[data-brw-seeall]") : null;
+    if(see){ var c2 = see.getAttribute("data-brw-seeall"); brwShown[c2] = 99; renderBrowse(false); showToast("Showing all in this section"); return; }
+    var store = e.target.closest ? e.target.closest("[data-brw-store]") : null;
+    if(store){
+      var v = store.getAttribute("data-brw-store");
+      if(v.indexOf("chain:") === 0){
+        var chain = v.slice(6);
+        var n = getPageList(chain).filter(function(p){ return !p.hidden; }).length;
+        if(n > 0) showPage(chain);
+        else showToast((menuApiVersions && menuApiVersions.fastfood) ? "Menu coming soon — Nick hasn’t added it yet" : "Menu loading — check back in a moment");
+      } else if(v.indexOf("page:") === 0){ showPage(v.slice(5)); }
+      else if(v.indexOf("coming:") === 0){ showToast(v.slice(7) + " menu coming soon — Nick hasn’t added it yet"); }
+      else if(v === "alcohol"){ if(brwAlcoholState() !== "passed") openCustIdScanner({requiredAge:21, category:"alcohol"}); }
+      return;
+    }
+    var open = e.target.closest ? e.target.closest("[data-brw-open]") : null;
+    if(open){
+      var p = prodById(open.getAttribute("data-brw-open")); if(!p) return;
+      if(isGated(p)){ gateToastFor(p.store, daypartOf(p)); return; }
+      openDetail(p.id);
+      var d = byId("itemDetail"); if(d) d.classList.add("browse-detail");
+    }
+  });
+  secs.addEventListener("keydown", function(e){
+    if(e.key !== "Enter") return;
+    var open = e.target.closest ? e.target.closest("[data-brw-open]") : null;
+    if(open){ var p = prodById(open.getAttribute("data-brw-open")); if(p && !isGated(p)){ openDetail(p.id); var d = byId("itemDetail"); if(d) d.classList.add("browse-detail"); } }
+  });
+  if("IntersectionObserver" in window){
+    var sen = byId("browseSentinel");
+    if(sen) new IntersectionObserver(function(es){
+      if(es[0].isIntersecting && currentPage === "landing" && !brwSkeletonActive && brwTab !== "all") brwLoadMoreActive();
+    }, {rootMargin:"400px"}).observe(sen);
+  }
+  var det = byId("itemDetail");
+  if(det) new MutationObserver(function(){
+    if(det.style.display === "none") det.classList.remove("browse-detail");
+  }).observe(det, {attributes:true, attributeFilter:["style"]});
+  brwWatchIdModal();
+  brwMeasure();
+  window.addEventListener("resize", brwMeasure);
+  setTimeout(brwMeasure, 800);
+  renderBrowse(false);
+}
+browseInit();
+
 /* First render waits for the menu disk copy (menuDataPrepCust, 600ms cap):
    on a repeat visit the in-memory lists are rebuilt from IndexedDB instead
    of re-filtering ~20,000 products; the sync fallback keeps the page working
