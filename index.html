@@ -458,7 +458,6 @@ body .pg.pg-hidden{display:none !important}
    breathe, and every tap target stays at least 44px. */
 @media (max-width:700px){
   .brw-tab{padding:0 12px;font-size:13px;min-height:38px}
-  .brw-sub{padding:0 11px;font-size:12.5px;min-height:34px}
   .top-btn{right:auto;left:calc(12px + env(safe-area-inset-left,0px))}
   /* cust-2026-12-10-05: overflow-x:clip (not hidden) — hidden forces
      overflow-y to auto, which makes body a scroll container and breaks
@@ -591,7 +590,6 @@ body .pg.pg-hidden{display:none !important}
 #browseSticky{position:sticky;top:var(--cd-top,120px);z-index:35;background:var(--brw-surface);border-bottom:1px solid var(--brw-line);margin:0 -18px;padding:0 18px}
 .brw-brandrow{display:flex;align-items:center;gap:10px;padding:12px 0 6px}
 .brw-logo{height:52px;width:auto;background:#fff;border-radius:12px;padding:3px 6px;border:1px solid var(--brw-line);flex:0 0 auto}
-.brw-subs:empty{display:none}
 .brw-brand{font-weight:800;letter-spacing:-.02em;font-size:19px;line-height:1}
 .brw-brand span{color:#DE0202}
 .brw-deliver{font-size:12.5px;color:var(--brw-muted);margin-top:3px}
@@ -603,22 +601,17 @@ body .pg.pg-hidden{display:none !important}
 .brw-search input{border:0;background:transparent;outline:none;width:100%;height:44px;color:var(--brw-ink);font-size:15px;font-weight:600}
 .brw-search input::placeholder{color:var(--brw-muted)}
 .brw-tabs{display:flex;gap:8px;overflow-x:auto;padding:8px 0 10px;scrollbar-width:none;scroll-snap-type:x proximity}
-.brw-tabs::after,.brw-subs::after{content:"";flex:0 0 6px}
+.brw-tabs::after{content:"";flex:0 0 6px}
 .brw-tabs::-webkit-scrollbar{display:none}
 .brw-tab{flex:0 0 auto;scroll-snap-align:start;border:1px solid var(--brw-line);background:var(--brw-surface);color:var(--brw-ink);border-radius:999px;padding:0 16px;font-weight:700;font-size:14px;display:inline-flex;align-items:center;gap:6px;min-height:40px;cursor:pointer;white-space:nowrap}
 .brw-tab[aria-selected="true"]{background:var(--brw-ink);color:var(--brw-surface);border-color:var(--brw-ink)}
 .brw-tab.failed{opacity:.45;filter:grayscale(1)}
-.brw-subs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none;scroll-snap-type:x proximity}
-.brw-subs::-webkit-scrollbar{display:none}
-.brw-sub{flex:0 0 auto;scroll-snap-align:start;border:0;background:var(--brw-surface2);color:var(--brw-muted);border-radius:999px;padding:0 13px;font-size:13px;font-weight:650;min-height:36px;cursor:pointer;white-space:nowrap}
-.brw-sub[aria-selected="true"]{background:var(--brw-accent-soft);color:var(--brw-accent)}
 .brw-note{position:relative;z-index:1;margin:12px 0 6px;background:var(--brw-accent-soft);border:1px solid var(--brw-line);border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.45}
 .brw-note b{color:#DE0202}
 .brw-sec{position:relative;z-index:1;padding:18px 0 4px;scroll-margin-top:var(--cd-anchor,230px)}
 .brw-sec-head{display:flex;align-items:baseline;gap:10px}
 .brw-sec-head h2{font-size:19px;margin:0;letter-spacing:-.01em;font-family:"Archivo",system-ui,sans-serif}
 .brw-sec-head p{margin:2px 0 0;font-size:12.5px;color:var(--brw-muted);font-weight:600}
-.brw-seeall{margin-left:auto;border:0;background:none;color:var(--brw-accent);font-weight:750;font-size:13.5px;padding:8px 4px;min-height:36px;white-space:nowrap;cursor:pointer}
 .brw-stores{display:flex;gap:10px;overflow-x:auto;padding:12px 0 4px;scrollbar-width:none}
 .brw-stores::-webkit-scrollbar{display:none}
 .brw-store{flex:0 0 148px;border:1px solid var(--brw-line);border-radius:14px;padding:11px;text-align:left;background:var(--brw-surface);min-height:44px;cursor:pointer;color:var(--brw-ink);font:inherit}
@@ -684,20 +677,28 @@ body .pg.pg-hidden{display:none !important}
    navy blue (#01193D) with a red View Cart button, and the Top button is
    red (#DE0202) — white / blue / red only, no teal anywhere. */
 body[data-page="landing"] .topbar{display:none}
+/* cust-2026-12-10-11 (nick): the About / How It Works page is rebuilt in the
+   browse style — no old navy top nav, the red offline banner sticks at the
+   very top, and the footer clears the fixed cart bar + Top button. */
+body[data-page="about"] .topbar{display:none}
+body[data-page="about"] .busy-banner{position:sticky;top:0;z-index:46}
+body[data-page="about"] footer{padding-bottom:180px}
+body[data-page="about"] .hero{padding-top:18px}
 body[data-page="landing"] .mobile-bar{background:#01193D}
 body[data-page="landing"] .mobile-bar button{background:#DE0202 !important;color:#fff !important}
 body[data-page="landing"] .top-btn{background:#DE0202}
 /* cust-2026-12-10-08: browse layer gets bottom clearance for the fixed
    cart bar, so the last items are never covered by it. */
-#browse{padding-bottom:180px}
+#browse{padding-bottom:220px}
 /* Browse-opened item detail: preview spec (4:3 hero, 22px name, 18px
    price, sticky 52px Add bar). Scoped to browse opens only — the
    existing detail sheet is unchanged for every other flow. */
-#itemDetail.browse-detail .detail-hero img{aspect-ratio:4/3;max-height:none;object-fit:cover}
+#itemDetail.browse-detail .detail-hero img{aspect-ratio:4/3;max-height:340px;object-fit:contain} /* cust-2026-12-10-11: cover cropped tall bottle photos */
 #itemDetail.browse-detail .detail-body h3{font-size:22px}
 #itemDetail.browse-detail .detail-price{font-size:18px}
 #itemDetail.browse-detail .detail-add{position:static;min-height:52px;background:#DE0202}
-#itemDetail.browse-detail .detail-sheet{padding-bottom:90px}
+#itemDetail.browse-detail .detail-top{position:sticky;top:0;z-index:3;background:var(--bg);padding-bottom:8px} /* cust-2026-12-10-11: close/star stay on screen */
+#itemDetail.browse-detail .detail-sheet{padding-bottom:120px}
 #itemDetail.browse-detail .meal-cards{margin-bottom:8px}
 #itemDetail.browse-detail .detail-body{padding-bottom:8px}
 /* cust-2026-12-10-09: item detail + checkout primary actions are red in the
@@ -705,11 +706,13 @@ body[data-page="landing"] .top-btn{background:#DE0202}
 #itemDetail .detail-add{background:#DE0202}
 #itemDetail .meal-card.active{border-color:#DE0202;background:#FDECEC}
 #itemDetail.browse-detail .meal-card.active{border-color:#DE0202;background:#FDECEC}
-#itemDetail.browse-detail .detail-price{color:#01193D}
+#itemDetail.browse-detail .detail-price{color:var(--ink)} /* cust-2026-12-10-11: was #01193D — invisible on the dark sheet in dark mode */
 </style>
 </head>
 <body>
 <script>try{document.body.dataset.page=((location.hash||"").replace("#/","")||"landing");}catch(e){}</script>
+
+<div class="busy-banner" id="busyBanner" style="display:none" role="alert"><div class="wrap" id="busyBannerText">Nick is on a delivery right now — not available to take requests right now. Please try again later.</div></div>
 
 <header class="topbar">
   <div class="wrap topbar-in">
@@ -724,10 +727,8 @@ body[data-page="landing"] .top-btn{background:#DE0202}
   </nav>
 </header>
 
-<div class="busy-banner" id="busyBanner" style="display:none" role="alert"><div class="wrap" id="busyBannerText">Nick is on a delivery right now — not available to take requests right now. Please try again later.</div></div>
-
 <div class="hero pg pg-about">
-  <div class="wrap" style="padding-bottom:0"><button class="back-btn" data-nav="landing" style="background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.5);color:#fff">← Back to browse</button></div>
+  <div class="wrap" style="padding-bottom:0;display:flex;align-items:center;gap:12px;flex-wrap:wrap"><img class="brw-logo" src="assets/logo.png" alt="Carolina Dasher logo" style="margin:0"><button class="back-btn" data-nav="landing" style="background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.5);color:#fff">← Back to browse</button></div>
   <div class="wrap">
     <h1>Snacks, fast food<br>&amp; more — <em>delivered for you.</em></h1>
     <p class="lead"><strong>Carolina Dasher</strong> is Nick's independent delivery service in Clinton — not affiliated with Walmart, and not Walmart Spark. Browse snacks, candy and drinks from <strong>Walmart Supercenter #2580</strong>, fast food from local restaurants, and packaged goods from the Han-Dee Hugo's gas station. You pay only after Nick accepts your order — he picks it up and brings it straight to your door.</p>
@@ -774,7 +775,6 @@ body[data-page="landing"] .top-btn{background:#DE0202}
           <button class="brw-tab" type="button" data-brw-tab="alcohol" id="browseAlcoholTab" aria-selected="false"><span aria-hidden="true">🔒</span> Alcohol · 21+</button>
           <button class="brw-tab" type="button" data-brw-tab="gas" aria-selected="false">Convenience</button>
         </nav>
-        <div class="brw-subs" id="browseSubs" aria-label="Subcategories"></div>
       </div>
     </div>
     <div class="brw-inner">
@@ -1198,7 +1198,7 @@ body[data-page="landing"] .top-btn{background:#DE0202}
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 10, 2026 · Version cust-2026-12-10-10</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 10, 2026 · Version cust-2026-12-10-11</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -1919,30 +1919,30 @@ var PRODUCTS = [
      location page (bojangles.com, Dec 11 2026). No per-item photos were
      verifiable from the official site, so items render with the portal
      letter tile; Nick confirms the exact price in store. */
-  {"id":"boj-cajun-filet-biscuit","cat":"bojangles","name":"Cajun Filet Biscuit®","size":"single","price":4.99,"store":"bojangles","bojCat":"Biscuits","daypart":"allday"},
-  {"id":"boj-cajun-filet-biscuit-combo","cat":"bojangles","name":"Cajun Filet Biscuit® Combo","size":"combo","price":8.68,"store":"bojangles","bojCat":"Biscuits","daypart":"allday"},
-  {"id":"boj-bacon-egg-cheese-biscuit","cat":"bojangles","name":"Bacon, Egg & Cheese Biscuit","size":"single","price":4.64,"store":"bojangles","bojCat":"Biscuits","daypart":"allday"},
+  {"id":"boj-cajun-filet-biscuit","cat":"bojangles","name":"Cajun Filet Biscuit®","size":"single","price":4.99,"store":"bojangles","bojCat":"Biscuits","daypart":"allday","img":"https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=1200,height=672,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/5686a94b-28fa-4ec7-a782-c48849251d28-retina-large.jpg"},
+  {"id":"boj-cajun-filet-biscuit-combo","cat":"bojangles","name":"Cajun Filet Biscuit® Combo","size":"combo","price":8.68,"store":"bojangles","bojCat":"Biscuits","daypart":"allday","img":"https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=1200,height=672,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/df1819bd-3620-479d-a45c-018c818a8c35-retina-large.jpg"},
+  {"id":"boj-bacon-egg-cheese-biscuit","cat":"bojangles","name":"Bacon, Egg & Cheese Biscuit","size":"single","price":4.64,"store":"bojangles","bojCat":"Biscuits","daypart":"allday","img":"https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=1200,height=672,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/661f4c23-c831-46bf-a439-40c69e409a56-retina-large.jpg"},
   {"id":"boj-sausage-egg-cheese-biscuit","cat":"bojangles","name":"Sausage, Egg & Cheese Biscuit","size":"single","price":4.64,"store":"bojangles","bojCat":"Biscuits","daypart":"allday"},
   {"id":"boj-sausage-egg-biscuit","cat":"bojangles","name":"Sausage & Egg Biscuit","size":"single","price":3.69,"store":"bojangles","bojCat":"Biscuits","daypart":"allday"},
-  {"id":"boj-sausage-biscuit","cat":"bojangles","name":"Sausage Biscuit","size":"single","price":2.69,"store":"bojangles","bojCat":"Biscuits","daypart":"allday"},
-  {"id":"boj-egg-cheese-biscuit","cat":"bojangles","name":"Egg & Cheese Biscuit","size":"single","price":3.64,"store":"bojangles","bojCat":"Biscuits","daypart":"allday"},
-  {"id":"boj-country-ham-biscuit","cat":"bojangles","name":"Country Ham Biscuit","size":"single","price":3.39,"store":"bojangles","bojCat":"Biscuits","daypart":"allday"},
-  {"id":"boj-steak-biscuit","cat":"bojangles","name":"Steak Biscuit","size":"single","price":3.79,"store":"bojangles","bojCat":"Biscuits","daypart":"allday"},
-  {"id":"boj-cheddar-bo-biscuit","cat":"bojangles","name":"Cheddar Bo Biscuit®","size":"single","price":2.89,"store":"bojangles","bojCat":"Biscuits","daypart":"allday"},
+  {"id":"boj-sausage-biscuit","cat":"bojangles","name":"Sausage Biscuit","size":"single","price":2.69,"store":"bojangles","bojCat":"Biscuits","daypart":"allday","img":"https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=1200,height=672,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/57f80852-2ed4-4f02-9b9e-18bf45186bdb-retina-large.jpg"},
+  {"id":"boj-egg-cheese-biscuit","cat":"bojangles","name":"Egg & Cheese Biscuit","size":"single","price":3.64,"store":"bojangles","bojCat":"Biscuits","daypart":"allday","img":"https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=1200,height=672,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/7c3e3825-f782-4ecd-ad8a-a4ae4591e3fa-retina-large.jpg"},
+  {"id":"boj-country-ham-biscuit","cat":"bojangles","name":"Country Ham Biscuit","size":"single","price":3.39,"store":"bojangles","bojCat":"Biscuits","daypart":"allday","img":"https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=1200,height=672,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/9a6cbe6a-f7aa-4910-bc0d-6b46fa58b5b8-retina-large.jpg"},
+  {"id":"boj-steak-biscuit","cat":"bojangles","name":"Steak Biscuit","size":"single","price":3.79,"store":"bojangles","bojCat":"Biscuits","daypart":"allday","img":"https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=1200,height=672,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/cb804ab2-f560-4af2-868a-a961f1a9297d-retina-large.jpg"},
+  {"id":"boj-cheddar-bo-biscuit","cat":"bojangles","name":"Cheddar Bo Biscuit®","size":"single","price":2.89,"store":"bojangles","bojCat":"Biscuits","daypart":"allday","img":"https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=1200,height=672,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/ccfc17e7-7a78-4df6-a6ca-d1e830848f2f-9c5ed5ff-d377-4db0-9387-153eeadd6cac-retina-large.JPG"},
   {"id":"boj-2pc-dark-dinner","cat":"bojangles","name":"2pc Dark Dinner","size":"standard","price":9.09,"store":"bojangles","bojCat":"Dinners","daypart":"allday"},
   {"id":"boj-3pc-dark-dinner","cat":"bojangles","name":"3pc Dark Dinner","size":"standard","price":11.89,"store":"bojangles","bojCat":"Dinners","daypart":"allday"},
   {"id":"boj-1-breast-dinner","cat":"bojangles","name":"1 Breast Dinner","size":"standard","price":8.39,"store":"bojangles","bojCat":"Dinners","daypart":"allday"},
   {"id":"boj-2-breast-dinner","cat":"bojangles","name":"2 Breast Dinner","size":"standard","price":11.59,"store":"bojangles","bojCat":"Dinners","daypart":"allday"},
   {"id":"boj-2pc-white-dinner","cat":"bojangles","name":"2pc White Dinner","size":"standard","price":10.29,"store":"bojangles","bojCat":"Dinners","daypart":"allday"},
-  {"id":"boj-3-wing-dinner","cat":"bojangles","name":"3 Wing Dinner","size":"standard","price":9.69,"store":"bojangles","bojCat":"Dinners","daypart":"allday"},
+  {"id":"boj-3-wing-dinner","cat":"bojangles","name":"3 Wing Dinner","size":"standard","price":9.69,"store":"bojangles","bojCat":"Dinners","daypart":"allday","img":"https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=1200,height=672,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/e90a51ed-3467-476a-88ce-3616255de7a0-retina-large.jpg"},
   {"id":"boj-chicken-rice-bowl","cat":"bojangles","name":"Chicken Rice Bowl","size":"standard","price":7.59,"store":"bojangles","bojCat":"Bowls & Salads","daypart":"allday"},
-  {"id":"boj-grilled-chicken-salad","cat":"bojangles","name":"Grilled Chicken Salad","size":"standard","price":7.59,"store":"bojangles","bojCat":"Bowls & Salads","daypart":"allday"},
-  {"id":"boj-chicken-supremes-salad","cat":"bojangles","name":"Chicken Supremes® Salad","size":"standard","price":7.59,"store":"bojangles","bojCat":"Bowls & Salads","daypart":"allday"},
-  {"id":"boj-garden-salad","cat":"bojangles","name":"Garden Salad","size":"standard","price":4.99,"store":"bojangles","bojCat":"Bowls & Salads","daypart":"allday"},
-  {"id":"boj-2pc-supremes-kids-meal","cat":"bojangles","name":"2pc Chicken Supremes® Kids' Meal","size":"kids meal","price":5.89,"store":"bojangles","bojCat":"Kids Meals","daypart":"allday"},
-  {"id":"boj-chicken-leg-kids-meal","cat":"bojangles","name":"Chicken Leg Kids' Meal","size":"kids meal","price":5.89,"store":"bojangles","bojCat":"Kids Meals","daypart":"allday"},
+  {"id":"boj-grilled-chicken-salad","cat":"bojangles","name":"Grilled Chicken Salad","size":"standard","price":7.59,"store":"bojangles","bojCat":"Bowls & Salads","daypart":"allday","img":"https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=1200,height=672,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/8d7831d4-7c7b-410a-85ce-ce0115741153-retina-large.jpg"},
+  {"id":"boj-chicken-supremes-salad","cat":"bojangles","name":"Chicken Supremes® Salad","size":"standard","price":7.59,"store":"bojangles","bojCat":"Bowls & Salads","daypart":"allday","img":"https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=1200,height=672,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/f71b56d1-7117-4fea-975c-6e15a6f3b9d4-retina-large.jpg"},
+  {"id":"boj-garden-salad","cat":"bojangles","name":"Garden Salad","size":"standard","price":4.99,"store":"bojangles","bojCat":"Bowls & Salads","daypart":"allday","img":"https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=1200,height=672,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/d79e3e60-373f-4901-83b0-b28fb2d7bef2-retina-large.jpg"},
+  {"id":"boj-2pc-supremes-kids-meal","cat":"bojangles","name":"2pc Chicken Supremes® Kids' Meal","size":"kids meal","price":5.89,"store":"bojangles","bojCat":"Kids Meals","daypart":"allday","img":"https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=1200,height=672,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/6490ba22-1070-4000-9516-39ac1a322d45-retina-large.jpg"},
+  {"id":"boj-chicken-leg-kids-meal","cat":"bojangles","name":"Chicken Leg Kids' Meal","size":"kids meal","price":5.89,"store":"bojangles","bojCat":"Kids Meals","daypart":"allday","img":"https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=1200,height=672,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/5ebfa4be-98b5-43b4-8a11-a97a17180d91-retina-large.jpg"},
   {"id":"boj-12pc-supremes-meal","cat":"bojangles","name":"12pc Chicken Supremes® Meal","size":"family meal","price":43.19,"store":"bojangles","bojCat":"Family Meals","daypart":"allday"},
-  {"id":"boj-sweet-potato-pie","cat":"bojangles","name":"Sweet Potato Pie","size":"single","price":1.99,"store":"bojangles","bojCat":"Sweets","daypart":"allday"},
+  {"id":"boj-sweet-potato-pie","cat":"bojangles","name":"Sweet Potato Pie","size":"single","price":1.99,"store":"bojangles","bojCat":"Sweets","daypart":"allday","img":"https://img.cdn4dd.com/cdn-cgi/image/fit=contain,width=1200,height=672,format=auto/https://doordash-static.s3.amazonaws.com/media/photosV2/844e43ba-8b25-419f-b663-30974149fe34-retina-large.jpg"},
   /* DoorDash Clinton menus (Dec 11 2026, nick) — prices + photos are
      DoorDash prices (delivery prices, ~25% above pickup). Nick confirms
      exact pickup prices in store. Items without a verifiable DoorDash
@@ -25482,7 +25482,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-10-10";
+var MENU_VERSION = "cust-2026-12-10-11";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -30910,12 +30910,7 @@ var BRW_SHOP_STORES = [
 ];
 var BRW_WM_CATS = ["snacks","candies","drinks","produce","dairy","pantry","frozen","bakery"];
 var BRW_WM_CAT = {"Snacks":"snacks","Candy":"candies","Drinks":"drinks","Produce":"produce","Dairy & Eggs":"dairy","Pantry":"pantry","Frozen":"frozen","Bakery & Deli":"bakery"};
-var BRW_SUBS = {
-  fastfood:["McDonald's","Wendy's","Taco Bell","Waffle House","Dunkin'","Bojangles","Burrito Shack","Burger King","Ruby Tuesday","Domino’s","Popeyes Louisiana Chicken","Subway","Little Caesars","Don Augustine Restaurant","KFC","Pizza Hut","MrBeast Burgers","Smithfield’s Chicken and Barbecue","Jersey Mike’s Subs","Tokyo Express","Ted’s Charcoal Steakhouse","Arby’s","La Hacienda Mexican Restaurant","Burgers","Chicken","Tacos","Sandwiches","Sides","Breakfast","Drinks"],
-  shopping:["Walmart","Food Lion","Carlie C’s IGA","Snacks","Candy","Drinks","Produce","Dairy & Eggs","Pantry","Frozen","Bakery & Deli"],
-  alcohol:["Beer","Wine"],
-  gas:[]
-};
+/* cust-2026-12-10-11 (nick): the second-row sub-pill row is GONE — shelf cards below are the way to pick a store/chain. brwSub still exists as internal state set only by card taps (BRW_ROUTE), never rendered as pills. */
 /* cust-2026-12-10-09 (nick): NO "All" tab — landing shows no shelves or
    items until a category is picked. brwTab "" = no category picked yet;
    brwSub "" = no sub-filter within the picked category. */
@@ -31064,8 +31059,10 @@ function brwStoreStrip(list){
   return '<div class="brw-stores">' + list.map(brwStoreCardHtml).join("") + '</div>';
 }
 function brwSectionHead(title, sub, cat){
-  return '<div class="brw-sec-head"><div><h2>' + title + '</h2><p>' + sub + '</p></div>'
-    + '<button type="button" class="brw-seeall" data-brw-seeall="' + cat + '">See All</button></div>';
+  /* cust-2026-12-10-11 (nick, no-All rule): no "See All" link — the shelf
+     cards below are the only way in; the section shows its first batch and
+     Load more / infinite scroll handles the rest. */
+  return '<div class="brw-sec-head"><div><h2>' + title + '</h2><p>' + sub + '</p></div></div>';
 }
 function brwCountLine(shown, total){
   return '<div class="brw-count">Showing ' + shown + ' of ' + total + '</div>';
@@ -31128,18 +31125,19 @@ function brwGasHtml(){
   h += brwStoreStrip([{name:"Han-Dee Hugo’s", meta:"926 Sunset Ave · Open 24 hours", page:"gas"}]);
   h += shown.length ? '<div class="brw-gaslist">' + shown.map(function(p){
       var u = brwUnit(p);
-      return '<div class="brw-gasrow" role="button" tabindex="0" data-brw-open="' + p.id + '"><div><b>' + escapeHtml(p.name) + '</b><span>' + escapeHtml(brwStoreShort(p) + ' · ' + p.size) + '</span></div>'
+      /* cust-2026-12-10-11 (nick): gas rows had no photo at all — show the
+         scanned product photo (letter tile when there is none) + the price,
+         same as every other browse row. */
+      return '<div class="brw-gasrow" role="button" tabindex="0" data-brw-open="' + p.id + '">'
+        + '<div class="brw-rowimg" style="width:64px;height:64px;flex:0 0 64px">' + brwMedia(p) + brwQtyBadge(p) + '</div>'
+        + '<div style="flex:1;min-width:0">' + brwPriceHtml(p) + '<b>' + escapeHtml(p.name) + '</b><span>' + escapeHtml(brwStoreShort(p) + ' · ' + p.size) + '</span>'
+        + '<div class="brw-stock' + (p.oos ? ' oos' : '') + '">' + (p.oos ? 'Out of stock' : 'In stock') + '</div></div>'
         + '<button type="button" class="brw-plus" data-brw-add="' + p.id + '" aria-label="Add ' + escapeHtml(p.name) + '"' + ((u == null || p.oos) ? ' disabled' : '') + '>+</button></div>';
     }).join("") + '</div>' + brwCountLine(shown.length, items.length) + brwMoreBtn("gas", shown.length, items.length)
     : '<div class="brw-empty">Nothing scanned in yet — items appear here once Nick scans them in at Han-Dee Hugo’s.</div>';
   return h + '</section>';
 }
-function brwRenderSubs(){
-  var list = BRW_SUBS[brwTab] || [];
-  if(brwSub && list.indexOf(brwSub) === -1) brwSub = "";
-  var el = byId("browseSubs"); if(!el) return;
-  el.innerHTML = list.map(function(s){ return '<button type="button" class="brw-sub" data-brw-sub="' + escapeHtml(s) + '" aria-selected="' + (s === brwSub) + '">' + escapeHtml(s) + '</button>'; }).join("");
-}
+function brwRenderSubs(){ /* cust-2026-12-10-11: sub-pill row removed — no-op, brwSub is set only by store-card taps. */ }
 function brwMarkTabs(){
   document.querySelectorAll("#browseTabs .brw-tab").forEach(function(t){
     t.setAttribute("aria-selected", t.getAttribute("data-brw-tab") === brwTab ? "true" : "false");
@@ -31196,7 +31194,11 @@ function renderBrowse(withSkeleton){
   if(withSkeleton){
     brwSeq++; var s = brwSeq; brwSkeletonActive = true;
     el.innerHTML = brwSkeletonHtml();
-    setTimeout(function(){ brwSkeletonActive = false; if(s === brwSeq) brwRenderNow(); }, 650);
+    setTimeout(function(){ brwSkeletonActive = false; if(s === brwSeq){ brwRenderNow();
+      /* cust-2026-12-10-11: if a tab change is waiting, put its section
+         under the sticky header now that the real rows exist. */
+      if(window.__brwPendingSec){ var t = byId(window.__brwPendingSec); if(t) t.scrollIntoView({behavior:"auto", block:"start"}); }
+    } }, 650);
     return;
   }
   brwRenderNow();
@@ -31214,9 +31216,16 @@ function brwSetTab(tab, skipScan){
   renderBrowse(true);
   /* Snap the chosen tab fully into view — no half-cut label at the edge. */
   try{ var sel = document.querySelector('#browseTabs .brw-tab[data-brw-tab="' + tab + '"]'); if(sel && sel.scrollIntoView) sel.scrollIntoView({behavior:"smooth", inline:"nearest", block:"nearest"}); }catch(e){}
-  var sec = byId("brw-sec-" + tab);
-  if(sec) setTimeout(function(){ sec.scrollIntoView({behavior:"smooth", block:"start"}); window.__brwTabScrollPending = false; }, 700);
-  else setTimeout(function(){ window.__brwTabScrollPending = false; }, 750);
+  /* cust-2026-12-10-11: look the section up INSIDE the timeout — the
+     skeleton swap above has already removed it from the DOM, so capturing
+     it here always gave null and the section never scrolled into view,
+     landing half under the sticky header (looked like two layers at once). */
+  window.__brwPendingSec = "brw-sec-" + tab;
+  setTimeout(function(){
+    var sec2 = byId(window.__brwPendingSec || "");
+    if(sec2) sec2.scrollIntoView({behavior:"smooth", block:"start"});
+    window.__brwTabScrollPending = false; window.__brwPendingSec = "";
+  }, 700);
 }
 function brwLoadMoreActive(){
   var grew = false;
@@ -31326,13 +31335,6 @@ function browseInit(){
     var b = e.target.closest ? e.target.closest("[data-brw-tab]") : null;
     if(b) brwSetTab(b.getAttribute("data-brw-tab"));
   });
-  var subs = byId("browseSubs");
-  if(subs) subs.addEventListener("click", function(e){
-    var b = e.target.closest ? e.target.closest("[data-brw-sub]") : null;
-    if(!b) return;
-    brwSub = b.getAttribute("data-brw-sub");
-    renderBrowse(true);
-  });
   var search = byId("browseSearch");
   if(search){
     var deb = null;
@@ -31354,8 +31356,11 @@ function browseInit(){
     if(scan){ openCustIdScanner({requiredAge:21, category:"alcohol"}); return; }
     var more = e.target.closest ? e.target.closest("[data-brw-more]") : null;
     if(more){ var c = more.getAttribute("data-brw-more"); brwShown[c] += 8; renderBrowse(false); return; }
-    var see = e.target.closest ? e.target.closest("[data-brw-seeall]") : null;
-    if(see){ var c2 = see.getAttribute("data-brw-seeall"); brwShown[c2] = 99; renderBrowse(false); showToast("Showing all in this section"); return; }
+    /* cust-2026-12-10-11: restored — the "See All" removal above accidentally
+       took this store-card handler with it (it sat right below the see
+       branch). Shelf cards are the only way to pick a store: tap a card and
+       its menu shows below. A chain with no live items still shows the
+       coming-soon toast; Burrito Shack has 34 live items, so it opens. */
     var store = e.target.closest ? e.target.closest("[data-brw-store]") : null;
     if(store){
       var v = store.getAttribute("data-brw-store");
