@@ -64,8 +64,8 @@ img{max-width:100%;display:block}
 .btn-white{background:#fff;color:var(--brand-deep)}
 .btn-brand{background:var(--brand);color:#fff}
 .btn-outline{background:transparent;color:var(--ink);border:2px solid var(--line)}
-.btn-req{background:#25d366;color:#06281a;box-shadow:0 8px 20px rgba(37,211,102,.32)}
-.btn-req:hover{background:#1fb857}
+.btn-req{background:#DE0202;color:#fff;box-shadow:0 8px 20px rgba(222,2,2,.32)}
+.btn-req:hover{background:#b80101}
 .btn-venmo{background:#008cff;color:#fff;box-shadow:0 8px 20px rgba(0,140,255,.30)}
 .btn-venmo:hover{background:#0073d6}
 
@@ -590,6 +590,8 @@ body .pg.pg-hidden{display:none !important}
 .brw-inner{max-width:720px;margin:0 auto}
 #browseSticky{position:sticky;top:var(--cd-top,120px);z-index:35;background:var(--brw-surface);border-bottom:1px solid var(--brw-line);margin:0 -18px;padding:0 18px}
 .brw-brandrow{display:flex;align-items:center;gap:10px;padding:12px 0 6px}
+.brw-logo{height:52px;width:auto;background:#fff;border-radius:12px;padding:3px 6px;border:1px solid var(--brw-line);flex:0 0 auto}
+.brw-subs:empty{display:none}
 .brw-brand{font-weight:800;letter-spacing:-.02em;font-size:19px;line-height:1}
 .brw-brand span{color:#DE0202}
 .brw-deliver{font-size:12.5px;color:var(--brw-muted);margin-top:3px}
@@ -698,6 +700,10 @@ body[data-page="landing"] .top-btn{background:#DE0202}
 #itemDetail.browse-detail .detail-sheet{padding-bottom:90px}
 #itemDetail.browse-detail .meal-cards{margin-bottom:8px}
 #itemDetail.browse-detail .detail-body{padding-bottom:8px}
+/* cust-2026-12-10-09: item detail + checkout primary actions are red in the
+   white/blue/red browse palette on every path, not just browse opens. */
+#itemDetail .detail-add{background:#DE0202}
+#itemDetail .meal-card.active{border-color:#DE0202;background:#FDECEC}
 #itemDetail.browse-detail .meal-card.active{border-color:#DE0202;background:#FDECEC}
 #itemDetail.browse-detail .detail-price{color:#01193D}
 </style>
@@ -754,6 +760,7 @@ body[data-page="landing"] .top-btn{background:#DE0202}
     <div id="browseSticky">
       <div class="brw-inner">
         <div class="brw-brandrow">
+          <img class="brw-logo" src="assets/logo.png" alt="Carolina Dasher logo">
           <div>
             <div class="brw-brand">Carolina <span>Dasher</span></div>
             <div class="brw-deliver">Deliver to · <b>Clinton, NC</b> &nbsp;·&nbsp; Guest — no login needed</div>
@@ -762,7 +769,6 @@ body[data-page="landing"] .top-btn{background:#DE0202}
         </div>
         <label class="brw-search"><span aria-hidden="true">⌕</span><input id="browseSearch" type="search" placeholder="Search Walmart, Food Lion, McDonald’s…" autocomplete="off" aria-label="Search stores and items"></label>
         <nav class="brw-tabs" id="browseTabs" aria-label="Categories">
-          <button class="brw-tab" type="button" data-brw-tab="all" aria-selected="true">All</button>
           <button class="brw-tab" type="button" data-brw-tab="fastfood" aria-selected="false">Fast Food</button>
           <button class="brw-tab" type="button" data-brw-tab="shopping" aria-selected="false">Shopping</button>
           <button class="brw-tab" type="button" data-brw-tab="alcohol" id="browseAlcoholTab" aria-selected="false"><span aria-hidden="true">🔒</span> Alcohol · 21+</button>
@@ -772,7 +778,6 @@ body[data-page="landing"] .top-btn{background:#DE0202}
       </div>
     </div>
     <div class="brw-inner">
-      <div class="brw-note" id="browseNote"><b>One delivery at a time, up to 30 miles.</b> Fee from $3 · Pay with Square or Venmo after your order is accepted. Full delivery, fee &amp; tip details on the How It Works page.</div>
       <div id="browseSections"></div>
       <div class="brw-sentinel" id="browseSentinel"><button class="brw-loadmore" id="browseLoadMore" type="button">Load more items</button><div style="margin-top:8px">Items load a few at a time to stay fast.</div></div>
       <div style="text-align:center;padding:20px 0 8px"><button class="brw-loadmore" type="button" data-nav="about">How it works — delivery, fees &amp; tips →</button></div>
@@ -1193,7 +1198,7 @@ body[data-page="landing"] .top-btn{background:#DE0202}
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 10, 2026 · Version cust-2026-12-10-08</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 10, 2026 · Version cust-2026-12-10-09</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -24103,7 +24108,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-10-08";
+var MENU_VERSION = "cust-2026-12-10-09";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -25548,8 +25553,43 @@ function renderMenu(){
 var NAV_PARENT = {shopping:"shopping",walmart:"shopping",foodlion:"shopping",snacks:"shopping",candies:"shopping",drinks:"shopping",produce:"shopping",dairy:"shopping",pantry:"shopping",frozen:"shopping",bakery:"shopping",mcdonalds:"fastfood",wendys:"fastfood",tacobell:"fastfood",wafflehouse:"fastfood",dunkin:"fastfood",bojangles:"fastfood",gas:"gasstation",gasstation:"gasstation",fastfood:"fastfood",cart:"cart",about:"about"};
 var PAGES = ["landing","about","shopping","walmart","foodlion","snacks","candies","drinks","produce","dairy","pantry","frozen","bakery","fastfood","mcdonalds","wendys","tacobell","wafflehouse","dunkin","bojangles","gasstation","gas","cart"];
 var currentPage = "landing";
+/* cust-2026-12-10-09 (nick): NO path goes to the old navy menu pages, period.
+   Every store / category / chain page is routed INTO the browse layer instead:
+   the landing page stays the one flow, with the browse tab + sub picked, in
+   the white/blue/red browse style. The old .pg menu sections (page-shopping,
+   page-snacks, page-mcdonalds, page-bojangles, page-foodlion, page-gas, …)
+   are never shown again. Only "about" (How It Works) and "cart" (checkout)
+   keep their own pages — both already white/blue/red. */
+var BRW_ROUTE = {
+  shopping:["shopping",""], walmart:["shopping","Walmart"], foodlion:["shopping","Food Lion"],
+  snacks:["shopping","Snacks"], candies:["shopping","Candy"], drinks:["shopping","Drinks"],
+  produce:["shopping","Produce"], dairy:["shopping","Dairy & Eggs"], pantry:["shopping","Pantry"],
+  frozen:["shopping","Frozen"], bakery:["shopping","Bakery & Deli"],
+  fastfood:["fastfood",""], mcdonalds:["fastfood","McDonald's"], wendys:["fastfood","Wendy's"],
+  tacobell:["fastfood","Taco Bell"], wafflehouse:["fastfood","Waffle House"],
+  dunkin:["fastfood","Dunkin'"], bojangles:["fastfood","Bojangles"],
+  gasstation:["gas",""], gas:["gas",""]
+};
 function showPage(page, skipHash){
   if(PAGES.indexOf(page) < 0) page = "landing";
+  if(BRW_ROUTE[page] && typeof brwSetTab === "function"){
+    var rt = BRW_ROUTE[page];
+    currentPage = "landing";
+    try{ document.body.dataset.page = "landing"; }catch(e){}
+    if(typeof brwMeasure === "function"){ try{ brwMeasure(); }catch(e){} }
+    if(page === "foodlion" && typeof menuApiFetchStore === "function") menuApiFetchStore("foodlion");
+    document.querySelectorAll(".pg").forEach(function(el){
+      el.classList.toggle("pg-hidden", !el.classList.contains("pg-landing"));
+    });
+    document.querySelectorAll(".main-nav button").forEach(function(b){
+      b.classList.toggle("active", b.getAttribute("data-nav") === (NAV_PARENT[page] || page));
+    });
+    brwSetTab(rt[0], true);
+    if(rt[1]){ brwSub = rt[1]; renderBrowse(false); }
+    window.scrollTo({top:0, behavior:"auto"});
+    if(!skipHash){ try{ history.replaceState(null, "", "#/"+page); }catch(e){} }
+    return;
+  }
   currentPage = page;
   try{ document.body.dataset.page = page; }catch(e){}
   /* cust-2026-12-10-08: the old topbar is display:none on the browse
@@ -29452,7 +29492,7 @@ var BRW_FF_SPOTS = [
   {name:"Waffle House", meta:"1308 Sunset Ave · Open 24 hours", live:"wafflehouse"},
   {name:"Dunkin’", meta:"925 Sunset Ave · 5 AM–10 PM", live:"dunkin"}
 ];
-var BRW_FF_LIVE_BY_NAME = {"McDonald's":"mcdonalds", "Wendy's":"wendys", "Taco Bell":"tacobell", "Waffle House":"wafflehouse", "Dunkin'":"dunkin"};
+var BRW_FF_LIVE_BY_NAME = {"McDonald's":"mcdonalds", "Wendy's":"wendys", "Taco Bell":"tacobell", "Waffle House":"wafflehouse", "Dunkin'":"dunkin", "Bojangles":"bojangles"};
 var BRW_FF_TYPES = {
   "Burgers":["burger","whopper"],
   "Chicken":["chicken","nugget","tender"],
@@ -29469,13 +29509,15 @@ var BRW_SHOP_STORES = [
 var BRW_WM_CATS = ["snacks","candies","drinks","produce","dairy","pantry","frozen","bakery"];
 var BRW_WM_CAT = {"Snacks":"snacks","Candy":"candies","Drinks":"drinks","Produce":"produce","Dairy & Eggs":"dairy","Pantry":"pantry","Frozen":"frozen","Bakery & Deli":"bakery"};
 var BRW_SUBS = {
-  all:["All"],
-  fastfood:["All","McDonald's","Wendy's","Taco Bell","Waffle House","Dunkin'","Burgers","Chicken","Tacos","Sandwiches","Sides","Breakfast","Drinks"],
-  shopping:["All","Walmart","Food Lion","Carlie C’s IGA","Snacks","Candy","Drinks","Produce","Dairy & Eggs","Pantry","Frozen","Bakery & Deli"],
-  alcohol:["All","Beer","Wine"],
-  gas:["All"]
+  fastfood:["McDonald's","Wendy's","Taco Bell","Waffle House","Dunkin'","Bojangles","Burgers","Chicken","Tacos","Sandwiches","Sides","Breakfast","Drinks"],
+  shopping:["Walmart","Food Lion","Carlie C’s IGA","Snacks","Candy","Drinks","Produce","Dairy & Eggs","Pantry","Frozen","Bakery & Deli"],
+  alcohol:["Beer","Wine"],
+  gas:[]
 };
-var brwTab = "all", brwSub = "All", brwQuery = "";
+/* cust-2026-12-10-09 (nick): NO "All" tab — landing shows no shelves or
+   items until a category is picked. brwTab "" = no category picked yet;
+   brwSub "" = no sub-filter within the picked category. */
+var brwTab = "", brwSub = "", brwQuery = "";
 var brwShown = {fastfood:8, shopping:8, alcohol:8, gas:8};
 var brwSeq = 0, brwSkeletonActive = false;
 var browseInitDone = false, browseLastRev = -1, browseLastCartSig = "";
@@ -29533,7 +29575,7 @@ function brwFFPool(){
     if(!sp.live) return;
     getPageList(sp.live).forEach(function(p){ if(!p.hidden) out.push(p); });
   });
-  if(brwSub !== "All"){
+  if(brwSub !== ""){
     var chain = BRW_FF_LIVE_BY_NAME[brwSub];
     if(chain) out = out.filter(function(p){ return p.cat === chain; });
     else out = out.filter(brwFFTypeMatch);
@@ -29543,11 +29585,11 @@ function brwFFPool(){
 function brwShopPool(){
   var wm = [], fl = [];
   var wmCat = BRW_WM_CAT[brwSub];
-  if(brwSub === "All" || brwSub === "Walmart" || wmCat){
+  if(brwSub === "" || brwSub === "Walmart" || wmCat){
     var cats = wmCat ? [wmCat] : BRW_WM_CATS;
     cats.forEach(function(c){ getPageList(c).forEach(function(p){ if(!p.hidden) wm.push(p); }); });
   }
-  if(brwSub === "All" || brwSub === "Food Lion" || wmCat){
+  if(brwSub === "" || brwSub === "Food Lion" || wmCat){
     getPageList("foodlion").forEach(function(p){
       if(p.hidden) return;
       if(wmCat && p.sub !== wmCat) return;
@@ -29585,12 +29627,28 @@ function brwLastCheckLabel(){
   try{ return new Date(t).toLocaleString("en-US", {timeZone:"America/New_York", hour:"numeric", minute:"2-digit", month:"short", day:"numeric", hour12:true}) + " ET"; }
   catch(e){ return new Date(t).toLocaleString(); }
 }
+function brwTotalFor(sp){
+  /* Total menu records for a store, INCLUDING hidden meal-only variants —
+     that is the count the driver menu editor shows (McDonald's 80, Wendy's
+     81, Taco Bell 135, Dunkin' 315). The browse rows show only the
+     standalone dishes (45 / 51 / 111 / 154); the rest are meal variants
+     reached from an item's detail sheet. */
+  try{
+    if(sp.live) return PRODUCTS.filter(function(p){ return p.cat === sp.live; }).length;
+    if(sp.page === "walmart"){ var n = 0; BRW_WM_CATS.forEach(function(c){ n += PRODUCTS.filter(function(p){ return p.cat === c; }).length; }); return n; }
+    if(sp.page === "foodlion") return PRODUCTS.filter(function(p){ return p.cat === "foodlion"; }).length;
+    if(sp.page === "gas") return PRODUCTS.filter(function(p){ return p.cat === "gas"; }).length;
+  }catch(e){}
+  return 0;
+}
 function brwStoreCardHtml(sp){
   var meta = sp.meta || "";
-  var liveCount = sp.live ? getPageList(sp.live).filter(function(p){ return !p.hidden; }).length : 0;
+  var liveCount = brwTotalFor(sp);
   if(sp.live){
     meta += liveCount > 0 ? " · Menu live · " + liveCount + " items"
       : (menuApiVersions && menuApiVersions.fastfood ? " · Menu coming soon" : " · Loading menu…");
+  } else if(sp.page){
+    meta += liveCount > 0 ? " · " + liveCount + " items" : "";
   }
   var stars = meta.replace(/(\d\.\d ★)/, '<span class="stars">$1</span>');
   var attr = sp.live ? ' data-brw-store="chain:' + sp.live + '"'
@@ -29623,8 +29681,8 @@ function brwFastFoodHtml(){
   var shown = items.slice(0, brwShown.fastfood);
   var h = '<section class="brw-sec" id="brw-sec-fastfood">' + brwSectionHead("Fast Food", "23 spots · Burrito Shack to Dunkin’ · Clinton, NC", "fastfood");
   h += brwStoreStrip(BRW_FF_SPOTS);
-  h += shown.length ? '<div class="brw-rows">' + shown.map(brwRowHtml).join("") + '</div>' + brwCountLine(shown.length, items.length) + brwMoreBtn("fastfood", shown.length, items.length)
-    : '<div class="brw-empty">' + (brwQuery || brwSub !== "All" ? 'Nothing matches that search. Try a store or item name.' : 'Fast-food menus are loading — tap a restaurant card to open its full menu.') + '</div>';
+  h += shown.length ? '<div class="brw-rows">' + shown.map(brwRowHtml).join("") + '</div>' + '<div class="brw-count">Showing ' + shown.length + ' of ' + items.length + ' dishes' + (function(){ var ch = BRW_FF_LIVE_BY_NAME[brwSub]; if(ch) return ' · ' + brwTotalFor({live:ch}) + ' menu items at ' + brwSub + ' (meal options included)'; var t = 0; BRW_FF_SPOTS.forEach(function(x){ if(x.live) t += brwTotalFor(x); }); return ' · ' + t + ' menu items in total across the live restaurants (meal options included)'; })() + '</div>' + brwMoreBtn("fastfood", shown.length, items.length)
+    : '<div class="brw-empty">' + (brwQuery || brwSub !== "" ? 'Nothing matches that search. Try a store or item name.' : 'Pick a restaurant card above to see its menu.') + '</div>';
   return h + '</section>';
 }
 function brwShoppingHtml(){
@@ -29637,7 +29695,7 @@ function brwShoppingHtml(){
   } else if(shown.length){
     h += '<div class="brw-grid">' + shown.map(brwCardHtml).join("") + '</div>' + brwCountLine(shown.length, items.length) + brwMoreBtn("shopping", shown.length, items.length);
   } else {
-    h += '<div class="brw-empty">' + (brwQuery || brwSub !== "All" ? 'Nothing matches that search. Try a store or item name.' : 'Grocery items are loading — tap a store card to open its full menu.') + '</div>';
+    h += '<div class="brw-empty">' + (brwQuery || brwSub !== "" ? 'Nothing matches that search. Try a store or item name.' : 'Pick a store card above to see its menu.') + '</div>';
   }
   return h + '</section>';
 }
@@ -29675,8 +29733,8 @@ function brwGasHtml(){
   return h + '</section>';
 }
 function brwRenderSubs(){
-  var list = BRW_SUBS[brwTab] || ["All"];
-  if(list.indexOf(brwSub) === -1) brwSub = "All";
+  var list = BRW_SUBS[brwTab] || [];
+  if(brwSub && list.indexOf(brwSub) === -1) brwSub = "";
   var el = byId("browseSubs"); if(!el) return;
   el.innerHTML = list.map(function(s){ return '<button type="button" class="brw-sub" data-brw-sub="' + escapeHtml(s) + '" aria-selected="' + (s === brwSub) + '">' + escapeHtml(s) + '</button>'; }).join("");
 }
@@ -29700,10 +29758,22 @@ function brwRenderNow(){
   var keepY = window.__brwTabScrollPending ? null : window.scrollY;
   brwMarkTabs(); brwRenderSubs();
   var html = "";
-  if(brwTab === "all" || brwTab === "fastfood") html += brwFastFoodHtml();
-  if(brwTab === "all" || brwTab === "shopping") html += brwShoppingHtml();
-  if(brwTab === "all" || brwTab === "alcohol") html += brwAlcoholHtml();
-  if(brwTab === "all" || brwTab === "gas") html += brwGasHtml();
+  /* cust-2026-12-10-09 (nick): NO "All" — with no category picked and no
+     search typed, the landing shows NO shelves, NO store cards, NO items.
+     Pick a category first; search still searches everything. */
+  if(!brwTab && !brwQuery){
+    html = '<div class="brw-empty" style="padding:34px 16px">Pick a category above to start browsing.<br><span style="font-weight:700">Fast Food · Shopping · Alcohol · Convenience</span><br>Tap one and its stores and menu show below.</div>';
+  } else if(!brwTab && brwQuery){
+    /* Search mode: every section that has a match, nothing else. */
+    if(brwFFPool().length) html += brwFastFoodHtml();
+    if(brwShopPool().length) html += brwShoppingHtml();
+    if(brwAlcoholItems().length) html += brwAlcoholHtml();
+    if(brwGasItems().length) html += brwGasHtml();
+    if(!html) html = '<div class="brw-empty">Nothing matches that search. Try a store or item name.</div>';
+  } else if(brwTab === "fastfood") html += brwFastFoodHtml();
+  else if(brwTab === "shopping") html += brwShoppingHtml();
+  else if(brwTab === "alcohol") html += brwAlcoholHtml();
+  else if(brwTab === "gas") html += brwGasHtml();
   if(!html) html = '<div class="brw-empty">Nothing matches that search. Try a store or item name.</div>';
   el.innerHTML = html;
   brwSyncQty();
@@ -29711,10 +29781,11 @@ function brwRenderNow(){
   var sen = byId("browseSentinel");
   if(sen){
     var more = false;
-    if(brwTab === "all" || brwTab === "fastfood") more = more || brwFFPool().length > brwShown.fastfood;
-    if(brwTab === "all" || brwTab === "shopping") more = more || brwShopPool().length > brwShown.shopping;
-    if(brwTab === "all" || brwTab === "alcohol") more = more || brwAlcoholItems().length > brwShown.alcohol;
-    if(brwTab === "all" || brwTab === "gas") more = more || brwGasItems().length > brwShown.gas;
+    if(!brwTab && brwQuery){ more = brwFFPool().length > brwShown.fastfood || brwShopPool().length > brwShown.shopping || brwAlcoholItems().length > brwShown.alcohol || brwGasItems().length > brwShown.gas; }
+    else if(brwTab === "fastfood") more = brwFFPool().length > brwShown.fastfood;
+    else if(brwTab === "shopping") more = brwShopPool().length > brwShown.shopping;
+    else if(brwTab === "alcohol") more = brwAlcoholItems().length > brwShown.alcohol;
+    else if(brwTab === "gas") more = brwGasItems().length > brwShown.gas;
     sen.style.display = more ? "" : "none";
   }
 }
@@ -29730,28 +29801,29 @@ function renderBrowse(withSkeleton){
 }
 function brwSetTab(tab, skipScan){
   if(tab === "alcohol" && brwAlcoholState() !== "passed" && !skipScan){
-    brwTab = "alcohol"; brwSub = "All"; brwShown.alcohol = 8;
+    brwTab = "alcohol"; brwSub = ""; brwShown.alcohol = 8;
     renderBrowse(true);
     openCustIdScanner({requiredAge:21, category:"alcohol"});
     return;
   }
-  brwTab = tab; brwSub = "All";
+  brwTab = tab; brwSub = "";
   brwShown.fastfood = 8; brwShown.shopping = 8; brwShown.alcohol = 8; brwShown.gas = 8;
   window.__brwTabScrollPending = true;
   renderBrowse(true);
   /* Snap the chosen tab fully into view — no half-cut label at the edge. */
   try{ var sel = document.querySelector('#browseTabs .brw-tab[data-brw-tab="' + tab + '"]'); if(sel && sel.scrollIntoView) sel.scrollIntoView({behavior:"smooth", inline:"nearest", block:"nearest"}); }catch(e){}
   var sec = byId("brw-sec-" + tab);
-  if(sec && tab !== "all") setTimeout(function(){ sec.scrollIntoView({behavior:"smooth", block:"start"}); window.__brwTabScrollPending = false; }, 700);
+  if(sec) setTimeout(function(){ sec.scrollIntoView({behavior:"smooth", block:"start"}); window.__brwTabScrollPending = false; }, 700);
   else setTimeout(function(){ window.__brwTabScrollPending = false; }, 750);
 }
 function brwLoadMoreActive(){
   var grew = false;
   function grow(cat, pool){ if(pool().length > brwShown[cat]){ brwShown[cat] += 8; grew = true; } }
-  if(brwTab === "all" || brwTab === "fastfood") grow("fastfood", brwFFPool);
-  if(brwTab === "all" || brwTab === "shopping") grow("shopping", brwShopPool);
-  if(brwTab === "all" || brwTab === "alcohol") grow("alcohol", brwAlcoholItems);
-  if(brwTab === "all" || brwTab === "gas") grow("gas", brwGasItems);
+  if(!brwTab && brwQuery){ grow("fastfood", brwFFPool); grow("shopping", brwShopPool); grow("alcohol", brwAlcoholItems); grow("gas", brwGasItems); }
+  else if(brwTab === "fastfood") grow("fastfood", brwFFPool);
+  else if(brwTab === "shopping") grow("shopping", brwShopPool);
+  else if(brwTab === "alcohol") grow("alcohol", brwAlcoholItems);
+  else if(brwTab === "gas") grow("gas", brwGasItems);
   if(grew) renderBrowse(false);
   return grew;
 }
@@ -29818,7 +29890,11 @@ function brwMeasure(){
 function brwWatchIdModal(){
   var m = byId("custIdModal"); if(!m || brwWatchIdModal.done) return;
   brwWatchIdModal.done = true;
-  new MutationObserver(function(){
+  new MutationObserver(function(muts){
+    /* Only a real open -> closed transition counts: if the hidden attribute
+       was already present (oldValue !== null) the modal was never open and
+       this is a redundant close — ignore it, stay on the Alcohol tab. */
+    if(!muts || !muts.length || muts[0].oldValue !== null) return;
     if(!m.hidden) return;
     if(typeof currentPage !== "undefined" && currentPage !== "landing") return;
     /* Only a fresh 21+ check (last 2 min) drives the browse alcohol state —
@@ -29829,14 +29905,14 @@ function brwWatchIdModal(){
     if(st === "passed"){ renderBrowse(false); showToast("✓ ID verified — alcohol unlocked"); return; }
     if(last21 && (Date.now() - last21.t <= 120000) && !last21.pass){
       /* Fresh FAIL: grey the section out and kick back to the landing view. */
-      if(brwTab === "alcohol"){ brwTab = "all"; brwSub = "All"; renderBrowse(false); window.scrollTo({top:0}); }
+      if(brwTab === "alcohol"){ brwTab = ""; brwSub = ""; renderBrowse(false); window.scrollTo({top:0}); }
       else renderBrowse(false);
       showToast("✕ ID check failed — alcohol is greyed out");
       return;
     }
     /* Plain cancel / close with no fresh result: back to the landing view, no toast. */
-    if(brwTab === "alcohol"){ brwTab = "all"; brwSub = "All"; renderBrowse(false); }
-  }).observe(m, {attributes:true, attributeFilter:["hidden"]});
+    if(brwTab === "alcohol"){ brwTab = ""; brwSub = ""; renderBrowse(false); }
+  }).observe(m, {attributes:true, attributeFilter:["hidden"], attributeOldValue:true});
 }
 function browseInit(){
   if(browseInitDone || !byId("browseSections")) return;
@@ -29907,7 +29983,7 @@ function browseInit(){
   if("IntersectionObserver" in window){
     var sen = byId("browseSentinel");
     if(sen) new IntersectionObserver(function(es){
-      if(es[0].isIntersecting && currentPage === "landing" && !brwSkeletonActive && brwTab !== "all") brwLoadMoreActive();
+      if(es[0].isIntersecting && currentPage === "landing" && !brwSkeletonActive && brwTab !== "") brwLoadMoreActive();
     }, {rootMargin:"400px"}).observe(sen);
   }
   var det = byId("itemDetail");
