@@ -931,6 +931,26 @@ body[data-page="landing"] .top-btn{background:#DE0202}
 .checkout-pinball-placeholder button{background:#DE0202;color:#fff;border:0;border-radius:12px;padding:14px 22px;font-weight:900;min-height:52px;cursor:pointer}
 .checkout-pinball-frame.loaded .checkout-pinball-placeholder{display:none}
 body.pinball-in-view .mobile-bar,body.pinball-in-view .topbar,body.pinball-in-view .busy-banner,body.pinball-in-view .top-btn{opacity:0 !important;pointer-events:none !important}
+/* cust-2026-12-14-02 (nick): true full screen + a clear way back +
+   in-game notifications. New buttons get their own tap zones in the
+   pinball head / over the frame's top corner; no checkout control moves.
+   The exit pill and notification live INSIDE the frame wrapper so they
+   still show in true full screen (outside DOM would not). */
+.checkout-pinball-actions{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.checkout-pinball-fsbtn{background:#2563EB;color:#fff;border:2px solid #fff;border-radius:12px;padding:12px 20px;font-weight:900;font-size:16px;min-height:48px;cursor:pointer}
+.checkout-pinball-fshint{font-weight:700;color:#dbeafe;font-size:13px;max-width:520px}
+.checkout-pinball-frame:fullscreen{width:100%;height:100%;min-height:0}
+.checkout-pinball-frame:-webkit-full-screen{width:100%;height:100%;min-height:0}
+.checkout-pinball-exit{position:absolute;top:calc(10px + env(safe-area-inset-top,0px));right:calc(10px + env(safe-area-inset-right,0px));z-index:6;background:rgba(1,25,61,.72);color:#fff;border:2px solid rgba(255,255,255,.75);border-radius:999px;padding:9px 15px;font-weight:900;font-size:14px;min-height:44px;cursor:pointer;backdrop-filter:blur(3px)}
+.checkout-pinball-fsnote{position:absolute;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:6;width:min(92%,520px);background:rgba(1,25,61,.92);color:#fff;border:2px solid #2563EB;border-radius:14px;padding:12px 16px;font-weight:800;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s ease}
+.checkout-pinball-fsnote.show{opacity:1}
+.checkout-pinball-notify{position:absolute;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translate(-50%,-16px);z-index:7;width:min(94%,540px);display:flex;align-items:stretch;gap:0;background:#fff;color:#01193D;border:3px solid #DE0202;border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;overflow:hidden}
+.checkout-pinball-notify.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.checkout-pinball-notify-main{flex:1;min-width:0;background:none;border:0;text-align:left;padding:12px 6px 12px 16px;cursor:pointer;color:#01193D;font-family:inherit}
+.checkout-pinball-notify-main b{display:block;font-size:17px;line-height:1.2}
+.checkout-pinball-notify-main span{display:block;font-weight:700;font-size:14px;line-height:1.3;margin-top:2px;overflow-wrap:anywhere}
+.checkout-pinball-notify-main small{display:block;font-weight:900;color:#2563EB;font-size:12px;margin-top:5px}
+.checkout-pinball-notify-x{flex:0 0 auto;background:none;border:0;color:#01193D;font-size:20px;font-weight:900;padding:10px 16px;cursor:pointer;min-width:52px}
 .mobile-bar,.topbar,.busy-banner{transition:opacity .18s ease}
 @media (max-width:700px){
   .checkout-pinball-head{padding-left:14px;padding-right:14px}
@@ -1426,6 +1446,10 @@ body.pinball-in-view .mobile-bar,body.pinball-in-view .topbar,body.pinball-in-vi
       <div class="checkout-pinball-head">
         <h3>🏆 While you wait — play pinball</h3>
         <p>Free Space Cadet Pinball, right here on checkout. Beat the top score and post your name to the leaderboard.</p>
+        <div class="checkout-pinball-actions">
+          <button type="button" class="checkout-pinball-fsbtn" id="checkoutPinballFsBtn">⛶ Full screen</button>
+          <span class="checkout-pinball-fshint">PC &amp; Android: true full screen. iPhone: fills your screen right here — the ✕ Back button always brings you back to checkout. Chat &amp; order updates pop up over the game.</span>
+        </div>
       </div>
       <div class="checkout-pinball-frame" id="checkoutPinballFrame">
         <div class="checkout-pinball-placeholder" id="checkoutPinballPlaceholder">
@@ -1434,6 +1458,16 @@ body.pinball-in-view .mobile-bar,body.pinball-in-view .topbar,body.pinball-in-vi
           <button type="button" id="checkoutPinballLoadBtn">▶ Play pinball</button>
         </div>
         <iframe id="checkoutPinballIframe" title="Space Cadet Pinball" loading="lazy" allow="fullscreen; accelerometer; gyroscope" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+        <button type="button" class="checkout-pinball-exit" id="checkoutPinballExitBtn" aria-label="Exit full screen and go back to checkout">✕ Back to checkout</button>
+        <div class="checkout-pinball-fsnote" id="checkoutPinballFsNote" aria-live="polite"></div>
+        <div class="checkout-pinball-notify" id="checkoutPinballNotify" role="alert">
+          <button type="button" class="checkout-pinball-notify-main" id="checkoutPinballNotifyMain">
+            <b id="checkoutPinballNotifyTitle"></b>
+            <span id="checkoutPinballNotifyBody"></span>
+            <small>Tap to view — back to checkout</small>
+          </button>
+          <button type="button" class="checkout-pinball-notify-x" id="checkoutPinballNotifyX" aria-label="Dismiss notification">✕</button>
+        </div>
       </div>
     </div>
   </section>
@@ -1447,7 +1481,7 @@ body.pinball-in-view .mobile-bar,body.pinball-in-view .topbar,body.pinball-in-vi
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 14, 2026 · Version cust-2026-12-14-01</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 14, 2026 · Version cust-2026-12-14-02</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -26483,7 +26517,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-14-01";
+var MENU_VERSION = "cust-2026-12-14-02";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -29821,6 +29855,12 @@ function showDeclinedWiped(reason){
   showDeclinedPopup(declinedReason);
   // The Request Order button switches to red "Declined" (see update()).
   update();
+  /* cust-2026-12-14-02 (nick): the declined popup can't show inside
+     full-screen pinball — pop the notification over the game instead. */
+  if(window.__pinballNotify)
+    window.__pinballNotify("❌ Order declined",
+      "Nick isn't able to take this order right now — tap to see the details.",
+      "important", "statusPanel");
 }
 
 /* ================= Square payment link =================
@@ -30008,6 +30048,9 @@ function renderMyStatus(){
   // can shift the page while the customer is typing in the chat. If the
   // input is focused, re-anchor it into view so it never scrolls away.
   chatAnchorInput();
+  /* cust-2026-12-14-02 (nick): order-status transitions pop up over
+     the pinball game while it is in view/full screen. */
+  if(window.__pinballStatusWatch) window.__pinballStatusWatch(myOrder);
 }
 /* ================= Live chat with Nick =================
    One thread per order at /snackdash-chats/{orderId}/messages
@@ -30156,7 +30199,17 @@ function chatGet(){
       var freshAlert = freshDriver.length && chatLastKey !== null;
       if(freshAlert) chatChime();
       chatLastKey = key; chatMsgs = arr; chatRender();
-      if(freshAlert && currentPage === "cart") chatJumpToChat();
+      /* cust-2026-12-14-02 (nick): while playing pinball at checkout a
+         fresh message pops up over the top of the game instead of
+         yanking the view to the chat; tapping it pauses + returns. */
+      if(freshAlert && window.__pinballPlaying && window.__pinballPlaying() && window.__pinballNotify){
+        var fm = freshDriver[freshDriver.length - 1] || {};
+        var fbody = fm.subOffer ? "Nick suggested a substitute — tap to choose."
+          : fm.topUpReq ? "Nick sent a payment request — tap to view."
+          : fm.img ? "📷 Nick sent a photo — tap to view."
+          : String(fm.text || "").slice(0, 160);
+        window.__pinballNotify("💬 Message from Nick", fbody, "important", "chatBox");
+      } else if(freshAlert && currentPage === "cart") chatJumpToChat();
       renderSubPicker(); // v52: new substitute photos / picks refresh the picker
       if(arr.some(function(m){ return !!m.ffAddPay || !!m.subOffer; })) renderMyStatus(); // added-item / substitution status in the summary
     }
@@ -33563,11 +33616,22 @@ menuDataPrepCust().then(function(){ update(); squareCardVisibility(); showPage(_
 /* Checkout pinball embed (cust-2026-12-14-01, nick): lazy-load the game
    only near the bottom of checkout so Square/payment setup is untouched.
    While the game fills the screen, hide the sticky header + floating
-   cart bar so nothing covers the flippers/drain. */
+   cart bar so nothing covers the flippers/drain.
+   cust-2026-12-14-02 (nick): true full screen (PC/Android; iPhone Safari
+   has no element full screen, so it fills the viewport in place with a
+   hint), an always-visible way back, and chat/order notifications that
+   pop up over the top of the game — tapping one pauses the game in
+   place (ball/score/mission preserved) and returns to chat/status. */
 (function(){
   var frame = byId("checkoutPinballFrame");
   var iframe = byId("checkoutPinballIframe");
   var btn = byId("checkoutPinballLoadBtn");
+  var fsBtn = byId("checkoutPinballFsBtn");
+  var exitBtn = byId("checkoutPinballExitBtn");
+  var fsNote = byId("checkoutPinballFsNote");
+  var notifyBox = byId("checkoutPinballNotify");
+  var notifyMain = byId("checkoutPinballNotifyMain");
+  var notifyX = byId("checkoutPinballNotifyX");
   if(!frame || !iframe) return;
   var loaded = false;
   function loadPinball(){
@@ -33594,6 +33658,174 @@ menuDataPrepCust().then(function(){ update(); squareCardVisibility(); showPage(_
     loadPinball();
   }
   window.__checkoutPinballLoaded = function(){ return loaded; };
+
+  /* ---- full screen + way back ---- */
+  function fsElement(){ return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function fsSupported(){ return !!(frame.requestFullscreen || frame.webkitRequestFullscreen); }
+  function playing(){
+    return document.body.dataset.page === "cart" &&
+      (document.body.classList.contains("pinball-in-view") || !!fsElement());
+  }
+  function updateFsUi(){
+    var on = !!fsElement();
+    document.body.classList.toggle("pinball-fullscreen", on);
+    if(fsBtn) fsBtn.textContent = on ? "✕ Exit full screen" : "⛶ Full screen";
+    if(exitBtn) exitBtn.textContent = on ? "✕ Exit full screen" : "✕ Back to checkout";
+  }
+  document.addEventListener("fullscreenchange", updateFsUi);
+  document.addEventListener("webkitfullscreenchange", updateFsUi);
+  var fsNoteTimer = null;
+  function showFsNote(msg){
+    if(!fsNote) return;
+    fsNote.textContent = msg;
+    fsNote.classList.add("show");
+    if(fsNoteTimer) clearTimeout(fsNoteTimer);
+    fsNoteTimer = setTimeout(function(){ fsNote.classList.remove("show"); }, 5000);
+  }
+  function scrollToEl(id){
+    var el = byId(id);
+    /* chat/status may be hidden (no accepted order yet) — fall back to
+       the status panel, then the top of checkout, never scroll nowhere */
+    if(!el || !el.getClientRects().length) el = byId("statusPanel");
+    if(!el || !el.getClientRects().length) el = byId("checkout");
+    if(!el) { window.scrollTo({top:0, behavior:"smooth"}); return; }
+    var y = el.getBoundingClientRect().top + window.scrollY - 8;
+    window.scrollTo({top: Math.max(0, y), behavior:"smooth"});
+  }
+  function pauseGame(){
+    try{
+      if(iframe.contentWindow)
+        iframe.contentWindow.postMessage({type:"pinball-pause"}, "https://chuchee93.github.io");
+    }catch(e){}
+  }
+  function exitFsThen(fn){
+    if(!fsElement()){ if(fn) fn(); return; }
+    var done = false;
+    function finish(){ if(done) return; done = true; updateFsUi(); if(fn) fn(); }
+    try{
+      var p = document.exitFullscreen ? document.exitFullscreen()
+            : (document.webkitExitFullscreen ? document.webkitExitFullscreen() : null);
+      if(p && p.then) p.then(finish, finish); else setTimeout(finish, 60);
+    }catch(e){ setTimeout(finish, 60); }
+    setTimeout(finish, 600); /* never trap the customer in full screen */
+  }
+  function backToCheckout(targetId){
+    pauseGame(); /* leaving the game never loses the ball */
+    exitFsThen(function(){ scrollToEl(targetId || "checkout"); });
+  }
+  function enterFullscreen(){
+    loadPinball();
+    if(fsElement()){ backToCheckout("checkout"); return; }
+    try{ frame.scrollIntoView({block:"start"}); }catch(e){}
+    var req = frame.requestFullscreen || frame.webkitRequestFullscreen;
+    if(req){
+      try{
+        var p = req.call(frame);
+        if(p && p.catch) p.catch(function(){
+          showFsNote("Full screen was blocked — the game still fills your screen here. ✕ Back returns to checkout.");
+        });
+      }catch(e){
+        showFsNote("Full screen was blocked — the game still fills your screen here. ✕ Back returns to checkout.");
+      }
+    } else {
+      /* iPhone Safari: no element full screen. The frame already fills
+         the viewport with the portal chrome hidden; say so plainly. */
+      document.body.classList.add("pinball-in-view");
+      showFsNote("iPhone Safari can't do true full screen in the browser — the game fills your screen here. For app-style full screen, Add to Home Screen. ✕ Back returns to checkout.");
+    }
+  }
+  if(fsBtn) fsBtn.addEventListener("click", enterFullscreen);
+  if(exitBtn) exitBtn.addEventListener("click", function(){ backToCheckout("checkout"); });
+  updateFsUi();
+  window.__checkoutPinballFullscreen = function(){
+    return { supported: fsSupported(), active: !!fsElement(), playing: playing() };
+  };
+
+  /* ---- in-game notifications (chat + order status) ----
+     Banner lives inside the frame wrapper, anchored at the TOP of the
+     game, so it shows in true full screen and never covers the
+     flipper/launch zones. Only fires while the game is in view or full
+     screen; old state never replays (chat dedupes upstream, status
+     baseline is set on first sight). */
+  var notifyTimer = null, notifyTarget = "statusPanel";
+  function hideNotify(){
+    if(notifyBox) notifyBox.classList.remove("show");
+    if(notifyTimer){ clearTimeout(notifyTimer); notifyTimer = null; }
+  }
+  function pinballNotify(title, body, kind, targetId){
+    if(!notifyBox || !playing()) return false;
+    byId("checkoutPinballNotifyTitle").textContent = title || "Carolina Dasher update";
+    byId("checkoutPinballNotifyBody").textContent = body || "";
+    notifyTarget = targetId || "statusPanel";
+    notifyBox.classList.add("show");
+    try{ if(navigator.vibrate) navigator.vibrate(60); }catch(e){}
+    if(notifyTimer) clearTimeout(notifyTimer);
+    /* chat/important stay long enough to notice mid-ball; minor status
+       clears itself. Dismiss ✕ never pauses or exits. */
+    notifyTimer = setTimeout(hideNotify, kind === "minor" ? 8000 : 30000);
+    return true;
+  }
+  if(notifyMain) notifyMain.addEventListener("click", function(){
+    hideNotify();
+    backToCheckout(notifyTarget); /* pauses in place, then way back */
+  });
+  if(notifyX) notifyX.addEventListener("click", function(e){
+    if(e) e.stopPropagation();
+    hideNotify();
+  });
+  window.__pinballNotify = pinballNotify;
+  window.__pinballPlaying = playing;
+
+  /* Status transitions off the existing order poll/render: signature
+     covers status, payment, shopping/delivery step and substitute
+     count. First sight = baseline only, never a popup. */
+  var lastSig = null, lastOrderKey = null, lastOos = 0;
+  window.__pinballStatusWatch = function(order){
+    try{
+      if(!order) return;
+      var key = (typeof myOrderId !== "undefined" && myOrderId) || "";
+      var oos = 0;
+      try{ oos = (typeof subOosItems === "function") ? subOosItems().length : 0; }catch(e){}
+      var sig = [order.status || "", order.paymentConfirmed ? 1 : 0,
+                 order.shoppingStatus || "", order.deliveryStep || "", oos].join("|");
+      if(key !== lastOrderKey){ lastOrderKey = key; lastSig = sig; lastOos = oos; return; }
+      if(sig === lastSig) return;
+      var prevOos = lastOos;
+      lastSig = sig; lastOos = oos;
+      if(!playing()) return; /* baseline moved on — no replay later */
+      if(oos > prevOos){
+        pinballNotify("🔄 Substitute needed",
+          "Something is out of stock — tap to pick a substitute or a refund.", "important", "subPickerBox");
+        return;
+      }
+      var info = (typeof statusInfo === "function") ? statusInfo(order) : null;
+      var title = "📦 Order update", body = info ? info.text : "", kind = "minor";
+      if(order.status === "accepted" && !order.paymentConfirmed){
+        title = "✅ Order accepted"; kind = "important";
+        body = "Pay Now is unlocked — tap to pay your exact total.";
+      } else if(order.status === "accepted" && order.paymentConfirmed &&
+                order.shoppingStatus !== "paid" && order.shoppingStatus !== "checking_out"){
+        title = "✅ Payment confirmed"; kind = "important";
+        body = info ? info.note : "Nick is shopping your order.";
+      } else if(order.shoppingStatus === "checking_out"){
+        title = "🧾 Nick is checking out"; body = "All items are scanned.";
+      } else if(order.shoppingStatus === "paid" || order.deliveryStep === "on_the_way"){
+        title = "🚗 Nick is on the way"; kind = "important";
+        body = "Your order is paid and headed to you.";
+      } else if(order.deliveryStep === "arrived_at_store"){
+        title = "🛒 Nick arrived at the store"; body = "Shopping your order now.";
+      } else if(order.status === "completed"){
+        title = "🎉 Delivered"; kind = "important";
+        body = "Your order has been delivered. Thanks for ordering!";
+      } else if(order.status === "queued"){
+        title = "⏳ You're in line"; body = "Nick is finishing another order — yours is next.";
+      } else if(order.status === "declined"){
+        title = "❌ Order declined"; kind = "important";
+        body = "Tap to see the details. No payment was taken unless already paid.";
+      }
+      pinballNotify(title, body, kind, "statusPanel");
+    }catch(e){}
+  };
 })();
 /* Auto-update (Dec 8 2026): a home-screen web app can keep running an old
    cached copy. Fetch this page fresh (cache-busting query + no-store;
