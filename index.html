@@ -890,6 +890,11 @@ body[data-page="about"] .topbar{display:none}
    and the "no menu yet" empty state are gone. Walmart and Food Lion untouched. */
 body[data-page="cart"] .main-nav{display:none}
 body[data-page="cart"] .top-btn{display:none !important} /* cust-18: fixed Top button sat on top of the checkout payHint text */
+/* cust-2026-12-14-07 (nick): no View cart/View checkout floating bar
+   anywhere inside Cart & Checkout — "why would I need a view cart
+   button when I'm already in the checkout space?" It only shows in
+   menu/store sections, where it takes you TO checkout. */
+body[data-page="cart"] .mobile-bar{display:none !important}
 #walletRow{display:none;gap:8px;margin:0 0 10px}
 #walletRow>*{flex:1 1 0;min-width:0}
 #walletDynamic>*{width:100%}
@@ -964,6 +969,20 @@ body[data-page="landing"] .top-btn{background:#DE0202}
 .checkout-pinball-placeholder button{background:#DE0202;color:#fff;border:0;border-radius:12px;padding:14px 22px;font-weight:900;min-height:52px;cursor:pointer}
 .checkout-pinball-frame.loaded .checkout-pinball-placeholder{display:none}
 body.pinball-in-view .mobile-bar,body.pinball-in-view .topbar,body.pinball-in-view .busy-banner,body.pinball-in-view .top-btn{opacity:0 !important;pointer-events:none !important}
+/* cust-2026-12-14-07 (nick iPhone test): the sticky TEST MODE banner
+   was NOT in the chrome-hide list, so it sat over the top of the game
+   and pushed the flippers/drain off the bottom of the screen. It is
+   chrome like the rest: hidden while the game is on screen, back the
+   moment Back to checkout is pressed. visibility (not display) keeps
+   its flow height so checkout never shifts. */
+body.pinball-in-view #testModeBanner,body.pinball-fullscreen #testModeBanner,body.pinball-scroll-lock #testModeBanner,body.pinball-fixed #testModeBanner{opacity:0 !important;visibility:hidden !important;pointer-events:none !important}
+/* iPhone: when the game scrolls into view (or Full screen is tapped)
+   the frame pins to the exact visible viewport — scoreboard, buttons
+   and the whole table fit one screen with nothing cut, in Safari and
+   Home Screen alike. Height tracks visualViewport via --pinball-vh.
+   Android/PC never get .pinball-fixed: their sizing is untouched. */
+body.pinball-fixed .checkout-pinball-frame{position:fixed;inset:0;width:100%;height:var(--pinball-vh,100dvh);min-height:0;z-index:80}
+body.pinball-fixed .checkout-pinball-exit{opacity:1;pointer-events:auto}
 /* cust-2026-12-14-02 (nick): true full screen + a clear way back +
    in-game notifications. New buttons get their own tap zones in the
    pinball head / over the frame's top corner; no checkout control moves.
@@ -978,7 +997,11 @@ body.pinball-in-view .mobile-bar,body.pinball-in-view .topbar,body.pinball-in-vi
 /* Back pill only while the game is in view / full screen (nick:
    it stuck around after being pressed). Hidden at checkout summary,
    returns when scrolling back down to the game. */
-body.pinball-in-view .checkout-pinball-exit,body.pinball-fullscreen .checkout-pinball-exit,body.pinball-scroll-lock .checkout-pinball-exit{opacity:1;pointer-events:auto}
+/* cust-2026-12-14-07 (nick): the Back pill must NOT appear inside
+   the checkout screen — only in full screen (true FS on PC/Android,
+   iPhone fixed fallback) as the way out. Embed view: no pill at all,
+   so nothing covers the game UI while scrolling checkout. */
+body.pinball-fullscreen .checkout-pinball-exit,body.pinball-fixed .checkout-pinball-exit{opacity:1;pointer-events:auto}
 .checkout-pinball-fsnote{position:absolute;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:6;width:min(92%,520px);background:rgba(1,25,61,.92);color:#fff;border:2px solid #2563EB;border-radius:14px;padding:12px 16px;font-weight:800;text-align:center;pointer-events:none;opacity:0;transition:opacity .2s ease}
 .checkout-pinball-fsnote.show{opacity:1}
 .checkout-pinball-notify{position:absolute;left:50%;top:calc(64px + env(safe-area-inset-top,0px));transform:translate(-50%,-16px);z-index:7;width:min(94%,540px);display:flex;align-items:stretch;gap:0;background:#fff;color:#01193D;border:3px solid #DE0202;border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.55);opacity:0;pointer-events:none;transition:opacity .2s ease,transform .2s ease;overflow:hidden}
@@ -1010,7 +1033,7 @@ html.is-iphone .checkout-pinball-head h3{font-size:22px}
 html.is-iphone .checkout-pinball-head p{font-size:14px}
 html.is-iphone .checkout-pinball-frame{height:100svh}
 html.is-iphone.is-standalone .checkout-pinball-frame{height:100dvh}
-html.is-iphone .checkout-pinball-exit{top:6px;right:6px;padding:6px 10px;font-size:12px;min-height:36px}
+html.is-iphone .checkout-pinball-exit{top:5px;right:6px;padding:5px 9px;font-size:11px;min-height:30px}
 html.is-iphone .checkout-pinball-notify,html.is-iphone .checkout-pinball-fsnote{top:50px}
 html.is-iphone.is-standalone .checkout-pinball-exit{top:calc(8px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px))}
 html.is-iphone.is-standalone .checkout-pinball-notify,html.is-iphone.is-standalone .checkout-pinball-fsnote{top:calc(56px + env(safe-area-inset-top,0px))}
@@ -26582,7 +26605,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-14-06";
+var MENU_VERSION = "cust-2026-12-14-07";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -33723,6 +33746,16 @@ menuDataPrepCust().then(function(){ update(); squareCardVisibility(); showPage(_
      to the real visible height — grow-only while playing, reset on
      rotation, so the table never shrinks under the player's thumbs. */
   var lockedH = 0, vvTimer = null;
+  function setVh(){
+    if(window.visualViewport)
+      document.documentElement.style.setProperty("--pinball-vh", Math.round(window.visualViewport.height) + "px");
+  }
+  setVh();
+  if(window.visualViewport){
+    window.visualViewport.addEventListener("resize", setVh);
+    window.visualViewport.addEventListener("scroll", setVh);
+  }
+  window.addEventListener("orientationchange", function(){ setTimeout(setVh, 120); setTimeout(setVh, 400); });
   function lockFrameH(){
     if(!dev.iphone || dev.standalone || !window.visualViewport) return;
     var h = Math.round(window.visualViewport.height);
@@ -33744,6 +33777,34 @@ menuDataPrepCust().then(function(){ update(); squareCardVisibility(); showPage(_
     if(loaded) frame.classList.add("loaded");
   });
   if(btn) btn.addEventListener("click", loadPinball);
+  /* iPhone fixed fit (cust-2026-12-14-07): the frame is exactly one
+     visible screen, pinned. A spacer keeps the page height so
+     checkout layout/tap zones never move underneath. */
+  var pinballSection = byId("checkoutPinball");
+  var fixedOn = false, fixedSuppressed = false;
+  function enterFixed(){
+    if(!dev.iphone || fixedOn) return;
+    loadPinball(); setVh();
+    if(pinballSection) pinballSection.style.minHeight = pinballSection.offsetHeight + "px";
+    fixedOn = true;
+    document.body.classList.add("pinball-fixed");
+    tellGameFullscreen(true);
+    document.body.classList.add("pinball-in-view");
+    lockScroll();
+    /* an important update that arrived while away pops now, once */
+    try{
+      if(window.__pinballStatusWatch && typeof myOrder !== "undefined" && myOrder)
+        window.__pinballStatusWatch(myOrder);
+    }catch(e){}
+  }
+  function exitFixed(){
+    if(!fixedOn) return;
+    fixedOn = false; fixedSuppressed = true;
+    document.body.classList.remove("pinball-fixed");
+    tellGameFullscreen(false);
+    if(pinballSection) pinballSection.style.minHeight = "";
+  }
+  window.__checkoutPinballFixed = function(){ return fixedOn; };
   if("IntersectionObserver" in window){
     new IntersectionObserver(function(es){
       var e = es[0];
@@ -33755,9 +33816,21 @@ menuDataPrepCust().then(function(){ update(); squareCardVisibility(); showPage(_
       /* just pressed Back: don't let the observer re-show the pill
          mid-scroll while the frame is still partly on screen */
       if(inView && Date.now() < (window.__pinballLeavingUntil || 0)) inView = false;
-      document.body.classList.toggle("pinball-in-view", !!inView);
+      document.body.classList.toggle("pinball-in-view", !!inView || fixedOn);
+      if(e.intersectionRatio < 0.2) fixedSuppressed = false;
       if(inView){ loadPinball(); lockFrameH(); }
-    }, {threshold:[0,0.35,0.6]}).observe(frame);
+      /* iPhone embed fit: frame is one visible screen tall; when it
+         scrolls (downward) to nearly filling the screen, snap its top
+         to the viewport top so scoreboard..drain all fit with nothing
+         cut and no pill over the UI. Full screen is the button's job. */
+      var sy = window.scrollY || 0, goingDown = sy >= (window.__pinballLastY || 0);
+      window.__pinballLastY = sy;
+      if(dev.iphone && inView && goingDown && e.intersectionRatio >= 0.85 && !fixedOn &&
+         Date.now() >= (window.__pinballLeavingUntil || 0)){
+        var ft = frame.getBoundingClientRect().top;
+        if(Math.abs(ft) > 2) window.scrollBy(0, ft);
+      }
+    }, {threshold:[0,0.2,0.35,0.6,0.85]}).observe(frame);
   } else {
     loadPinball();
   }
@@ -33768,10 +33841,11 @@ menuDataPrepCust().then(function(){ update(); squareCardVisibility(); showPage(_
   function fsSupported(){ return !!(frame.requestFullscreen || frame.webkitRequestFullscreen); }
   function playing(){
     return document.body.dataset.page === "cart" &&
-      (document.body.classList.contains("pinball-in-view") || !!fsElement());
+      (fixedOn || document.body.classList.contains("pinball-in-view") || !!fsElement());
   }
   function updateFsUi(){
     var on = !!fsElement();
+    tellGameFullscreen(on || fixedOn);
     if(!on && typeof unlockScroll === "function") unlockScroll(true); /* Esc/system exit */
     document.body.classList.toggle("pinball-fullscreen", on);
     if(fsBtn) fsBtn.textContent = on ? "✕ Exit full screen" : "⛶ Full screen";
@@ -33824,6 +33898,12 @@ menuDataPrepCust().then(function(){ update(); squareCardVisibility(); showPage(_
     window.scrollTo({top: Math.max(0, y), behavior:"smooth"});
     if(id === "chatBox") landOnChat();
   }
+  function tellGameFullscreen(on){
+    try{
+      if(iframe.contentWindow)
+        iframe.contentWindow.postMessage({type:"pinball-fullscreen", on:!!on}, "https://chuchee93.github.io");
+    }catch(e){}
+  }
   function pauseGame(){
     try{
       if(iframe.contentWindow)
@@ -33873,6 +33953,7 @@ menuDataPrepCust().then(function(){ update(); squareCardVisibility(); showPage(_
   }, {passive:false});
   function backToCheckout(targetId){
     pauseGame(); /* leaving the game never loses the ball */
+    exitFixed();
     /* Back pill disappears the moment it's pressed (nick) — it only
        returns when the game is scrolled back into view / full screen */
     window.__pinballLeavingUntil = Date.now() + 1400;
@@ -33884,6 +33965,7 @@ menuDataPrepCust().then(function(){ update(); squareCardVisibility(); showPage(_
   }
   function enterFullscreen(){
     loadPinball();
+    if(dev.iphone){ fixedSuppressed = false; enterFixed(); return; }
     if(fsElement()){ backToCheckout("cartLines"); return; }
     try{ frame.scrollIntoView({block:"start"}); }catch(e){}
     lockScroll(); /* true full screen or iPhone fallback: no page scroll */
@@ -33991,9 +34073,17 @@ menuDataPrepCust().then(function(){ update(); squareCardVisibility(); showPage(_
   }
   window.__pinballNotifyOnce = function(orderId, ev, title, body, kind, targetId){
     if(eventSeen(orderId, ev)) return false;
-    markEvent(orderId, ev);
-    if(!playing()) return false; /* seen while away — no replay later */
-    return pinballNotify(title, body, kind, targetId);
+    /* cust-2026-12-14-07 (nick saw no notifications): the event used to
+       be marked seen BEFORE the playing check, so a transition that
+       landed while he was up at checkout (or the oversized game was
+       under the 35% in-view line) was consumed forever and never
+       popped. Now an event is only marked once it actually shows;
+       until then it stays pending and pops once when the game is on
+       screen. Still once per order — a shown event never re-pops. */
+    if(!playing()) return false;
+    var shown = pinballNotify(title, body, kind, targetId);
+    if(shown) markEvent(orderId, ev);
+    return shown;
   };
 
   var lastOrderKey = null, baselineDone = false;
@@ -34013,15 +34103,24 @@ menuDataPrepCust().then(function(){ update(); squareCardVisibility(); showPage(_
       if(order.shoppingStatus === "checking_out") events.push(["checking_out","🧾 Nick is checking out","All items are scanned.","minor","statusPanel"]);
       if(order.shoppingStatus === "paid" || order.deliveryStep === "on_the_way") events.push(["on_the_way","🚗 Nick is on the way","Your order is paid and headed to you.","important","statusPanel"]);
       if(oos > 0) events.push(["substitute:" + oos,"🔄 Substitute needed","Something is out of stock — tap to pick a substitute or a refund.","important","subPickerBox"]);
+      if(order.status === "completed" || order.status === "declined"){
+        /* journey is over: arrived/checking-out/on-the-way are stale —
+           never pop them ahead of completed/declined */
+        events = events.filter(function(e){ return ["arrived","checking_out","on_the_way","queued"].indexOf(e[0]) < 0; });
+        ["arrived","checking_out","on_the_way","queued"].forEach(function(ev){ markEvent(key, ev); });
+      }
       if(order.status === "completed") events.push(["completed","🎉 Order completed","Your order has been delivered. Thanks for ordering!","important","statusPanel"]);
       if(hasPhoto) events.push(["dropoff_photo","📷 Drop-off photo","Nick took a photo of your delivered order — tap to see it.","important","dropoffPhotoBox"]);
       if(order.status === "declined") events.push(["declined","❌ Order declined","Tap to see the details. No payment was taken unless already paid.","important","statusPanel"]);
       if(key !== lastOrderKey){
-        /* first sight of this order = baseline: everything already true
-           is marked seen, never popped. Only later transitions fire. */
+        /* First sight of this order: minor state baselines silently.
+           Important events (accepted/declined/completed/photo/payment)
+           are NOT swallowed — if the page loaded after acceptance, the
+           popup still fires once when the game is on screen (nick's
+           test order was already accepted on first sight and he never
+           saw a notification). Dedupe still caps each at once. */
         lastOrderKey = key; baselineDone = true;
-        events.forEach(function(e){ markEvent(key, e[0]); });
-        return;
+        events.forEach(function(e){ if(e[3] === "minor") markEvent(key, e[0]); });
       }
       events.forEach(function(e){
         window.__pinballNotifyOnce(key, e[0], e[1], e[2], e[3], e[4]);
