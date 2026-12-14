@@ -1542,7 +1542,7 @@ body.pinball-scroll-lock{position:fixed;left:0;right:0;width:100%;overflow:hidde
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 14, 2026 · Version cust-2026-12-14-04</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 14, 2026 · Version cust-2026-12-14-05</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -26578,7 +26578,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-14-04";
+var MENU_VERSION = "cust-2026-12-14-05";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -29894,6 +29894,7 @@ function showDeclinedWiped(reason){
   // the customer why, and the notice carries the same reason. A manual
   // decline (no reason) shows the standard notice with no pop-up.
   declinedWiped = true;
+  var declinedOrderId = myOrderId;
   declinedReason = reason || null;
   declinedWasSquare = !!(myOrder && isSquareMethod(myOrder.paymentMethod));
   declinedWasPaid = !!(myOrder && (myOrder.paymentConfirmed || (Number(myOrder.refundedTotal)||0) > 0));
@@ -29918,8 +29919,8 @@ function showDeclinedWiped(reason){
   update();
   /* cust-2026-12-14-02 (nick): the declined popup can't show inside
      full-screen pinball — pop the notification over the game instead. */
-  if(window.__pinballNotify)
-    window.__pinballNotify("❌ Order declined",
+  if(window.__pinballNotifyOnce)
+    window.__pinballNotifyOnce(declinedOrderId, "declined", "❌ Order declined",
       "Nick isn't able to take this order right now — tap to see the details.",
       "important", "statusPanel");
 }
@@ -33905,83 +33906,107 @@ menuDataPrepCust().then(function(){ update(); squareCardVisibility(); showPage(_
      flipper/launch zones. Only fires while the game is in view or full
      screen; old state never replays (chat dedupes upstream, status
      baseline is set on first sight). */
-  var notifyTimer = null, notifyTarget = "statusPanel";
+  var notifyTimer = null, notifyTarget = "statusPanel", notifyQueue = [], notifyShowing = false;
   function hideNotify(){
     if(notifyBox) notifyBox.classList.remove("show");
     if(notifyTimer){ clearTimeout(notifyTimer); notifyTimer = null; }
+    notifyShowing = false;
+    if(notifyQueue.length){
+      var n = notifyQueue.shift();
+      setTimeout(function(){ pinballNotify(n.title, n.body, n.kind, n.targetId); }, 350);
+    }
   }
   function pinballNotify(title, body, kind, targetId){
     if(!notifyBox || !playing()) return false;
+    if(notifyShowing){ notifyQueue.push({title:title, body:body, kind:kind, targetId:targetId}); return true; }
+    notifyShowing = true;
     byId("checkoutPinballNotifyTitle").textContent = title || "Carolina Dasher update";
     byId("checkoutPinballNotifyBody").textContent = body || "";
     notifyTarget = targetId || "statusPanel";
     notifyBox.classList.add("show");
     try{ if(navigator.vibrate) navigator.vibrate(60); }catch(e){}
     if(notifyTimer) clearTimeout(notifyTimer);
-    /* chat/important stay long enough to notice mid-ball; minor status
-       clears itself. Dismiss ✕ never pauses or exits. */
     notifyTimer = setTimeout(hideNotify, kind === "minor" ? 8000 : 30000);
     return true;
   }
   if(notifyMain) notifyMain.addEventListener("click", function(){
+    notifyQueue = [];
     hideNotify();
     backToCheckout(notifyTarget); /* pauses in place, then way back */
   });
   if(notifyX) notifyX.addEventListener("click", function(e){
     if(e) e.stopPropagation();
-    hideNotify();
+    hideNotify(); /* dismiss shows next queued update, never pauses */
   });
   window.__pinballNotify = pinballNotify;
   window.__pinballPlaying = playing;
 
-  /* Status transitions off the existing order poll/render: signature
-     covers status, payment, shopping/delivery step and substitute
-     count. First sight = baseline only, never a popup. */
-  var lastSig = null, lastOrderKey = null, lastOos = 0;
+  /* Once-per-order event dedupe (cust-2026-12-14-05, nick testing):
+     acceptance popped up repeatedly because ANY signature change while
+     accepted (shopping step, delivery step, substitute count) re-titled
+     itself "Order accepted". Now each event fires once per order id,
+     persisted in sessionStorage so poll repeats, reloads, and
+     fullscreen exit/re-enter never re-pop. A new order id starts fresh.
+     Completed never fired because paid/on-the-way branches shadowed it,
+     and the drop-off photo was not watched at all — both are events now. */
+  var NOTIFIED_KEY = "snackdash-pinball-notified";
+  function notifiedMap(){
+    try{ return JSON.parse(sessionStorage.getItem(NOTIFIED_KEY) || "{}") || {}; }catch(e){ return {}; }
+  }
+  function eventSeen(orderId, ev){
+    if(!orderId) return false;
+    var m = notifiedMap();
+    return !!(m[orderId] && m[orderId].indexOf(ev) >= 0);
+  }
+  function markEvent(orderId, ev){
+    if(!orderId) return;
+    try{
+      var m = notifiedMap();
+      if(!m[orderId]) m[orderId] = [];
+      if(m[orderId].indexOf(ev) < 0) m[orderId].push(ev);
+      /* keep only the latest few orders so storage never grows */
+      var keys = Object.keys(m);
+      while(keys.length > 4){ delete m[keys.shift()]; }
+      sessionStorage.setItem(NOTIFIED_KEY, JSON.stringify(m));
+    }catch(e){}
+  }
+  window.__pinballNotifyOnce = function(orderId, ev, title, body, kind, targetId){
+    if(eventSeen(orderId, ev)) return false;
+    markEvent(orderId, ev);
+    if(!playing()) return false; /* seen while away — no replay later */
+    return pinballNotify(title, body, kind, targetId);
+  };
+
+  var lastOrderKey = null, baselineDone = false;
   window.__pinballStatusWatch = function(order){
     try{
       if(!order) return;
       var key = (typeof myOrderId !== "undefined" && myOrderId) || "";
+      if(!key) return;
       var oos = 0;
       try{ oos = (typeof subOosItems === "function") ? subOosItems().length : 0; }catch(e){}
-      var sig = [order.status || "", order.paymentConfirmed ? 1 : 0,
-                 order.shoppingStatus || "", order.deliveryStep || "", oos].join("|");
-      if(key !== lastOrderKey){ lastOrderKey = key; lastSig = sig; lastOos = oos; return; }
-      if(sig === lastSig) return;
-      var prevOos = lastOos;
-      lastSig = sig; lastOos = oos;
-      if(!playing()) return; /* baseline moved on — no replay later */
-      if(oos > prevOos){
-        pinballNotify("🔄 Substitute needed",
-          "Something is out of stock — tap to pick a substitute or a refund.", "important", "subPickerBox");
+      var hasPhoto = !!(order.deliveryPhotoDataUrl || order.dropoffPhotoUrl);
+      var events = [];
+      if(order.status === "queued") events.push(["queued","⏳ You're in line","Nick is finishing another order — yours is next.","minor","statusPanel"]);
+      if(order.status === "accepted") events.push(["accepted","✅ Order accepted","Pay Now is unlocked — tap to pay your exact total.","important","statusPanel"]);
+      if(order.status === "accepted" && order.paymentConfirmed) events.push(["payment","✅ Payment confirmed","Nick is shopping your order.","important","statusPanel"]);
+      if(order.deliveryStep === "arrived_at_store") events.push(["arrived","🛒 Nick arrived at the store","Shopping your order now.","minor","statusPanel"]);
+      if(order.shoppingStatus === "checking_out") events.push(["checking_out","🧾 Nick is checking out","All items are scanned.","minor","statusPanel"]);
+      if(order.shoppingStatus === "paid" || order.deliveryStep === "on_the_way") events.push(["on_the_way","🚗 Nick is on the way","Your order is paid and headed to you.","important","statusPanel"]);
+      if(oos > 0) events.push(["substitute:" + oos,"🔄 Substitute needed","Something is out of stock — tap to pick a substitute or a refund.","important","subPickerBox"]);
+      if(order.status === "completed") events.push(["completed","🎉 Order completed","Your order has been delivered. Thanks for ordering!","important","statusPanel"]);
+      if(hasPhoto) events.push(["dropoff_photo","📷 Drop-off photo","Nick took a photo of your delivered order — tap to see it.","important","dropoffPhotoBox"]);
+      if(order.status === "declined") events.push(["declined","❌ Order declined","Tap to see the details. No payment was taken unless already paid.","important","statusPanel"]);
+      if(key !== lastOrderKey){
+        /* first sight of this order = baseline: everything already true
+           is marked seen, never popped. Only later transitions fire. */
+        lastOrderKey = key; baselineDone = true;
+        events.forEach(function(e){ markEvent(key, e[0]); });
         return;
       }
-      var info = (typeof statusInfo === "function") ? statusInfo(order) : null;
-      var title = "📦 Order update", body = info ? info.text : "", kind = "minor";
-      if(order.status === "accepted" && !order.paymentConfirmed){
-        title = "✅ Order accepted"; kind = "important";
-        body = "Pay Now is unlocked — tap to pay your exact total.";
-      } else if(order.status === "accepted" && order.paymentConfirmed &&
-                order.shoppingStatus !== "paid" && order.shoppingStatus !== "checking_out"){
-        title = "✅ Payment confirmed"; kind = "important";
-        body = info ? info.note : "Nick is shopping your order.";
-      } else if(order.shoppingStatus === "checking_out"){
-        title = "🧾 Nick is checking out"; body = "All items are scanned.";
-      } else if(order.shoppingStatus === "paid" || order.deliveryStep === "on_the_way"){
-        title = "🚗 Nick is on the way"; kind = "important";
-        body = "Your order is paid and headed to you.";
-      } else if(order.deliveryStep === "arrived_at_store"){
-        title = "🛒 Nick arrived at the store"; body = "Shopping your order now.";
-      } else if(order.status === "completed"){
-        title = "🎉 Delivered"; kind = "important";
-        body = "Your order has been delivered. Thanks for ordering!";
-      } else if(order.status === "queued"){
-        title = "⏳ You're in line"; body = "Nick is finishing another order — yours is next.";
-      } else if(order.status === "declined"){
-        title = "❌ Order declined"; kind = "important";
-        body = "Tap to see the details. No payment was taken unless already paid.";
-      }
-      pinballNotify(title, body, kind, "statusPanel");
+      events.forEach(function(e){
+        window.__pinballNotifyOnce(key, e[0], e[1], e[2], e[3], e[4]);
+      });
     }catch(e){}
   };
 })();
