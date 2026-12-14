@@ -1006,8 +1006,8 @@ html.is-iphone .checkout-pinball-head h3{font-size:22px}
 html.is-iphone .checkout-pinball-head p{font-size:14px}
 html.is-iphone .checkout-pinball-frame{height:100svh}
 html.is-iphone.is-standalone .checkout-pinball-frame{height:100dvh}
-html.is-iphone .checkout-pinball-exit{top:8px;right:8px;padding:7px 11px;font-size:13px;min-height:40px}
-html.is-iphone .checkout-pinball-notify,html.is-iphone .checkout-pinball-fsnote{top:56px}
+html.is-iphone .checkout-pinball-exit{top:6px;right:6px;padding:6px 10px;font-size:12px;min-height:36px}
+html.is-iphone .checkout-pinball-notify,html.is-iphone .checkout-pinball-fsnote{top:50px}
 html.is-iphone.is-standalone .checkout-pinball-exit{top:calc(8px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px))}
 html.is-iphone.is-standalone .checkout-pinball-notify,html.is-iphone.is-standalone .checkout-pinball-fsnote{top:calc(56px + env(safe-area-inset-top,0px))}
 /* Scroll-lock while full screen / iPhone fallback fills the screen:
@@ -1542,7 +1542,7 @@ body.pinball-scroll-lock{position:fixed;left:0;right:0;width:100%;overflow:hidde
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 14, 2026 · Version cust-2026-12-14-03</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 14, 2026 · Version cust-2026-12-14-04</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -26578,7 +26578,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-14-03";
+var MENU_VERSION = "cust-2026-12-14-04";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
