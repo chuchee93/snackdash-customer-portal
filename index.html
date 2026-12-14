@@ -11,6 +11,39 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
 <meta name="theme-color" content="#01193D" />
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png" />
+<script>
+/* Device detection (cust-2026-12-14-03, nick): feature-first, UA only
+   where there is no feature to ask. iPhone/iPod name themselves in the
+   UA. iPads on iPadOS 13+ masquerade as a Mac, so MacIntel platform +
+   multi-touch = iPad (iOS, but NOT iPhone). Standalone = opened from
+   the Home Screen icon (navigator.standalone on iOS, display-mode
+   elsewhere). Safari vs in-app: real Safari carries a Safari token;
+   WKWebView in-app browsers do not. Classes drive pinball fit only —
+   nothing else in the portal moves. window.__cdDevice is the readout. */
+(function(){
+  var ua = navigator.userAgent || "", p = navigator.platform || "";
+  var touch = navigator.maxTouchPoints || 0;
+  var iphone = /iPhone|iPod/.test(ua);
+  var ipad = /iPad/.test(ua) || (p === "MacIntel" && touch > 1);
+  var ios = iphone || ipad;
+  var standalone = !!navigator.standalone ||
+    !!(window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+  var otherIosBrowser = /CriOS|FxiOS|EdgiOS|OPiOS/.test(ua);
+  var safari = ios && /Safari/.test(ua) && !otherIosBrowser;
+  var inApp = ios && !safari && !otherIosBrowser;
+  var android = /Android/.test(ua);
+  window.__cdDevice = {iphone:iphone, ipad:ipad, ios:ios, android:android,
+    safari:safari, inApp:inApp, standalone:standalone, touch:touch};
+  var c = document.documentElement.classList;
+  if(iphone) c.add("is-iphone");
+  if(ipad) c.add("is-ipad");
+  if(ios) c.add("is-ios");
+  if(android) c.add("is-android");
+  if(safari) c.add("is-safari");
+  if(inApp) c.add("is-inapp");
+  if(standalone) c.add("is-standalone");
+})();
+</script>
 <title>Carolina Dasher Customer Portal — Clinton, NC</title>
 <script src="https://web.squarecdn.com/v1/square.js"></script>
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
@@ -956,6 +989,34 @@ body.pinball-in-view .mobile-bar,body.pinball-in-view .topbar,body.pinball-in-vi
   .checkout-pinball-head{padding-left:14px;padding-right:14px}
   .checkout-pinball-frame{min-height:0}
 }
+/* cust-2026-12-14-03 (nick): iPhone fit. Safari's toolbar animates as
+   you scroll, and 100dvh tracks it frame by frame — the game kept
+   resizing mid-play. Baseline is now 100svh (toolbar-shown height,
+   stable); JS then locks the frame up to the real visible height once
+   the toolbar settles away, and never shrinks it while playing.
+   Home-screen (standalone) has no toolbar: full 100dvh, and only
+   there do safe-area insets apply — in Safari the frame top is below
+   the Dynamic Island already, so adding the inset double-counted it
+   and pushed the Back pill down over the score. */
+.checkout-pinball{overflow:hidden;max-width:100vw}
+.checkout-pinball-frame:fullscreen{height:100% !important}
+.checkout-pinball-frame:-webkit-full-screen{height:100% !important}
+html.is-iphone .checkout-pinball{margin-top:18px;padding-top:14px}
+html.is-iphone .checkout-pinball-head h3{font-size:22px}
+html.is-iphone .checkout-pinball-head p{font-size:14px}
+html.is-iphone .checkout-pinball-frame{height:100svh}
+html.is-iphone.is-standalone .checkout-pinball-frame{height:100dvh}
+html.is-iphone .checkout-pinball-exit{top:8px;right:8px;padding:7px 11px;font-size:13px;min-height:40px}
+html.is-iphone .checkout-pinball-notify,html.is-iphone .checkout-pinball-fsnote{top:56px}
+html.is-iphone.is-standalone .checkout-pinball-exit{top:calc(8px + env(safe-area-inset-top,0px));right:calc(8px + env(safe-area-inset-right,0px))}
+html.is-iphone.is-standalone .checkout-pinball-notify,html.is-iphone.is-standalone .checkout-pinball-fsnote{top:calc(56px + env(safe-area-inset-top,0px))}
+/* Scroll-lock while full screen / iPhone fallback fills the screen:
+   checkout page is frozen in place (position:fixed at the captured
+   scrollY) so swiping on or around the game can't scroll it. Back,
+   notification press, or Esc unlocks and restores the exact spot. */
+body.pinball-scroll-lock{position:fixed;left:0;right:0;width:100%;overflow:hidden;overscroll-behavior:none}
+.checkout-pinball-frame{touch-action:none;overscroll-behavior:none}
+.checkout-pinball-frame iframe{touch-action:none}
 </style>
 </head>
 <body>
@@ -1448,7 +1509,7 @@ body.pinball-in-view .mobile-bar,body.pinball-in-view .topbar,body.pinball-in-vi
         <p>Free Space Cadet Pinball, right here on checkout. Beat the top score and post your name to the leaderboard.</p>
         <div class="checkout-pinball-actions">
           <button type="button" class="checkout-pinball-fsbtn" id="checkoutPinballFsBtn">⛶ Full screen</button>
-          <span class="checkout-pinball-fshint">PC &amp; Android: true full screen. iPhone: fills your screen right here — the ✕ Back button always brings you back to checkout. Chat &amp; order updates pop up over the game.</span>
+          <span class="checkout-pinball-fshint" id="checkoutPinballFsHint">PC &amp; Android: true full screen. iPhone: fills your screen right here — the ✕ Back button always brings you back to checkout. Chat &amp; order updates pop up over the game.</span>
         </div>
       </div>
       <div class="checkout-pinball-frame" id="checkoutPinballFrame">
@@ -1481,7 +1542,7 @@ body.pinball-in-view .mobile-bar,body.pinball-in-view .topbar,body.pinball-in-vi
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 14, 2026 · Version cust-2026-12-14-02</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 14, 2026 · Version cust-2026-12-14-03</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -26517,7 +26578,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-14-02";
+var MENU_VERSION = "cust-2026-12-14-03";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -33633,12 +33694,47 @@ menuDataPrepCust().then(function(){ update(); squareCardVisibility(); showPage(_
   var notifyMain = byId("checkoutPinballNotifyMain");
   var notifyX = byId("checkoutPinballNotifyX");
   if(!frame || !iframe) return;
+  var dev = window.__cdDevice || {};
+  var fsHint = byId("checkoutPinballFsHint");
+  if(fsHint && dev.iphone){
+    fsHint.textContent = dev.standalone
+      ? "You're in the Home Screen app — pinball fills your whole screen. The ✕ Back button always brings you back to checkout. Chat & order updates pop up over the game."
+      : "iPhone: pinball fills your screen right here. For true full screen, add Carolina Dasher to your Home Screen and open it from the icon. The ✕ Back button always brings you back to checkout.";
+  }
   var loaded = false;
   function loadPinball(){
     if(loaded) return;
     loaded = true;
-    iframe.src = "https://chuchee93.github.io/space-cadet-pinball/?embed=carolina-dasher";
+    /* tell the game what the portal already knows: inside an iframe
+       navigator.standalone can't see the parent's Home Screen mode */
+    var q = "?embed=carolina-dasher";
+    if(dev.iphone) q += "&iphone=1";
+    if(dev.standalone) q += "&standalone=1";
+    iframe.src = "https://chuchee93.github.io/space-cadet-pinball/" + q;
   }
+  /* iPhone Safari fit (cust-2026-12-14-03): CSS baseline is 100svh so
+     the frame never jumps while the toolbar animates. Once the game
+     is in view and the toolbar has settled away, lock the frame up
+     to the real visible height — grow-only while playing, reset on
+     rotation, so the table never shrinks under the player's thumbs. */
+  var lockedH = 0, vvTimer = null;
+  function lockFrameH(){
+    if(!dev.iphone || dev.standalone || !window.visualViewport) return;
+    var h = Math.round(window.visualViewport.height);
+    if(h > lockedH){ lockedH = h; frame.style.height = h + "px"; }
+  }
+  if(dev.iphone && !dev.standalone && window.visualViewport){
+    window.visualViewport.addEventListener("resize", function(){
+      if(!document.body.classList.contains("pinball-in-view")) return;
+      if(vvTimer) clearTimeout(vvTimer);
+      vvTimer = setTimeout(lockFrameH, 180);
+    });
+    window.addEventListener("orientationchange", function(){
+      lockedH = 0; frame.style.height = "";
+      setTimeout(lockFrameH, 350);
+    });
+  }
+  window.__checkoutPinballLockH = lockFrameH;
   iframe.addEventListener("load", function(){
     if(loaded) frame.classList.add("loaded");
   });
@@ -33652,7 +33748,7 @@ menuDataPrepCust().then(function(){ update(); squareCardVisibility(); showPage(_
       var e = es[0];
       var inView = document.body.dataset.page === "cart" && e.isIntersecting && e.intersectionRatio >= 0.35;
       document.body.classList.toggle("pinball-in-view", !!inView);
-      if(inView) loadPinball();
+      if(inView){ loadPinball(); lockFrameH(); }
     }, {threshold:[0,0.35,0.6]}).observe(frame);
   } else {
     loadPinball();
@@ -33668,6 +33764,7 @@ menuDataPrepCust().then(function(){ update(); squareCardVisibility(); showPage(_
   }
   function updateFsUi(){
     var on = !!fsElement();
+    if(!on && typeof unlockScroll === "function") unlockScroll(true); /* Esc/system exit */
     document.body.classList.toggle("pinball-fullscreen", on);
     if(fsBtn) fsBtn.textContent = on ? "✕ Exit full screen" : "⛶ Full screen";
     if(exitBtn) exitBtn.textContent = on ? "✕ Exit full screen" : "✕ Back to checkout";
@@ -33682,15 +33779,42 @@ menuDataPrepCust().then(function(){ update(); squareCardVisibility(); showPage(_
     if(fsNoteTimer) clearTimeout(fsNoteTimer);
     fsNoteTimer = setTimeout(function(){ fsNote.classList.remove("show"); }, 5000);
   }
+  function headerOffset(){
+    var t = document.querySelector(".topbar");
+    return ((t && t.getClientRects().length) ? t.getBoundingClientRect().height : 0) + 8;
+  }
+  function landOnChat(){
+    /* straight to the newest message: pin the list to its bottom,
+       flash the last bubble, then nudge the page so it's in view */
+    var box = byId("chatMsgs"); if(!box) return;
+    box.scrollTop = box.scrollHeight;
+    var last = box.lastElementChild; if(!last) return;
+    last.style.outline = "3px solid #DE0202";
+    last.style.outlineOffset = "2px";
+    setTimeout(function(){ last.style.outline = ""; last.style.outlineOffset = ""; }, 2600);
+    setTimeout(function(){
+      box.scrollTop = box.scrollHeight;
+      var r = last.getBoundingClientRect();
+      if(r.bottom > window.innerHeight - 8)
+        window.scrollBy({top: r.bottom - window.innerHeight + 16, behavior:"smooth"});
+      else if(r.top < headerOffset())
+        window.scrollBy({top: r.top - headerOffset() - 8, behavior:"smooth"});
+    }, 480);
+  }
   function scrollToEl(id){
     var el = byId(id);
-    /* chat/status may be hidden (no accepted order yet) — fall back to
-       the status panel, then the top of checkout, never scroll nowhere */
+    /* Back lands on the order summary (cart lines + fee note). Empty
+       cart = no summary to show, so fall back to status, then the
+       top of checkout — never scroll nowhere, never hide the target
+       under the sticky header. */
+    if(id === "cartLines" && (!el || !el.getClientRects().length ||
+       el.getBoundingClientRect().height < 4)) el = byId("statusPanel");
     if(!el || !el.getClientRects().length) el = byId("statusPanel");
     if(!el || !el.getClientRects().length) el = byId("checkout");
     if(!el) { window.scrollTo({top:0, behavior:"smooth"}); return; }
-    var y = el.getBoundingClientRect().top + window.scrollY - 8;
+    var y = el.getBoundingClientRect().top + window.scrollY - headerOffset();
     window.scrollTo({top: Math.max(0, y), behavior:"smooth"});
+    if(id === "chatBox") landOnChat();
   }
   function pauseGame(){
     try{
@@ -33709,14 +33833,48 @@ menuDataPrepCust().then(function(){ update(); squareCardVisibility(); showPage(_
     }catch(e){ setTimeout(finish, 60); }
     setTimeout(finish, 600); /* never trap the customer in full screen */
   }
+  /* Scroll-lock: freeze checkout behind the game. position:fixed at
+     the captured scrollY is the iOS-proof way — overflow:hidden alone
+     doesn't stop Safari touch scrolling. Unlock restores the spot. */
+  var scrollLocked = false, lockedY = 0;
+  function lockScroll(){
+    if(scrollLocked) return;
+    scrollLocked = true;
+    lockedY = window.scrollY || window.pageYOffset || 0;
+    document.body.style.top = (-lockedY) + "px";
+    document.body.classList.add("pinball-scroll-lock");
+  }
+  function unlockScroll(restore){
+    if(!scrollLocked) return;
+    scrollLocked = false;
+    document.body.classList.remove("pinball-scroll-lock");
+    document.body.style.top = "";
+    if(restore !== false) window.scrollTo(0, lockedY);
+  }
+  window.__checkoutPinballScrollLocked = function(){ return scrollLocked; };
+  /* swipes starting on the frame (outside its buttons) never scroll
+     checkout; leaderboard scrolling happens inside the game iframe,
+     whose touch events never reach this handler */
+  frame.addEventListener("touchmove", function(e){
+    if(!scrollLocked) return;
+    if(e.target && e.target.closest && e.target.closest("button,.checkout-pinball-notify")) return;
+    if(e.cancelable) e.preventDefault();
+  }, {passive:false});
+  window.addEventListener("wheel", function(e){
+    if(scrollLocked && e.cancelable) e.preventDefault();
+  }, {passive:false});
   function backToCheckout(targetId){
     pauseGame(); /* leaving the game never loses the ball */
-    exitFsThen(function(){ scrollToEl(targetId || "checkout"); });
+    exitFsThen(function(){
+      unlockScroll(false);
+      scrollToEl(targetId || "cartLines");
+    });
   }
   function enterFullscreen(){
     loadPinball();
-    if(fsElement()){ backToCheckout("checkout"); return; }
+    if(fsElement()){ backToCheckout("cartLines"); return; }
     try{ frame.scrollIntoView({block:"start"}); }catch(e){}
+    lockScroll(); /* true full screen or iPhone fallback: no page scroll */
     var req = frame.requestFullscreen || frame.webkitRequestFullscreen;
     if(req){
       try{
@@ -33735,7 +33893,7 @@ menuDataPrepCust().then(function(){ update(); squareCardVisibility(); showPage(_
     }
   }
   if(fsBtn) fsBtn.addEventListener("click", enterFullscreen);
-  if(exitBtn) exitBtn.addEventListener("click", function(){ backToCheckout("checkout"); });
+  if(exitBtn) exitBtn.addEventListener("click", function(){ backToCheckout("cartLines"); });
   updateFsUi();
   window.__checkoutPinballFullscreen = function(){
     return { supported: fsSupported(), active: !!fsElement(), playing: playing() };
