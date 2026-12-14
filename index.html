@@ -914,6 +914,28 @@ body[data-page="landing"] .top-btn{background:#DE0202}
    The About hero logo (outside #browseSticky) is left as it was. */
 #browseSticky .brw-logo{height:72px}
 #browseSticky .brw-brandrow{padding:10px 0}
+
+/* cust-2026-12-14-01 (nick): Space Cadet Pinball embed at the very bottom
+   of Cart & Checkout. Full-bleed, one full phone screen tall, playable
+   in place; lazy-loaded so checkout/payment are never slowed. Existing
+   checkout controls above it do not move. */
+.checkout-pinball{margin:30px calc(50% - 50vw) 0;background:#01193D;color:#fff;padding:20px 0 0}
+.checkout-pinball-head{max-width:1360px;margin:0 auto;padding:0 18px 14px}
+.checkout-pinball-head h3{font-size:26px;margin:0 0 4px}
+.checkout-pinball-head p{margin:0;font-weight:700;color:#dbeafe}
+.checkout-pinball-frame{position:relative;width:100%;height:100vh;height:100dvh;min-height:560px;background:#04050c;overflow:hidden}
+.checkout-pinball-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;background:#04050c}
+.checkout-pinball-placeholder{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;padding:24px;background:radial-gradient(700px 420px at 50% 20%,#1b1450 0%,transparent 60%),#04050c;color:#fff;z-index:2}
+.checkout-pinball-placeholder b{font-family:"Archivo",system-ui,sans-serif;font-size:30px;line-height:1.05}
+.checkout-pinball-placeholder span{font-weight:700;color:#dbeafe;max-width:340px}
+.checkout-pinball-placeholder button{background:#DE0202;color:#fff;border:0;border-radius:12px;padding:14px 22px;font-weight:900;min-height:52px;cursor:pointer}
+.checkout-pinball-frame.loaded .checkout-pinball-placeholder{display:none}
+body.pinball-in-view .mobile-bar,body.pinball-in-view .topbar,body.pinball-in-view .busy-banner,body.pinball-in-view .top-btn{opacity:0 !important;pointer-events:none !important}
+.mobile-bar,.topbar,.busy-banner{transition:opacity .18s ease}
+@media (max-width:700px){
+  .checkout-pinball-head{padding-left:14px;padding-right:14px}
+  .checkout-pinball-frame{min-height:0}
+}
 </style>
 </head>
 <body>
@@ -1399,6 +1421,21 @@ body[data-page="landing"] .top-btn{background:#DE0202}
       </div>
 
     </div>
+
+    <div class="checkout-pinball" id="checkoutPinball">
+      <div class="checkout-pinball-head">
+        <h3>🏆 While you wait — play pinball</h3>
+        <p>Free Space Cadet Pinball, right here on checkout. Beat the top score and post your name to the leaderboard.</p>
+      </div>
+      <div class="checkout-pinball-frame" id="checkoutPinballFrame">
+        <div class="checkout-pinball-placeholder" id="checkoutPinballPlaceholder">
+          <b>Space Cadet Pinball</b>
+          <span>Full-screen pinball loads here when you scroll down — tap the flippers, hold to launch, chase the top score.</span>
+          <button type="button" id="checkoutPinballLoadBtn">▶ Play pinball</button>
+        </div>
+        <iframe id="checkoutPinballIframe" title="Space Cadet Pinball" loading="lazy" allow="fullscreen; accelerometer; gyroscope" referrerpolicy="strict-origin-when-cross-origin"></iframe>
+      </div>
+    </div>
   </section>
 
   <section class="pg pg-about" style="padding-top:4px">
@@ -1410,7 +1447,7 @@ body[data-page="landing"] .top-btn{background:#DE0202}
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 11, 2026 · Version cust-2026-12-12-01</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · Customer build Dec 14, 2026 · Version cust-2026-12-14-01</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -26446,7 +26483,7 @@ function breakfastHoursText(store){
    is a fresh build needed. Overrides still mutate the live PRODUCTS objects
    in place, so prices/stock stay correct — the cache holds references to
    those same objects, never copies. */
-var MENU_VERSION = "cust-2026-12-12-01";
+var MENU_VERSION = "cust-2026-12-14-01";
 var menuDataRev = 0;              // bumped whenever overrides / scan-added items change the menu data
 var pageListCache = { rev:-1, len:-1, lists:{} };   // per-page item lists (live PRODUCTS references)
 var prodByIdMap = null, prodByIdMapLen = -1;
@@ -33522,6 +33559,42 @@ setInterval(applyGating, 30000); // time gating flips with the clock while the p
 })();
 var _cashAppRestored = cashAppRestoreCheckout();
 menuDataPrepCust().then(function(){ update(); squareCardVisibility(); showPage(_cashAppRestored ? "cart" : ((location.hash || "").replace("#/","") || "landing"), true); });
+
+/* Checkout pinball embed (cust-2026-12-14-01, nick): lazy-load the game
+   only near the bottom of checkout so Square/payment setup is untouched.
+   While the game fills the screen, hide the sticky header + floating
+   cart bar so nothing covers the flippers/drain. */
+(function(){
+  var frame = byId("checkoutPinballFrame");
+  var iframe = byId("checkoutPinballIframe");
+  var btn = byId("checkoutPinballLoadBtn");
+  if(!frame || !iframe) return;
+  var loaded = false;
+  function loadPinball(){
+    if(loaded) return;
+    loaded = true;
+    iframe.src = "https://chuchee93.github.io/space-cadet-pinball/?embed=carolina-dasher";
+  }
+  iframe.addEventListener("load", function(){
+    if(loaded) frame.classList.add("loaded");
+  });
+  if(btn) btn.addEventListener("click", loadPinball);
+  if("IntersectionObserver" in window){
+    new IntersectionObserver(function(es){
+      var e = es[0];
+      if(e.isIntersecting && document.body.dataset.page === "cart") loadPinball();
+    }, {rootMargin:"700px 0px"}).observe(frame);
+    new IntersectionObserver(function(es){
+      var e = es[0];
+      var inView = document.body.dataset.page === "cart" && e.isIntersecting && e.intersectionRatio >= 0.35;
+      document.body.classList.toggle("pinball-in-view", !!inView);
+      if(inView) loadPinball();
+    }, {threshold:[0,0.35,0.6]}).observe(frame);
+  } else {
+    loadPinball();
+  }
+  window.__checkoutPinballLoaded = function(){ return loaded; };
+})();
 /* Auto-update (Dec 8 2026): a home-screen web app can keep running an old
    cached copy. Fetch this page fresh (cache-busting query + no-store;
    Range keeps it to the head of the file where the build stamp lives),
@@ -33543,6 +33616,7 @@ menuDataPrepCust().then(function(){ update(); squareCardVisibility(); showPage(_
       }
       var ids = ["custName","custAddr","custPhone","custNotes","tipCustom","chatInput","extraTipAmount"];
       for(var i = 0; i < ids.length; i++){ var el = byId(ids[i]); if(el && String(el.value||"").trim()) return false; }
+      if(document.body.classList.contains("pinball-in-view")) return false;
       var ae = document.activeElement;
       if(ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA")) return false;
       return true;
