@@ -4,6 +4,41 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+<meta http-equiv="Pragma" content="no-cache" />
+<meta http-equiv="Expires" content="0" />
+<script>
+/* Cache-bust (cust-2026-12-23-04, nick approved): home-screen web app /
+   browser may serve a stale cached copy. Check version.json fresh
+   (no-store); if the live build differs from this page's build, reload
+   once with ?cdv=<live> so caches fetch the new page. Guarded per
+   version in sessionStorage so it can never loop. Works the same in
+   the web app, installed app, and plain website — same page code. */
+(function(){
+  var BUILD="cust-2026-12-23-04";
+  window.__cdBuild=BUILD;
+  var checking=false;
+  function check(){
+    if(checking||!window.fetch)return; checking=true;
+    fetch("version.json?ts="+Date.now(),{cache:"no-store"})
+      .then(function(r){return r.ok?r.json():null;})
+      .then(function(j){
+        checking=false;
+        if(!j||!j.version||j.version===BUILD)return;
+        try{
+          if(sessionStorage.getItem("cdReloadedFor")===j.version)return;
+          sessionStorage.setItem("cdReloadedFor",j.version);
+        }catch(e){}
+        var u=new URL(location.href);
+        u.searchParams.set("cdv",j.version);
+        location.replace(u.toString());
+      })
+      .catch(function(){checking=false;});
+  }
+  check();
+  window.addEventListener("pageshow",function(e){if(e.persisted)check();});
+})();
+</script>
 <link rel="icon" type="image/png" sizes="180x180" href="apple-touch-icon.png" />
 <link rel="manifest" href="manifest.webmanifest" />
 <meta name="apple-mobile-web-app-title" content="Carolina Dasher" />
@@ -1508,7 +1543,7 @@ body.pinball-scroll-lock{position:fixed;left:0;right:0;width:100%;overflow:hidde
             <div class="cta-row" style="margin-top:0">
               <a class="btn btn-venmo" id="venmoBtn" href="https://venmo.com/u/chuchee93" target="_blank" rel="noopener">Check out with Venmo</a>
             </div>
-            <p class="pay-disclaimer" style="margin:10px 0 0"><strong>How paying works:</strong> Carolina Dasher is only the door that takes you to the place where you pay. Square payments happen on Square's page and Venmo payments on Venmo's page — Carolina Dasher never sees or keeps your card number. Your name, address, and phone number are only used to bring your order to you and are erased when the order is done. Tax records keep only the date, items, amounts, delivery fee, tip, miles, and payment method. <a href="legal.html">Privacy, Terms, Contact &amp; Refunds</a></p>
+            <p class="pay-disclaimer" style="margin:10px 0 0"><strong>How paying works:</strong> Carolina Dasher is only the door that takes you to the place where you pay. Square payments happen on Square's page and Venmo payments on Venmo's page — Carolina Dasher never sees or keeps your card number. Your name, address, and phone number are only used to bring your order to you and are erased when the order is done. Tax records keep only the date, items, amounts, delivery fee, tip, miles, and payment method. <a href="legal.html?cdv=cust-2026-12-23-04">Privacy, Terms, Contact &amp; Refunds</a></p>
             </div>
           </div>
           <div class="paynow-box" id="statusPaidRow" style="display:none">
@@ -1571,7 +1606,7 @@ body.pinball-scroll-lock{position:fixed;left:0;right:0;width:100%;overflow:hidde
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · <a href="legal.html">Privacy · Terms · Contact · Refunds</a> · Customer build Dec 23, 2026 · Version cust-2026-12-23-03</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · <a href="legal.html?cdv=cust-2026-12-23-04">Privacy · Terms · Contact · Refunds</a> · Customer build Dec 23, 2026 · Version cust-2026-12-23-04</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
