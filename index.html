@@ -8,14 +8,14 @@
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
 <script>
-/* Cache-bust (cust-2026-12-23-06, nick approved): home-screen web app /
+/* Cache-bust (cust-2026-12-23-07, nick approved): home-screen web app /
    browser may serve a stale cached copy. Check version.json fresh
    (no-store); if the live build differs from this page's build, reload
    once with ?cdv=<live> so caches fetch the new page. Guarded per
    version in sessionStorage so it can never loop. Works the same in
    the web app, installed app, and plain website — same page code. */
 (function(){
-  var BUILD="cust-2026-12-23-06";
+  var BUILD="cust-2026-12-23-07";
   window.__cdBuild=BUILD;
   var checking=false;
   function check(){
@@ -1489,7 +1489,7 @@ body.pinball-scroll-lock{position:fixed;left:0;right:0;width:100%;overflow:hidde
           <button class="btn btn-outline" id="clearBtn">Clear Order</button>
         </div>
         <div class="submit-error" id="submitError" role="alert"></div>
-        <p class="disclaimer" style="margin-top:12px">Tap <strong>Request Order</strong> and your order goes in. <strong>Paying with Square:</strong> <span class="sales-final-warning">Make sure you have everything you want before checkout — all sales are final when Nick accepts and your card is charged. Add-ons or changes after accept cost extra payment processing fees, may delay pickup/delivery, and are paid as a top-up with no second delivery fee; you cover the payment processing fee. Refunds go back to your card.</span>  <strong>Paying with Venmo:</strong> after Nick accepts, Pay Now opens Venmo with your exact total filled in. If Nick declines before you pay, no payment is taken.</p>
+        <p class="disclaimer" style="margin-top:12px">Tap <strong>Request Order</strong> and your order goes in. <strong>Paying with Square:</strong> <span class="sales-final-warning">Make sure you have everything you want before checkout — the initial sale is charged when Nick accepts; add-ons, top-ups, and refunds adjust the final total, and the sale is final once pickup is confirmed and Nick is en route to delivery. Add-ons or changes after accept cost extra payment processing fees, may delay pickup/delivery, and are paid as a top-up with no second delivery fee; you cover the payment processing fee. Refunds go back to your card.</span>  <strong>Paying with Venmo:</strong> after Nick accepts, Pay Now opens Venmo with your exact total filled in. If Nick declines before you pay, no payment is taken.</p>
 
         <div class="status-panel" id="statusPanel" style="display:none">
           <h4 style="margin:0 0 6px;font-family:Archivo">Your order status</h4>
@@ -1543,7 +1543,7 @@ body.pinball-scroll-lock{position:fixed;left:0;right:0;width:100%;overflow:hidde
             <div class="cta-row" style="margin-top:0">
               <a class="btn btn-venmo" id="venmoBtn" href="https://venmo.com/u/chuchee93" target="_blank" rel="noopener">Check out with Venmo</a>
             </div>
-            <p class="pay-disclaimer" style="margin:10px 0 0"><strong>How paying works:</strong> Carolina Dasher is only the door that takes you to the place where you pay. Square payments happen on Square's page and Venmo payments on Venmo's page — Carolina Dasher never sees or keeps your card number. Your name, address, and phone number are only used to bring your order to you and are erased when the order is done. Tax records keep only the date, items, amounts, delivery fee, tip, miles, and payment method. <a href="legal.html?cdv=cust-2026-12-23-06">Privacy, Terms, Contact &amp; Refunds</a></p>
+            <p class="pay-disclaimer" style="margin:10px 0 0"><strong>How paying works:</strong> Carolina Dasher is only the door that takes you to the place where you pay. Square payments happen on Square's page and Venmo payments on Venmo's page — Carolina Dasher never sees or keeps your card number. Your name, address, and phone number are only used to bring your order to you and are erased when the order is done. Tax records keep only the date, items, amounts, delivery fee, tip, miles, and payment method. <a href="legal.html?cdv=cust-2026-12-23-07">Privacy, Terms, Contact &amp; Refunds</a></p>
             </div>
           </div>
           <div class="paynow-box" id="statusPaidRow" style="display:none">
@@ -1606,7 +1606,7 @@ body.pinball-scroll-lock{position:fixed;left:0;right:0;width:100%;overflow:hidde
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · <a href="legal.html?cdv=cust-2026-12-23-06">Privacy · Terms · Contact · Refunds</a> · Customer build Dec 23, 2026 · Version cust-2026-12-23-06</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · <a href="legal.html?cdv=cust-2026-12-23-07">Privacy · Terms · Contact · Refunds</a> · Customer build Dec 23, 2026 · Version cust-2026-12-23-07</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
