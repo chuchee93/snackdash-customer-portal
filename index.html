@@ -8,14 +8,14 @@
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
 <script>
-/* Cache-bust (cust-2026-12-23-08, nick approved): home-screen web app /
+/* Cache-bust (cust-2026-12-23-09, nick approved): home-screen web app /
    browser may serve a stale cached copy. Check version.json fresh
    (no-store); if the live build differs from this page's build, reload
    once with ?cdv=<live> so caches fetch the new page. Guarded per
    version in sessionStorage so it can never loop. Works the same in
    the web app, installed app, and plain website — same page code. */
 (function(){
-  var BUILD="cust-2026-12-23-08";
+  var BUILD="cust-2026-12-23-09";
   window.__cdBuild=BUILD;
   var checking=false;
   function check(){
@@ -1543,7 +1543,7 @@ body.pinball-scroll-lock{position:fixed;left:0;right:0;width:100%;overflow:hidde
             <div class="cta-row" style="margin-top:0">
               <a class="btn btn-venmo" id="venmoBtn" href="https://venmo.com/u/chuchee93" target="_blank" rel="noopener">Check out with Venmo</a>
             </div>
-            <p class="pay-disclaimer" style="margin:10px 0 0"><strong>How paying works:</strong> Carolina Dasher is only the door that takes you to the place where you pay. Square payments happen on Square's page and Venmo payments on Venmo's page — Carolina Dasher never sees or keeps your card number. Your name, address, and phone number are only used to bring your order to you and are erased when the order is done. Tax records keep only the date, items, amounts, delivery fee, tip, miles, and payment method. <a href="legal.html?cdv=cust-2026-12-23-08">Privacy, Terms, Contact &amp; Refunds</a></p>
+            <p class="pay-disclaimer" style="margin:10px 0 0"><strong>How paying works:</strong> Carolina Dasher is only the door that takes you to the place where you pay. Square payments happen on Square's page and Venmo payments on Venmo's page — Carolina Dasher never sees or keeps your card number. Your name, address, and phone number are only used to bring your order to you and are erased when the order is done. Tax records keep only the date, items, amounts, delivery fee, tip, miles, and payment method. <a href="legal.html?cdv=cust-2026-12-23-09">Privacy, Terms, Contact &amp; Refunds</a></p>
             </div>
           </div>
           <div class="paynow-box" id="statusPaidRow" style="display:none">
@@ -1606,7 +1606,7 @@ body.pinball-scroll-lock{position:fixed;left:0;right:0;width:100%;overflow:hidde
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · <a href="legal.html?cdv=cust-2026-12-23-08">Privacy · Terms · Contact · Refunds</a> · Customer build Dec 23, 2026 · Version cust-2026-12-23-08</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · <a href="legal.html?cdv=cust-2026-12-23-09">Privacy · Terms · Contact · Refunds</a> · Customer build Dec 23, 2026 · Version cust-2026-12-23-09</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -29563,7 +29563,7 @@ function availGet(){
    is unavailable) the order is NOT blocked — a failed check never stops a
    legitimate order. */
 var BLACKLIST_URL = "https://snackdash-1d4da-default-rtdb.firebaseio.com/snackdash-blacklist.json";
-var isBlocked = false, blCache = null, blCacheAt = 0;
+var isBlocked = false;
 function normAddr(s){
   /* Street portion only: the block is on the EXACT address (house number +
      street), not a whole street or town. The town/state a customer may or
@@ -29584,36 +29584,23 @@ function sha256hex(str){
     return arr.map(function(b){ return ("0"+b.toString(16)).slice(-2); }).join("");
   }).catch(function(){ return null; });
 }
-function fetchBlacklist(){
-  var now = Date.now();
-  if(blCache && (now - blCacheAt) < 60000) return Promise.resolve(blCache);
-  return fetchAuthed(BLACKLIST_URL, {headers:{"Accept":"application/json"}}).then(function(r){
-    if(!r.ok) throw new Error("blacklist read failed");
-    return r.json();
-  }).then(function(j){
-    blCache = (j && typeof j === "object") ? j : {};
-    blCacheAt = Date.now();
-    return blCache;
-  }).catch(function(){ blCache = {}; blCacheAt = Date.now(); return blCache; });
-}
 function checkBlocked(){
-  // Runs when the address changes. Blocks if the normalized address matches a
-  // blacklisted address. (Blacklist is address-only — the phone number is
-  // never used for blocking.)
+  /* Single-hash lookup (cust-2026-12-23-09): the blacklist list itself is
+     driver-only; the page asks only "is THIS address hash blocked?" so
+     hashes can no longer be enumerated/dictionary-attacked. Fail-open. */
   var addr = (byId("custAddr").value || "").trim();
   if(!addr){ isBlocked = false; return Promise.resolve(false); }
-  var jobs = [fetchBlacklist()];
-  jobs.push(sha256hex(normAddr(addr)));
-  return Promise.all(jobs).then(function(res){
-    var list = res[0] || {}, ah = res[1];
-    var blocked = false;
-    Object.keys(list).forEach(function(k){
-      var e = list[k] || {};
-      if(ah && e.addrHash && e.addrHash === ah) blocked = true;
+  return sha256hex(normAddr(addr)).then(function(ah){
+    if(!ah){ isBlocked = false; return false; }
+    var url = BLACKLIST_URL.replace(/\.json$/, "") + "/" + ah + ".json";
+    return fetchAuthed(url, {headers:{"Accept":"application/json"}}).then(function(r){
+      if(!r.ok) throw new Error("blacklist read failed");
+      return r.json();
+    }).then(function(j){
+      isBlocked = (j === true) || !!(j && typeof j === "object");
+      return isBlocked;
     });
-    isBlocked = blocked;
-    return blocked;
-  });
+  }).catch(function(){ isBlocked = false; return false; });
 }
 function genOrderId(){
   var chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789", s = "";
