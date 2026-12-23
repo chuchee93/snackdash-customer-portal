@@ -1571,7 +1571,7 @@ body.pinball-scroll-lock{position:fixed;left:0;right:0;width:100%;overflow:hidde
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · <a href="legal.html">Privacy · Terms · Contact · Refunds</a> · Customer build Dec 23, 2026 · Version cust-2026-12-23-02</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · <a href="legal.html">Privacy · Terms · Contact · Refunds</a> · Customer build Dec 23, 2026 · Version cust-2026-12-23-03</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -26620,7 +26620,7 @@ function getPageList(catKey){
   }
   var list = pageListCache.lists[catKey];
   if(!list){
-    list = PRODUCTS.filter(function(p){ return p.cat === catKey && !p.hidden; });
+    list = PRODUCTS.filter(function(p){ return p.cat === catKey && !p.hidden && !isNotDeliveredItem(p); });
     pageListCache.lists[catKey] = list;
     if(catKey === "foodlion"){
       var counts = {};
@@ -26763,7 +26763,9 @@ function addLine(id, opts){ return addLineQty(id, opts, 1); }
 function addLineQty(id, opts, qty){
   /* cust-13 ID gate (nick): restricted item cannot enter cart until
      customer ID scan passes at its required age. */
-  var _p = prodById(id), _r = _p ? restrictedForItem(_p) : null;
+  var _p = prodById(id);
+  if(_p && isNotDeliveredItem(_p)) return false; // not delivered (nick, Dec 23 2026)
+  var _r = _p ? restrictedForItem(_p) : null;
   if(_r && !(_custIdPass.pass && _custIdPass.requiredAge >= _r.requiredAge)){
     if(!_custIdPending) _custIdPending = {id:id, opts:opts || {}, qty:qty || 1};
     openCustIdScanner(_r);
@@ -27641,18 +27643,28 @@ function renderFlChips(){
     b.addEventListener("click", function(){ flSub = b.getAttribute("data-flsub"); update(); });
   });
 }
-/* Age-restricted classifier (nick rules): medications 18+, alcohol /
-   tobacco / vape / THCA 21+. Name-based, false-positive guarded
+/* Not delivered (nick, Dec 23 2026): tobacco / vape / THCA are not
+   sold or delivered at all — such items are excluded from the menu
+   and can never enter a cart/order, whatever source they arrive
+   from (baked-in, central menu, scan-added). Alcohol stays 21+,
+   medications/birth control stay 18+. */
+function isNotDeliveredItem(it){
+  if(!it) return false;
+  var c = String(it.restrictedCategory || it.category || "").toLowerCase();
+  if(c === "tobacco" || c === "vape" || c === "thca") return true;
+  var n = String(it.name || "").toLowerCase();
+  return /\b(thca|delta[- ]?[89]|cannabis|marijuana|vape|vaping|e-cigarette|juul|vuse|elf bar|nicotine|cigarettes?|cigars?|tobacco|marlboro|newport|pall mall|american spirit|chewing tobacco|nicotine pouch|zyn|grizzly|copenhagen|skoal)\b/.test(n);
+}
+/* Age-restricted classifier (nick rules): medications 18+, alcohol
+   21+. Name-based, false-positive guarded
    (root/ginger beer, beer-battered, wine vinegar/sauce/cheese,
    ranch dip, hemp seed/soap are NOT restricted). */
 function restrictedForItem(it){
   if(!it) return null;
+  if(isNotDeliveredItem(it)) return null; // excluded entirely, never ID-gated
   if(it.requiredAge) return { requiredAge: +it.requiredAge, category: it.restrictedCategory || "" };
   var n = String(it.name || "").toLowerCase();
   if(/\b(condoms?|pregnancy test|birth control|contraceptive|plan b|morning[- ]after)\b/.test(n)) return { requiredAge: 18, category: "birth-control" };
-  if(/\b(thca|delta[- ]?[89]|cannabis|marijuana)\b/.test(n)) return { requiredAge: 21, category: "thca" };
-  if(/\b(vape|vaping|e-cigarette|juul|vuse|elf bar|nicotine)\b/.test(n)) return { requiredAge: 21, category: "vape" };
-  if(/\b(cigarettes?|cigars?|tobacco|marlboro|newport|pall mall|american spirit|chewing tobacco|nicotine pouch|zyn|grizzly|copenhagen|skoal)\b/.test(n)) return { requiredAge: 21, category: "tobacco" };
   if(/\b(moscato|cooking wine)\b/.test(n) || /monster the beast unleashed/.test(n) ||
      (/\bwine\b/.test(n) && !/(vinegar|vinaigrette|marinade|sauce|cheese|salami|lipstick|spread|beets|shrimp|mustard)/.test(n)) ||
      (/\b(beer|ale|lager|stout|pilsner|ipa)\b/.test(n) && !/(root beer|ginger ale|ginger beer|beer battered|beer brat|non-alcoholic|beer cheese|beer can|beer pork)/.test(n)) ||
@@ -29406,6 +29418,7 @@ function fetchAddedItems(){
       var price = Number(rec.price);
       if(!(price > 0) || !rec.name || !rec.size) return;
       if(["snacks","candies","drinks","mcdonalds","wendys","tacobell","wafflehouse","dunkin","gas"].indexOf(rec.cat) < 0) return;
+      if(isNotDeliveredItem(rec)) return; // not delivered (nick, Dec 23 2026)
       var photo = (typeof rec.photo === "string" && rec.photo) ? rec.photo : null;
       var aisle = (typeof rec.aisle === "number" && isFinite(rec.aisle)) ? Math.trunc(rec.aisle) : null;
       PRODUCTS.push({
@@ -32821,6 +32834,7 @@ function menuApiReplaceStore(store, items, deletedIds){
   PRODUCTS.forEach(function(p){ existingIds[p.id] = true; });
   items.forEach(function(it){
     if(!it || typeof it.id !== "string") return;
+    if(isNotDeliveredItem(it)) return; // not delivered (nick, Dec 23 2026)
     if(existingIds[it.id]) return; // already in the menu via scan-added items — never show it twice
     /* STORE LINK (nick, Dec 8 2026): the menu API serves fast-food items
        with store "fastfood" (the bucket name, not the chain), so a cart of
