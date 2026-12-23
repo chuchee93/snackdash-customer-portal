@@ -8,14 +8,14 @@
 <meta http-equiv="Pragma" content="no-cache" />
 <meta http-equiv="Expires" content="0" />
 <script>
-/* Cache-bust (cust-2026-12-23-04, nick approved): home-screen web app /
+/* Cache-bust (cust-2026-12-23-05, nick approved): home-screen web app /
    browser may serve a stale cached copy. Check version.json fresh
    (no-store); if the live build differs from this page's build, reload
    once with ?cdv=<live> so caches fetch the new page. Guarded per
    version in sessionStorage so it can never loop. Works the same in
    the web app, installed app, and plain website — same page code. */
 (function(){
-  var BUILD="cust-2026-12-23-04";
+  var BUILD="cust-2026-12-23-05";
   window.__cdBuild=BUILD;
   var checking=false;
   function check(){
@@ -1543,7 +1543,7 @@ body.pinball-scroll-lock{position:fixed;left:0;right:0;width:100%;overflow:hidde
             <div class="cta-row" style="margin-top:0">
               <a class="btn btn-venmo" id="venmoBtn" href="https://venmo.com/u/chuchee93" target="_blank" rel="noopener">Check out with Venmo</a>
             </div>
-            <p class="pay-disclaimer" style="margin:10px 0 0"><strong>How paying works:</strong> Carolina Dasher is only the door that takes you to the place where you pay. Square payments happen on Square's page and Venmo payments on Venmo's page — Carolina Dasher never sees or keeps your card number. Your name, address, and phone number are only used to bring your order to you and are erased when the order is done. Tax records keep only the date, items, amounts, delivery fee, tip, miles, and payment method. <a href="legal.html?cdv=cust-2026-12-23-04">Privacy, Terms, Contact &amp; Refunds</a></p>
+            <p class="pay-disclaimer" style="margin:10px 0 0"><strong>How paying works:</strong> Carolina Dasher is only the door that takes you to the place where you pay. Square payments happen on Square's page and Venmo payments on Venmo's page — Carolina Dasher never sees or keeps your card number. Your name, address, and phone number are only used to bring your order to you and are erased when the order is done. Tax records keep only the date, items, amounts, delivery fee, tip, miles, and payment method. <a href="legal.html?cdv=cust-2026-12-23-05">Privacy, Terms, Contact &amp; Refunds</a></p>
             </div>
           </div>
           <div class="paynow-box" id="statusPaidRow" style="display:none">
@@ -1606,7 +1606,7 @@ body.pinball-scroll-lock{position:fixed;left:0;right:0;width:100%;overflow:hidde
 
 </main>
 
-<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · <a href="legal.html?cdv=cust-2026-12-23-04">Privacy · Terms · Contact · Refunds</a> · Customer build Dec 23, 2026 · Version cust-2026-12-23-04</div></footer>
+<footer class="pg pg-about"><div class="wrap">Carolina Dasher is Nick's independent delivery service in Clinton, NC — snacks, candy, drinks, groceries and fast food, delivered to your door. © 2026 Carolina Dasher · <a href="legal.html?cdv=cust-2026-12-23-05">Privacy · Terms · Contact · Refunds</a> · Customer build Dec 23, 2026 · Version cust-2026-12-23-05</div></footer>
 
 <div class="mobile-bar"><div><strong id="mobileTotal">$0.00</strong> · <span id="mobileCount">0 items</span></div><button data-nav="cart" style="background:var(--amber);color:#01193D;border:0;font-weight:900;padding:11px 14px;border-radius:12px;cursor:pointer;min-height:44px">View Cart →</button></div>
 <div class="toast" id="toast">Copied!</div>
@@ -30269,13 +30269,17 @@ function chatRender(){
     }
     if(m.topUpReq && chatTopUpReqOk(m.topUpReq)){
       var r = m.topUpReq, st = chatTopUpStatus(r.requestId);
-      inner += '<div class="chat-topup">Difference ' + money(r.baseCents/100) + ' + payment fee ' + money(r.feeCents/100)
-        + ' = <b>' + money(r.totalCents/100) + '</b><br>No second delivery fee.';
-      if(st === "confirmed") inner += '<br><b>Confirmed ✓</b>';
-      else if(st === "paid") inner += '<br><b>Paid (test simulated) ✓</b>';
+      inner += '<div class="chat-topup">Top-up: <b>' + money(r.totalCents/100) + '</b><br>No second delivery fee.';
+      if(st === "confirmed") inner += '<br><b>Approved &amp; confirmed ✓</b>';
+      else if(st === "paid") inner += '<br><b>Approved (test simulated) ✓</b>';
       else if(st === "pending") inner += '<br><b>Payment sent — Nick will confirm it once it lands.</b>';
-      else inner += '<button type="button" data-topup-req-pay="' + escapeHtml(r.requestId) + '">Pay ' + money(r.totalCents/100)
-        + ' with ' + (r.method === "venmo" ? "Venmo" : "Square") + '</button>';
+      else if(st === "refund-requested") inner += '<br><b>Refund requested — Nick will refund that item in full. No top-up charged.</b>';
+      else if(st === "refunded") inner += '<br><b>Item refunded in full ✓</b>';
+      else {
+        inner += '<button type="button" data-topup-req-pay="' + escapeHtml(r.requestId) + '">Approve — pay ' + money(r.totalCents/100)
+          + ' with ' + (r.method === "venmo" ? "Venmo" : "Square") + '</button>';
+        if(r.kind === "shelf-price") inner += '<button type="button" data-topup-req-refund="' + escapeHtml(r.requestId) + '">Refund item instead</button>';
+      }
       inner += '</div>';
     }
     h += '<div class="chat-msg ' + (mine ? "mine" : "theirs") + '">' + inner + '<span class="ts">' + (mine ? "You" : "Nick") + ' · ' + chatTime(m.createdAt) + '</span></div>';
@@ -30324,7 +30328,7 @@ function chatGet(){
   ]).then(function(res){
     var msgs = res[0], typing = res[1];
     var arr = [];
-    if(msgs && typeof msgs === "object") Object.keys(msgs).forEach(function(k){ var m = msgs[k]||{}; arr.push({ id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", subPick: m.subPick||null, subPrice: (typeof m.subPrice === "number" ? m.subPrice : null), subOffer: m.subOffer||null, ffAddPay: m.ffAddPay||null, extraTip: m.extraTip||null, topUpReq: m.topUpReq||null, topUpPay: m.topUpPay||null, topUpConfirm: m.topUpConfirm||null, markupStrokes: m.markupStrokes||null, createdAt: m.createdAt||0 }); });
+    if(msgs && typeof msgs === "object") Object.keys(msgs).forEach(function(k){ var m = msgs[k]||{}; arr.push({ id: k, sender: m.sender||"", text: m.text||"", img: m.img||"", subPick: m.subPick||null, subPrice: (typeof m.subPrice === "number" ? m.subPrice : null), subOffer: m.subOffer||null, ffAddPay: m.ffAddPay||null, extraTip: m.extraTip||null, topUpReq: m.topUpReq||null, topUpPay: m.topUpPay||null, topUpConfirm: m.topUpConfirm||null, topUpRefund: m.topUpRefund||null, topUpRefundDone: m.topUpRefundDone||null, markupStrokes: m.markupStrokes||null, createdAt: m.createdAt||0 }); });
     arr.sort(function(a,b){ return ((+a.createdAt||0) - (+b.createdAt||0)) || (String(a.id) < String(b.id) ? -1 : 1); });
     var key = arr.map(function(m){ return m.id + ":" + m.createdAt; }).join("|");
     if(key !== chatLastKey){
@@ -30597,9 +30601,28 @@ function chatTopUpStatus(requestId){
   var st = "requested";
   chatMsgs.forEach(function(m){
     if(m.topUpPay && m.topUpPay.requestId === requestId) st = m.topUpPay.simulated || m.topUpPay.status === "paid" ? "paid" : "pending";
+    if(m.topUpRefund && m.topUpRefund.requestId === requestId) st = "refund-requested";
+    if(m.topUpRefundDone && m.topUpRefundDone.requestId === requestId) st = "refunded";
     if(m.topUpConfirm && m.topUpConfirm.requestId === requestId) st = "confirmed";
   });
   return st;
+}
+function chatTopUpRefund(requestId){
+  if(!myOrderId || chatTopUpStatus(requestId) !== "requested") return;
+  var req = null;
+  chatMsgs.forEach(function(m){ if(m.topUpReq && m.topUpReq.requestId === requestId) req = m.topUpReq; });
+  if(!req) return;
+  var mid = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  var msg = { id: mid, sender: "customer",
+    text: "Refund that item instead, please — I do not approve the top-up.",
+    topUpRefund: { requestId: requestId, idx: (typeof req.idx === "number" ? req.idx : null) },
+    createdAt: Date.now() };
+  chatMsgs.push(msg); chatRender();
+  fetchAuthed(CHAT_URL_BASE + encodeURIComponent(myOrderId) + "/messages/" + encodeURIComponent(mid) + ".json",
+    { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(msg) }, 8000)
+    .then(function(r){ if(!r.ok) throw new Error("send failed"); chatPoll(); })
+    .catch(function(){ showToast("Refund choice recorded here but the message to Nick didn't send — please message him in chat."); });
+  showToast("Nick will refund that item in full — no top-up charged.");
 }
 var _chatTopUpPaying = {};
 function chatTopUpReqPay(requestId){
@@ -30656,6 +30679,8 @@ byId("chatMsgs").addEventListener("click", function(e){
   if(t && t.classList && t.classList.contains("chat-img")) openChatPhotoViewer(myOrderId, t.getAttribute("src"));
   var pb = t && t.closest ? t.closest("[data-topup-req-pay]") : null;
   if(pb) chatTopUpReqPay(pb.getAttribute("data-topup-req-pay"));
+  var rb = t && t.closest ? t.closest("[data-topup-req-refund]") : null;
+  if(rb) chatTopUpRefund(rb.getAttribute("data-topup-req-refund"));
   var sa = t && t.closest ? t.closest("[data-subchat-accept]") : null;
   if(sa) subChatAnswer(sa.getAttribute("data-subchat-accept"), true);
   var sd = t && t.closest ? t.closest("[data-subchat-decline]") : null;
